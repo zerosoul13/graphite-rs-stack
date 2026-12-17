@@ -52,7 +52,7 @@ The legacy profile is supported for migrations from `graphite-api`. It does not 
 
 ### 2.3 ClickHouse storage pin
 
-The ClickHouse example stack uses `clickhouse/clickhouse-server:24.8.14.39-alpine@sha256:b002e56ed5c16e224c312527f6fcba7e77216fec5d7a88a7828f59efc614feb5` with the schema in `docker/clickhouse/init/001-schema.sql`.
+The ClickHouse example stack uses `clickhouse/clickhouse-server:26.3.78.119` (the same tag as `compose.yaml` and `targets/graphite-rs-stack.json`) with the schema in `docker/clickhouse/init/001-schema.sql`.
 
 ## 3. Conformance Model
 

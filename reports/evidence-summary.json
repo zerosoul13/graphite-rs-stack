@@ -1,0 +1,630 @@
+{
+  "components": {
+    "carbon-relay-rs": {
+      "banner": "Partial slice",
+      "banner_date": "2026-12-17",
+      "behavior_fingerprint": "50dc4c58cfc8396613cb082b62a65707a1543a2c93dfeebb2c4e3f9bbde3da39",
+      "evidence_date": "2026-12-17",
+      "evidence_reports": [],
+      "implementation_refinement": false,
+      "lean_proof_level": "none",
+      "lean_scope": null,
+      "lean_theorem_count": 0,
+      "name": "carbon-relay-rs",
+      "oracle": "carbon-relay-ng",
+      "pinned_code_commit": "7911c981661b61afc435d70534a07199432699c9",
+      "readme_ref": "ffbecdb359c3239c0a3ad9d1ffd27bde298d1c3c",
+      "readme_sha256": "0a42279816c3564c2a2f60998675ad78eaa8dd1efbf20c118b860dd57dc99153",
+      "repo": "zerosoul13/carbon-relay-rs",
+      "row_count": 34,
+      "row_counts": {
+        "Gap": 3,
+        "Out of scope": 9,
+        "Partial": 4,
+        "Proven drop-in": 0,
+        "Tested (proof pending)": 18
+      }
+    },
+    "go-carbon-rs": {
+      "banner": "Partial slice",
+      "banner_date": "2026-12-17",
+      "behavior_fingerprint": "643579e93cf62b7017e2b2a5cf8d482841db651fa134fff3091d15e19ee07e6f",
+      "evidence_date": "2026-12-17",
+      "evidence_reports": [
+        "stack"
+      ],
+      "implementation_refinement": false,
+      "lean_proof_level": "model",
+      "lean_scope": "graphite-rs-stack",
+      "lean_theorem_count": 98,
+      "name": "go-carbon-rs",
+      "oracle": "go-carbon",
+      "pinned_code_commit": "359b554d99fb6353908508c08f5e5fd41afc682f",
+      "readme_ref": "f1883ce42c5537834ea24a61eab7784794701ab8",
+      "readme_sha256": "442ea14470fb0ad4ceb28daf76af04c82d72bdf47e983deacf4dc45d84e33fc6",
+      "repo": "zerosoul13/go-carbon-rs",
+      "row_count": 13,
+      "row_counts": {
+        "Gap": 0,
+        "Out of scope": 1,
+        "Partial": 0,
+        "Proven drop-in": 0,
+        "Tested (proof pending)": 12
+      }
+    },
+    "graphite-api-rs": {
+      "banner": "Partial slice",
+      "banner_date": "2026-12-17",
+      "behavior_fingerprint": "e361cf9fe20d34d4fda675215a7b98a699a42c376d46dac61ae41d8c628c4936",
+      "evidence_date": "2026-12-17",
+      "evidence_reports": [
+        "stack",
+        "api-single",
+        "api-legacy",
+        "reference",
+        "legacy-oracle"
+      ],
+      "implementation_refinement": false,
+      "lean_proof_level": "model",
+      "lean_scope": "graphite-api-rs",
+      "lean_theorem_count": 73,
+      "name": "graphite-api-rs",
+      "oracle": "Graphite-web",
+      "pinned_code_commit": "6d6d829b330051f73b4758966e71ad6b199f9474",
+      "readme_ref": "a8b73b5c32c15d0d9f5b78ece95becbdc1bed40f",
+      "readme_sha256": "e484ffaa7629cb973ddeac9d546b59fdfe0f1676b495eeb27f0f5cfc8aa100b4",
+      "repo": "zerosoul13/graphite-api-rs",
+      "row_count": 26,
+      "row_counts": {
+        "Gap": 0,
+        "Out of scope": 6,
+        "Partial": 8,
+        "Proven drop-in": 0,
+        "Tested (proof pending)": 12
+      }
+    }
+  },
+  "fingerprints": {
+    "behavior": "6b9f16b32a7442bd31278582963f776d0532d4c4e2562f64620099294fe88246",
+    "lean": "c1180c47b3f2232d0697ffcfecb2fbf932884a1ceeca15c2219b7818a1486c04",
+    "reports": "75163ff3741f40aa0c80f61be00e0efe9090996be32f32c11b52242eaed90768"
+  },
+  "generated_at": "2026-12-17T21:56:36Z",
+  "generated_by": "scripts/proof_freshness.py",
+  "lean": {
+    "implementation_refinement": false,
+    "manifests": [
+      {
+        "declaration_count": 112,
+        "dir": "proofs/lean",
+        "files": {
+          "GraphiteApiProofs.lean": "ba8f5e42ea1505ed5e599aca364b004e33b725101a24ebb5a0fcc9fcae55db2f",
+          "GraphiteApiProofs/Functions.lean": "d91c6037facf761c536580edec614cac4e8982958cf79b4ca0b70a65e16623f7",
+          "GraphiteApiProofs/Grid.lean": "b9eb36b19fe641a5ce6a0514c517eaf24e35cca641bd6bc2f10060f545dd738c",
+          "GraphiteApiProofs/Tags.lean": "c5ab853b8f28c792faf41c23e298f0412fcb2ffc82ab0425e0e660904b0cf031"
+        },
+        "native_decide_count": 26,
+        "scope": "graphite-api-rs",
+        "sorry_count": 0,
+        "theorem_count": 73,
+        "theorems": [
+          "add_step_eq",
+          "alias_by_node_contract_example",
+          "alias_contract_example",
+          "averageAt_both",
+          "averageAt_missing_left",
+          "averageAt_missing_right",
+          "canonical_tagged_name_contract_example",
+          "canonical_tagged_name_keys_sorted_contract_example",
+          "combine_contract_example",
+          "derivative_contract_example",
+          "diffAt_both",
+          "diffAt_missing_right",
+          "diffAt_pinned_edge",
+          "duplicate_tag_last_wins_contract_example",
+          "from_excluded",
+          "grid_get",
+          "grid_head",
+          "grid_last_mem",
+          "grid_length",
+          "grid_mem_lower",
+          "grid_mem_upper",
+          "grid_strictMono",
+          "insertNat_mem",
+          "insertNat_pairwise",
+          "insertion_sort_nat_sorted",
+          "keepLastGo_leading_none",
+          "keepLastGo_missing",
+          "keepLastGo_present",
+          "keep_last_value_contract_example",
+          "last_value_contract_example",
+          "maxAt_missing_left",
+          "maxAt_missing_right",
+          "minAt_missing_left",
+          "minAt_missing_right",
+          "moving_average_contract_example",
+          "moving_average_contract_first_point",
+          "moving_average_first_point",
+          "moving_average_legacy_contract_example",
+          "moving_average_profile_divergence",
+          "nonNeg_first_is_none",
+          "nonNeg_increase",
+          "nonNeg_reset",
+          "non_negative_derivative_contract_example",
+          "offsetAt_none",
+          "offsetAt_some",
+          "offset_contract_example",
+          "offset_null_preserved",
+          "output_tags_includes_name_and_tags",
+          "parse_segment_invalid_empty_key",
+          "parse_segment_invalid_empty_value",
+          "parse_segment_invalid_no_eq",
+          "parse_segment_valid",
+          "parse_tags_invalid_segment",
+          "parse_tags_valid_web1",
+          "point_after_until_excluded",
+          "point_at_or_before_from_excluded",
+          "renderValuesOf_get",
+          "renderValuesOf_length",
+          "scaleAt_none",
+          "scaleAt_some",
+          "scale_contract_example",
+          "scale_name_contract_example",
+          "scale_null_preserved",
+          "sumAt_both",
+          "sumAt_both_missing",
+          "sumAt_missing_left",
+          "sumAt_missing_right",
+          "summarize_contract_example",
+          "summarize_name_contract_example",
+          "transformNull_missing",
+          "transformNull_present",
+          "transform_null_contract_example",
+          "until_included"
+        ]
+      },
+      {
+        "declaration_count": 189,
+        "dir": "proofs/lean",
+        "files": {
+          "ContractProofs.lean": "f7d8c66012d550fe49302d79478bc61434ee681ed39fad49d44a690136b5e5c3",
+          "ContractProofs/Functions.lean": "b4ec698520586513c3ac35c46fac86a48b5197da0d392cdb8b0d8d81c28cb62e",
+          "ContractProofs/Model.lean": "02026a28bedb54e9c0feb581a5dc74d9aa56233079933046c08a8e7de3109ea1"
+        },
+        "native_decide_count": 0,
+        "scope": "graphite-rs-stack",
+        "sorry_count": 0,
+        "theorem_count": 98,
+        "theorems": [
+          "above_hi_excluded",
+          "alias_node_one",
+          "alias_node_zero",
+          "allAtLeastTime_mono",
+          "allAtLeast_mono",
+          "applyRecord_preserves_other_metric",
+          "applyRecord_valid_updates",
+          "averageOpt_left_missing",
+          "canonical_combine_names",
+          "canonical_counter_name",
+          "canonical_gap_names",
+          "canonical_last_duplicate_wins",
+          "canonical_moving_average_name",
+          "canonical_sorted",
+          "canonical_summarize_name",
+          "canonical_tagged_names",
+          "canonical_transform_names",
+          "canonical_web1_last_duplicate_wins",
+          "canonical_web1_sorted",
+          "countAt_filter_ne",
+          "derivative_increase",
+          "derivative_reset",
+          "diffOpt_both",
+          "diffOpt_left_missing",
+          "effectiveSamples_sorted",
+          "empty_window_renders_empty",
+          "fixture_averageSeries",
+          "fixture_diffSeries",
+          "fixture_keepLastValue",
+          "fixture_maxSeries",
+          "fixture_movingAverage_graphiteApi",
+          "fixture_movingAverage_graphiteWeb",
+          "fixture_nonNegativeDerivative",
+          "fixture_offset",
+          "fixture_scale",
+          "fixture_sumSeries",
+          "fixture_summarize",
+          "fixture_transformNull",
+          "future_sample_not_visible",
+          "grid_offsets_example",
+          "hi_boundary_included",
+          "insertSortedByKey_allAtLeast",
+          "insertSortedByKey_ne_nil",
+          "insertSortedByKey_sorted",
+          "insertSortedByTime_allAtLeast",
+          "insertSortedByTime_sorted",
+          "insert_dedupes_timestamp",
+          "insert_last_write_wins",
+          "insert_preserves_other_timestamp",
+          "insert_twice_last_wins",
+          "invalid_segment_rejected",
+          "invalid_segment_rejects_record",
+          "invalid_tagged_name_rejected",
+          "invalid_write_strategy_rejected",
+          "isSortedByKey_allAtLeast_rest",
+          "isSortedByKey_cons_of_allAtLeast",
+          "isSortedByTime_allAtLeast_rest",
+          "isSortedByTime_cons_of_allAtLeast",
+          "lo_boundary_excluded",
+          "lookupMetric_filter_ne",
+          "lookupMetric_setMetric_other",
+          "lookupMetric_setMetric_same",
+          "lookupTag_filter_ne",
+          "lookupTag_insertSortedByKey",
+          "lookupTag_setTag_other",
+          "lookupTag_setTag_same",
+          "lookupTag_sortByKey",
+          "lookupValue_filter_ne",
+          "malformed_record_isolated",
+          "malformed_rejected",
+          "mapPresent_preserves_timestamps",
+          "maxOpt_left_missing",
+          "movingAverage_profile_divergence",
+          "nonfinite_value_rejected",
+          "noninteger_timestamp_rejected",
+          "nonnumeric_value_rejected",
+          "old_ingest_preserves_recent_value",
+          "old_sample_not_visible",
+          "parse_finite_some",
+          "parse_nonfinite_none",
+          "parse_nonnumeric_none",
+          "raw_name_unchanged",
+          "reference_config_accepted",
+          "reference_config_shape",
+          "render_grid_null_padding_example",
+          "scale_preserves_gaps",
+          "selectByTags_mem_iff",
+          "seriesByTag_host_web1",
+          "seriesByTag_invalid_name_empty",
+          "seriesByTag_name_selects_all_matching",
+          "sortByKey_sorted",
+          "storage_duplicate_effective_row_count",
+          "storage_duplicate_last_write_wins",
+          "storage_old_point_not_rendered",
+          "sumOpt_left_missing",
+          "sumOpt_right_missing",
+          "summarize_epoch_alignment",
+          "summarize_ignores_empty_steps"
+        ]
+      }
+    ],
+    "proof_level": "model"
+  },
+  "oracles": {
+    "Graphite-web": {
+      "commit": "6d5d845303eba9d1a2feeec58176420543374991",
+      "version": "1.1.10"
+    },
+    "Whisper": {
+      "commit": "51f798fa5645cfff1f11c47d7a8adcead9177009",
+      "version": "1.1.10"
+    },
+    "carbon-relay-ng": {
+      "commit": "e1c18bebf9f7c59ee2d092e34e6d8d3252fc4478",
+      "version": "v1.5.22"
+    },
+    "go-carbon": {
+      "commit": "9a857e8fb988b2ca75d15669d789f617ab014328",
+      "version": "v0.19.1"
+    },
+    "graphite-api": {
+      "commit": "00a0e5bae2c03b9b824b6e22341525ef7ee0a91c",
+      "version": "1.1.3"
+    }
+  },
+  "parity": [
+    {
+      "component": "go-carbon-rs",
+      "oracle": "v0.19.1",
+      "oracle_commit": "9a857e8fb988b2ca75d15669d789f617ab014328",
+      "path": "reports/parity-report.json",
+      "scenarios": {
+        "invalid_inputs_and_retention_drops": {
+          "scope": "in_contract",
+          "status": "pass"
+        },
+        "multi_archive_rollups": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
+        "pickle_multi_series_and_merges": {
+          "scope": "in_contract",
+          "status": "pass"
+        },
+        "pickle_negative_integer_value": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
+        "pickle_negative_timestamp": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
+        "pickle_protocols_0_to_5": {
+          "scope": "in_contract",
+          "status": "pass"
+        },
+        "pickle_strings_and_skips": {
+          "scope": "in_contract",
+          "status": "pass"
+        },
+        "retention_boundary_upstream_quirk": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
+        "tags_normalization": {
+          "scope": "in_contract",
+          "status": "pass"
+        },
+        "tcp_alignment_and_duplicates": {
+          "scope": "in_contract",
+          "status": "pass"
+        },
+        "tcp_future_timestamp": {
+          "scope": "in_contract",
+          "status": "pass"
+        },
+        "tcp_plaintext_values": {
+          "scope": "in_contract",
+          "status": "pass"
+        },
+        "udp_plaintext": {
+          "scope": "in_contract",
+          "status": "pass"
+        }
+      },
+      "sha256": "955ee9f737a5dd6e8d6254bccef3541302755ee6360f3b1df3a185c568a69848",
+      "summary": {
+        "documented_differences": 4,
+        "in_contract_failed": 0,
+        "in_contract_passed": 9,
+        "in_contract_scenarios": 9,
+        "unexpected_differences": 0
+      }
+    }
+  ],
+  "pins": {
+    "carbon-relay-rs": {
+      "arg": "CARBON_RELAY_REF",
+      "dockerfile": "docker/carbon-relay.Dockerfile",
+      "value": "7911c981661b61afc435d70534a07199432699c9"
+    },
+    "go-carbon-rs": {
+      "arg": "GO_CARBON_RS_REF",
+      "dockerfile": "docker/go-carbon-rs.Dockerfile",
+      "value": "359b554d99fb6353908508c08f5e5fd41afc682f"
+    },
+    "graphite-api-rs": {
+      "arg": "GRAPHITE_API_REF",
+      "dockerfile": "docker/graphite-api.Dockerfile",
+      "value": "6d6d829b330051f73b4758966e71ad6b199f9474"
+    }
+  },
+  "reports": [
+    {
+      "components": [
+        "graphite-api-rs"
+      ],
+      "generated_at": "2026-12-17T21:25:20Z",
+      "id": "api-graphite-web",
+      "kind": "golden",
+      "path": "reports/local/bro4-local-graphite-web.json",
+      "sha256": "0c862339b377a5a23b98599341bf9ff06fb01b9ec8bf9f8a3ccbf81709ba19f1",
+      "signals": {},
+      "summary": null,
+      "target_oracles": {}
+    },
+    {
+      "components": [
+        "graphite-api-rs"
+      ],
+      "generated_at": "2026-12-17T21:25:11Z",
+      "id": "api-legacy",
+      "kind": "conformance",
+      "path": "reports/local/bro4-local-legacy-conformance.json",
+      "sha256": "481026efebfa5d5e04c3d026f1162fe1c0c9f5bcd855e57fb41cecfd90506f02",
+      "signals": {
+        "clickhouse-stored-values": "skipped",
+        "config-invalid": "skipped",
+        "config-valid": "skipped",
+        "function-combine": "passed",
+        "function-counter": "passed",
+        "function-gaps": "passed",
+        "function-moving-average": "passed",
+        "function-summarize": "passed",
+        "function-transforms": "passed",
+        "future-clipped": "passed",
+        "malformed-lines": "passed",
+        "out-of-retention": "passed",
+        "pickle-ingest": "skipped",
+        "plaintext-gauge": "passed",
+        "tags-normalization": "skipped",
+        "timestamp-duplicates": "passed"
+      },
+      "summary": {
+        "errored": 0,
+        "failed": 0,
+        "passed": 11,
+        "skipped": 5,
+        "total": 16
+      },
+      "target_oracles": {
+        "clickhouse": "27.1.1",
+        "expected": "reference-graphite"
+      }
+    },
+    {
+      "components": [
+        "graphite-api-rs"
+      ],
+      "generated_at": "2026-12-17T21:24:56Z",
+      "id": "api-single",
+      "kind": "conformance",
+      "path": "reports/local/bro4-local-conformance.json",
+      "sha256": "37750772bfabb9ab1d7cab951b6077b8a23744661ec51189cb7814dc5e12ca3c",
+      "signals": {
+        "clickhouse-stored-values": "passed",
+        "config-invalid": "skipped",
+        "config-valid": "skipped",
+        "function-combine": "passed",
+        "function-counter": "passed",
+        "function-gaps": "passed",
+        "function-moving-average": "passed",
+        "function-summarize": "passed",
+        "function-transforms": "passed",
+        "future-clipped": "passed",
+        "malformed-lines": "passed",
+        "out-of-retention": "passed",
+        "pickle-ingest": "skipped",
+        "plaintext-gauge": "passed",
+        "tags-normalization": "passed",
+        "timestamp-duplicates": "passed"
+      },
+      "summary": {
+        "errored": 0,
+        "failed": 0,
+        "passed": 13,
+        "skipped": 3,
+        "total": 16
+      },
+      "target_oracles": {
+        "clickhouse": "27.1.1",
+        "expected": "reference-graphite"
+      }
+    },
+    {
+      "components": [
+        "graphite-api-rs"
+      ],
+      "generated_at": "2026-12-17T20:22:48Z",
+      "id": "legacy-oracle",
+      "kind": "conformance",
+      "path": "reports/local/legacy-graphite-api.json",
+      "sha256": "09921e8f9564fa0bc33449f4982b135c6bc56e4d5b000b4182d64ac3d5e5f6ab",
+      "signals": {
+        "clickhouse-stored-values": "skipped",
+        "config-invalid": "passed",
+        "config-valid": "passed",
+        "function-combine": "passed",
+        "function-counter": "passed",
+        "function-gaps": "passed",
+        "function-moving-average": "passed",
+        "function-summarize": "passed",
+        "function-transforms": "passed",
+        "future-clipped": "passed",
+        "malformed-lines": "passed",
+        "out-of-retention": "passed",
+        "pickle-ingest": "passed",
+        "plaintext-gauge": "passed",
+        "tags-normalization": "skipped",
+        "timestamp-duplicates": "passed"
+      },
+      "summary": {
+        "errored": 0,
+        "failed": 0,
+        "passed": 14,
+        "skipped": 2,
+        "total": 16
+      },
+      "target_oracles": {
+        "go-carbon": "v0.19.1",
+        "graphite-api": "1.1.3",
+        "whisper": "1.1.10"
+      }
+    },
+    {
+      "components": [
+        "go-carbon-rs",
+        "graphite-api-rs"
+      ],
+      "generated_at": "2026-12-17T20:22:15Z",
+      "id": "reference",
+      "kind": "conformance",
+      "path": "reports/local/reference-graphite-web.json",
+      "sha256": "566588a64ae27b0931f3a29b0c12f1951ac37fe94463e836ea291d1f3cea22c9",
+      "signals": {
+        "clickhouse-stored-values": "skipped",
+        "config-invalid": "passed",
+        "config-valid": "passed",
+        "function-combine": "passed",
+        "function-counter": "passed",
+        "function-gaps": "passed",
+        "function-moving-average": "passed",
+        "function-summarize": "passed",
+        "function-transforms": "passed",
+        "future-clipped": "passed",
+        "malformed-lines": "passed",
+        "out-of-retention": "passed",
+        "pickle-ingest": "passed",
+        "plaintext-gauge": "passed",
+        "tags-normalization": "passed",
+        "timestamp-duplicates": "passed"
+      },
+      "summary": {
+        "errored": 0,
+        "failed": 0,
+        "passed": 15,
+        "skipped": 1,
+        "total": 16
+      },
+      "target_oracles": {
+        "go-carbon": "v0.19.1",
+        "graphite-web": "1.1.10",
+        "whisper": "1.1.10"
+      }
+    },
+    {
+      "components": [
+        "go-carbon-rs",
+        "graphite-api-rs"
+      ],
+      "generated_at": "2026-12-17T21:25:43Z",
+      "id": "stack",
+      "kind": "conformance",
+      "path": "reports/local/go-carbon-rs.json",
+      "sha256": "08148aff8011f3842dd60354c204716888e69ecf87071e2ece540ccd5848ff00",
+      "signals": {
+        "clickhouse-stored-values": "passed",
+        "config-invalid": "passed",
+        "config-valid": "passed",
+        "function-combine": "passed",
+        "function-counter": "passed",
+        "function-gaps": "passed",
+        "function-moving-average": "passed",
+        "function-summarize": "passed",
+        "function-transforms": "passed",
+        "future-clipped": "passed",
+        "malformed-lines": "passed",
+        "out-of-retention": "passed",
+        "pickle-ingest": "passed",
+        "plaintext-gauge": "passed",
+        "tags-normalization": "passed",
+        "timestamp-duplicates": "passed"
+      },
+      "summary": {
+        "errored": 0,
+        "failed": 0,
+        "passed": 16,
+        "skipped": 0,
+        "total": 16
+      },
+      "target_oracles": {
+        "clickhouse": "27.1.1.490",
+        "expected": "reference-graphite",
+        "go-carbon": "v0.19.1 (9a857e8fb988b2ca75d15669d789f617ab014328)",
+        "graphite-api": "6d6d829b330051f73b4758966e71ad6b199f9474",
+        "storage-schema": "graphite.metrics"
+      }
+    }
+  ],
+  "schema_version": 1,
+  "verified_at": "2026-12-17"
+}

@@ -1,5 +1,7 @@
 # Brownfield ClickHouse-backed Graphite demo stack
 
+[![Proof freshness](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/proof-freshness.yml/badge.svg)](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/proof-freshness.yml)
+
 This repository is a local-first walking skeleton that proves one complete path:
 
 ```
@@ -25,12 +27,40 @@ excluded). A capability counts only when it is implemented, parity-tested,
 Lean-proven and README-visible; nothing clears the Lean-proof gate yet.
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1
-(`9a857e8fb988b2ca75d15669d789f617ab014328`), and `graphite-web` / `graphite-api`
-v1.1.3 (`0886b7a`).
+(`9a857e8fb988b2ca75d15669d789f617ab014328`), `Graphite-web` 1.1.10
+(`6d5d845303eba9d1a2feeec58176420543374991`), `graphite-api` 1.1.3
+(`00a0e5bae2c03b9b824b6e22341525ef7ee0a91c`), and `Whisper` 1.1.10
+(`51f798fa5645cfff1f11c47d7a8adcead9177009`).
 
 See the [scorecard definition and movement rules](https://github.com/zerosoul13/carbon-relay-rs/blob/main/docs/scorecard/README.md)
 and the [published baseline](https://github.com/zerosoul13/carbon-relay-rs/blob/main/docs/scorecard/scorecard.md).
 Regenerate with `python3 docs/scorecard/vdc.py` (weekly, or on merge).
+
+## Proof Wall
+
+The README Proof Wall standard ([BRO-10](https://github.com/zerosoul13/carbon-relay-rs/blob/main/docs/standard/README-proof-wall.md))
+requires every status banner and compatibility-matrix row to agree with machine-readable
+evidence. The proof-freshness gate (`BRO-11`) compares those claims against
+`reports/local/*.json`, `go-carbon-rs/reports/parity-report.json`, the Lean proof manifest,
+and the pinned oracle references below. Missing, stale, or failing evidence is a hard
+failure, and no row may be labelled **Proven drop-in** without a Lean
+implementation-refinement proof.
+
+Run the check locally with `make proof-check` (or `python3 scripts/proof_freshness.py`);
+refresh the evidence summary and this table with `make proof-refresh`. The workflow runs
+on pull requests, pushes to `main`, and weekly on a schedule.
+
+<!-- proof-freshness:start -->
+**Proof-freshness check: PASS** — verified 2026-12-17. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
+
+| Component | Status banner | Matrix link | Latest conformance/parity report | Lean proof status | North-star score |
+| --- | --- | --- | --- | --- | --- |
+| carbon-relay-rs | Partial slice | [README](https://github.com/zerosoul13/carbon-relay-rs/blob/main/README.md#compatibility-matrix) | parity tests: 26 modules (no stored report) | none | 0.0% (baseline) |
+| go-carbon-rs | Partial slice | [README](https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v010) | 16/16 passed (`reports/local/go-carbon-rs.json`); parity 9/9 in-contract pass (component `reports/parity-report.json`) | model only — implementation refinement not proved | 0.0% (baseline) |
+| graphite-api-rs | Partial slice | [README](https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix) | 16/16 passed (`reports/local/go-carbon-rs.json`); 13/16 passed (`reports/local/bro4-local-conformance.json`); 13/13 applicable | model only — implementation refinement not proved | 0.0% (baseline) |
+
+Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a857e8`), `Graphite-web` 1.1.10 (`6d5d845`), `graphite-api` 1.1.3 (`00a0e5b`), `Whisper` 1.1.10 (`51f798f`).
+<!-- proof-freshness:end -->
 
 ## Architecture
 
