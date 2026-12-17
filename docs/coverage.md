@@ -36,19 +36,22 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
   image until BRO-3 wires the port; its go-carbon config must set
   `[prometheus] enabled = true` and `listen = "0.0.0.0:9100"` (or another port
   reflected in the scrape config).
-- **graphite-api-rs (BRO-4):** branch `feat/bro4-query-render-slice` (in review,
-  not merged) implements native metrics, but differs from this contract: it
-  serves Prometheus on the Graphite API port `8080` (not dedicated `9112`) and
-  exports `brownfield_graphite_api_http_requests_total{route}`,
-  `brownfield_graphite_api_http_responses_total{status}` and an unlabeled
-  `brownfield_graphite_api_http_request_duration_seconds` histogram, with
-  route values `metrics_find`/`metrics_index`. This contract instead defines
-  `http_requests_total{method,route,status}` and
-  `http_request_duration_seconds{method,route}` on `9112`. Before swapping in
-  BRO-4, either the port must adopt the contract or this contract, scrape job,
-  dashboard and verification must be reconciled to its shape. The stack
-  currently runs the interim `graphite-api` slice, which implements the
-  contract.
+- **graphite-api-rs (BRO-4):** `main` at `7e73b6a` implements the shared
+  contract on the dedicated `PROMETHEUS_ADDR` listener `9112`:
+  `brownfield_graphite_api_http_requests_total{method,route,status}`,
+  `brownfield_graphite_api_http_request_duration_seconds{method,route}`,
+  `brownfield_graphite_api_query_errors_total{route}` (initialized per route),
+  `brownfield_graphite_api_http_errors_total`,
+  `brownfield_graphite_api_render_function_requests_total{function}`
+  (initialized for starter functions plus `other`, unknown functions collapse to
+  `other`), and the ClickHouse query counters/histogram, with Graphite
+  `/metrics` discovery kept on `8080` (400 without `query`). The stack now
+  builds `graphite-api` from that pinned commit in
+  `docker/graphite-api.Dockerfile`. Local conformance on 2026-12-17 passed
+  13/13 applicable signals (skips: `pickle-ingest`, `config-valid`,
+  `config-invalid` — ingest/config capabilities not yet claimed), and the
+  legacy `graphite-api` profile run passed 11/11 applicable signals including
+  the pinned `movingAverage` override.
 
 ## Component notes and deliberate decisions
 
@@ -305,12 +308,13 @@ the rest of the stack remained healthy:
 
 ## Known gaps and deviations
 
-1. **BRO-3 and BRO-4 endpoints are not yet the real ports.** The scrape jobs
-   `go-carbon-rs` and `graphite-api-rs` are live against the interim Rust slices
-   in this repository. The shared contract, scrape targets, dashboards and
-   verification are ready, but milestone acceptance for the real go-carbon-rs
-   and graphite-api-rs repositories still depends on their native `/metrics`
-   implementations landing and preserving the `brownfield_*` names/labels.
+1. **BRO-3 endpoint is still the interim slice; BRO-4 is swapped in.** The
+   `graphite-api-rs` job now targets the BRO-4 port built from pinned commit
+   `7e73b6a`, which preserves the `brownfield_graphite_api_*` names/labels on
+   `9112`. The `go-carbon-rs` job still targets the interim `ingest` slice in
+   this repository; milestone acceptance for the real go-carbon-rs repository
+   depends on its native `/metrics` implementation landing and preserving the
+   `brownfield_ingest_*` names/labels.
 2. **Full `podman compose up --build` was not executed in this environment.**
    Podman/Docker are unavailable here, so Compose DNS/service names, image builds
    (including `docker/carbon-relay.Dockerfile`, the graphite-web 1.2.1-pre2
@@ -329,3 +333,29 @@ the rest of the stack remained healthy:
 5. **No drop-in claim / Lean 4:** this monitoring work is an additive
    observability contract, not a drop-in behavior or metric-name parity claim
    for upstream go-carbon or graphite-api. No Lean 4 proof is claimed here.
+
+## BRO-4 graphite-api-rs local verification (2026-12-17)
+
+Native loopback processes were used because Podman/Docker are unavailable in
+this environment:
+
+- ClickHouse `27.1.1.490` on `127.0.0.1:18123`, table `graphite.metrics` from
+  `deploy/clickhouse/init/001-schema.sql`.
+- Stack interim `brownfield-ingest` with `RETENTION_SECONDS=86400`,
+  `FUTURE_SKEW_SECONDS=300` on Carbon `127.0.0.1:12003` / HTTP `127.0.0.1:19100`.
+- `graphite-api-rs` commit `7e73b6a` on `127.0.0.1:18080` (Graphite API) and
+  `127.0.0.1:19112` (Prometheus); legacy profile instance on
+  `127.0.0.1:18081` / `19113` with `GRAPHITE_API_PROFILE=graphite-api`.
+
+Commands and results:
+
+| Command | Result |
+| --- | --- |
+| `python3 -m conformance run --target /tmp/bro4-local/target.json --no-lifecycle` (profile `graphite-web`, capabilities `ingest.plaintext`, `render`, `tags`, `storage`) | `13 passed, 0 failed, 0 errored, 3 skipped (16 total)`, exit `0` — report at `reports/local/bro4-local-conformance.json` |
+| Same suite with legacy target (`profile: graphite-api`, capabilities `ingest.plaintext`, `render`) | `11 passed, 0 failed, 0 errored, 5 skipped (16 total)`, exit `0` — report at `reports/local/bro4-local-legacy-conformance.json` |
+| `python3 scripts/verify_live.py` (from `graphite-api-rs`) | 16 `PASS` lines, `Live verification passed.` including dedicated Prometheus listener and Graphite `/metrics` discovery |
+| `scripts/seed.py` + `verify.check_clickhouse` / `verify.check_rust_api` (with host URL overrides) | `80/80` stored golden rows; `12/12` golden function targets match and all 4 golden metrics indexed/discoverable using the contract `(from, until]` render window |
+
+Remaining non-BRO-4 skips and caveats: `pickle-ingest` (interim ingest has no
+pickle), `config-valid`/`config-invalid` (go-carbon config check), and full
+Compose + graphite-web + Grafana container execution (CI only).

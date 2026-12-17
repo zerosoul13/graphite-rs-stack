@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "graphite-rs-stack",
-  "description": "Brownfield graphite-rs-stack Compose deployment: interim Rust plaintext ingest, Rust Graphite API, ClickHouse, graphite-web, Prometheus, and Grafana. The interim ports claim plaintext ingest, render, and ClickHouse storage until BRO-3/BRO-4 close the remaining gaps.",
+  "description": "Brownfield graphite-rs-stack Compose deployment: interim Rust plaintext ingest, graphite-api-rs Graphite query/render API from a pinned commit, ClickHouse, graphite-web, Prometheus, and Grafana. Claims plaintext ingest, render, tags, and ClickHouse storage; pickle ingest and go-carbon config checks remain pending.",
   "profile": "rust-compose",
   "oracles": {
     "expected": "reference-graphite",
@@ -11,6 +11,7 @@
   "capabilities": [
     "ingest.plaintext",
     "render",
+    "tags",
     "storage"
   ],
   "carbon": {

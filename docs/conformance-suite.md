@@ -182,7 +182,7 @@ Minimal shape:
 | `targets/graphite-rs-stack.json` | Concrete Compose target for this repository's interim Rust/ClickHouse stack, including ready probes and Prometheus metadata |
 | `targets/rust-compose.example.json` | Starter Rust/ClickHouse target; add capabilities as ports land |
 
-The concrete `graphite-rs-stack` target declares only the capabilities the interim deployment can claim: plaintext ingest, render, and storage. It is expected to report failures against the starter contract until BRO-3 and BRO-4 close the documented gaps. The legacy target and alternate Rust example do not include lifecycle blocks because they run outside this repository's Compose file.
+The concrete `graphite-rs-stack` target declares the capabilities the current deployment can claim: plaintext ingest, render, tags, and storage (pickle ingest and go-carbon config checks remain pending for BRO-3). The legacy target and alternate Rust example do not include lifecycle blocks because they run outside this repository's Compose file.
 
 The reference target's `config_check.command` uses `docker run` to execute the pinned go-carbon image. On a Podman-only host, copy the target and change that command to `podman run`, or point it at a local go-carbon binary.
 

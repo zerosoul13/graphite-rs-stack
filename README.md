@@ -8,10 +8,11 @@ golden fixtures -> carbon-relay -> ingest -> ClickHouse -> Graphite functions
 ```
 
 It also provisions Prometheus and a Grafana stack-health dashboard covering every
-component in the pipeline. The `ingest` and `graphite-api` services are
-deliberately small Rust slices that mark the seams where the full go-carbon port
-(BRO-3) and Graphite query/render API port (BRO-4) will replace them. The shared
-metric contract, scrape configuration, dashboard, and verification rules live in
+component in the pipeline. The `graphite-api` service is the BRO-4 Rust
+query/render port (`graphite-api-rs`, pinned commit `7e73b6a`). The `ingest`
+service remains a deliberately small interim Rust slice marking the seam where
+the full go-carbon port (BRO-3) will replace it. The shared metric contract,
+scrape configuration, dashboard, and verification rules live in
 [`docs/metrics-contract.md`](docs/metrics-contract.md) and
 [`docs/coverage.md`](docs/coverage.md).
 
@@ -80,7 +81,7 @@ All published host ports bind to `127.0.0.1` by default.
 | `clickhouse` | `clickhouse/clickhouse-server:26.3.78.119` | `8123` HTTP, `9363` Prometheus metrics | Single-node metric store; table `graphite.metrics` |
 | `ingest` | Build from `docker/ingest.Dockerfile` | `2003/udp`, `9100` | Interim Carbon plaintext listener, validator, batcher, and ClickHouse writer; TCP ingress is internal behind the relay |
 | `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; Prometheus `/metrics` and `/health` on `9110` |
-| `graphite-api` | Build from `docker/graphite-api.Dockerfile` | `8080`, `9112` | Interim Graphite render/find/index API backed by ClickHouse; Prometheus `/metrics` on `9112` |
+| `graphite-api` | Build from `docker/graphite-api.Dockerfile` (pinned `zerosoul13/graphite-api-rs` commit `7e73b6a`) | `8080`, `9112` | Rust Graphite query/render API backed by ClickHouse; starter contract functions, tags/`seriesByTag`, discovery; Prometheus `/metrics` on `9112` |
 | `graphite-web` | Build from `docker/graphite-web.Dockerfile` (graphite-web 1.2.1-pre2, Django 4.2, Python 3.12) | internal `8000` | Graphite UI and Render API; reads metrics through the Rust Graphite API |
 | `graphite-web-exporter` | Build from `deploy/graphite-web-exporter/Dockerfile` | `8000`, `9113` | Reverse proxy for graphite-web plus HTTP/function/latency/query-error Prometheus metrics and liveness probe |
 | `prometheus` | `prom/prometheus:v3.13.7` | `9090` | Scrapes the seven stack targets, evaluates panel queries, 6-hour local retention |
@@ -165,7 +166,7 @@ make metric-smoke
 make proofs
 ```
 
-`targets/graphite-rs-stack.json` declares only the capabilities the interim stack claims today: plaintext ingest, render, and storage. It is expected to report failures against the approved starter contract until BRO-3 and BRO-4 replace the interim components and close the documented gaps. Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details.
+`targets/graphite-rs-stack.json` declares the capabilities the current stack claims: plaintext ingest, render, tags, and storage. The BRO-4 `graphite-api-rs` port supplies the approved render/tag surface; pickle ingest and go-carbon config checks remain pending for BRO-3, so applicable conformance signals pass while those three are skipped. Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details.
 
 ## Seed and verify flow
 
@@ -263,7 +264,7 @@ Rust service settings (environment variables):
 | `HTTP_ADDR` | `0.0.0.0:9100` (ingest), `0.0.0.0:8080` (graphite-api) | both |
 | `PROMETHEUS_ADDR` | `0.0.0.0:9112` (compose) | graphite-api |
 | `BATCH_MAX_POINTS` / `BATCH_MAX_WAIT_MS` | `500` / `500` | ingest |
-| `RETENTION_SECONDS` / `FUTURE_SKEW_SECONDS` | `2592000` / `300` | ingest |
+| `RETENTION_SECONDS` / `FUTURE_SKEW_SECONDS` | `86400` / `300` | ingest (24-hour effective retention matching the reference 60s:24h profile) |
 | `DEFAULT_STEP_SECONDS` / `MAX_RANGE_SECONDS` | `60` / `2678400` | graphite-api |
 
 Host scripts accept `CLICKHOUSE_URL`, `INGEST_URL`, `CARBON_RELAY_URL`, `GRAPHITE_API_URL`, `GRAPHITE_API_METRICS_URL`, `GRAPHITE_WEB_URL`, `GRAPHITE_WEB_METRICS_URL`, `PROMETHEUS_URL`, and `GRAFANA_URL` if you change host port mappings.
@@ -282,22 +283,43 @@ It is not a full go-carbon or carbon-relay-ng replacement: there is no pickle pr
 
 `carbon-relay` runs the native `carbon-relay-rs` binary in front of TCP ingestion: it accepts plaintext points on host port 2003, forwards them to `ingest:2003`, and exposes native Prometheus metrics and `/health` on port 9110. It does not replace the ClickHouse writer. UDP ingress bypasses the relay so the existing UDP path remains available.
 
-### Querying and rendering (BRO-4 seam)
+### Querying and rendering (BRO-4)
 
-`graphite-api` is an interim Rust Graphite query/render slice. Its contract is:
+`graphite-api` is built from `docker/graphite-api.Dockerfile`, which clones and
+compiles `zerosoul13/graphite-api-rs` at pinned commit
+`7e73b6a7c779e49c20321c8bf55bff5a9be2ad18`. It implements the approved
+drop-in contract v0.1.0 query/render/tag surface:
 
-- `GET /render` with `target`, `from`, `until`, `format` (`json`, `msgpack`, `csv`) and optional `maxDataPoints`
-- `GET /metrics/find` with `query`, `format` (`json`, `msgpack`)
-- `GET /metrics/index.json`
-- `GET /healthz`, `GET /readyz` on `8080`; `GET /metrics`, `GET /health` on `9112`
+- `GET /render` with repeated `target`, `from`, `until`, `format` (`json`,
+  `msgpack`, `csv`) and optional `maxDataPoints`; Graphite-web grid semantics
+  `(from, until]`, first in-window sample start, trailing null padding, and
+  future clipping.
+- Starter contract functions: `sumSeries`, `averageSeries`, `maxSeries`,
+  `diffSeries`, `scale`, `offset`, `aliasByNode`, `alias`, `keepLastValue`,
+  `transformNull`, `derivative`, `nonNegativeDerivative`, `movingAverage`
+  (`graphite-web` default and `GRAPHITE_API_PROFILE=graphite-api` legacy
+  override), `summarize`, `seriesByTag`, plus `minSeries` and
+  `divideSeries`. Wildcard and brace/glob matching are supported.
+- `GET /metrics/find` (`query`, `format=json|msgpack`), Graphite `GET /metrics`
+  discovery (400 without `query`), `GET /metrics/expand`, `GET /metrics/index.json`,
+  `GET /version`, `GET /healthz`, `GET /readyz` on `8080`.
+- Native Prometheus metrics on the dedicated `PROMETHEUS_ADDR` listener
+  (`9112`): `brownfield_graphite_api_*` names/labels/buckets from
+  `docs/metrics-contract.md`, plus `/health` and `/healthz`.
 
-It currently supports the 12 starter functions in `fixtures/golden/functions.json` plus wildcard and brace/glob matching. graphite-web is configured as a thin front end: `deploy/graphite/local_settings.py` sets `STORAGE_FINDERS = ("graphite.finders.remote.RemoteFinder",)` and `CLUSTER_SERVERS = ["$GRAPHITE_API_URL?format=msgpack"]`.
+graphite-web is configured as a thin front end: `deploy/graphite/local_settings.py`
+sets `STORAGE_FINDERS = ("graphite.finders.remote.RemoteFinder",)` and
+`CLUSTER_SERVERS = ["$GRAPHITE_API_URL?format=msgpack"]`. The ClickHouse table
+contract (`graphite.metrics` columns `metric`, `value`, `timestamp`) and HTTP
+contract are unchanged for graphite-web and Grafana.
 
-To swap in the full Rust Graphite query/render port:
-
-1. Replace the `graphite-api` service image/build while keeping the service name and port 8080, or update the `GRAPHITE_API_URL` value in `compose.yaml`.
-2. Preserve the Graphite-compatible `/render`, `/metrics/find`, and `/metrics/index.json` response shapes (including msgpack fields `name`, `pathExpression`, `start`, `end`, `step`, `values`).
-3. Keep the ClickHouse table contract (`graphite.metrics` columns `metric`, `value`, `timestamp`). No graphite-web or Grafana changes are needed if the HTTP contract and service address stay the same.
+Verification on 2026-12-17 used native processes on loopback (no Podman/Docker
+runtime available here): the full conformance suite against this stack's interim
+ingest + `graphite-api-rs` + ClickHouse passed **13/13 applicable signals**
+(skips: `pickle-ingest`, `config-valid`, `config-invalid` require ingest/config
+capabilities not yet claimed), and the golden `scripts/verify.py` ClickHouse and
+Rust Graphite API checks passed (`80/80` stored rows; `12/12` golden function
+targets and discovery). Reports are recorded in `reports/local/bro4-local-*.json`.
 
 Graphite-web, ClickHouse, Grafana, Prometheus, and the graphite-web exporter are pinned components, not interim pieces.
 
@@ -320,7 +342,7 @@ The **Brownfield Stack Health** dashboard (`uid: stack-health`, 23 panels) rende
 
 - Local single-node demo only; default credentials and loopback host bindings are not production hardening.
 - Interim ingest is plaintext-only, uses integer Unix timestamps, validates retention, and does not implement pickle input, tags, cache, persister, or aggregation.
-- Interim Graphite API implements the 12 functions in `fixtures/golden/functions.json`, not the full Graphite catalog or the complete approved contract starter set. It does not yet implement `diffSeries`, `aliasByNode`, `keepLastValue`, `transformNull`, `summarize`, tag selection, or `seriesByTag`, and its render grid starts at the requested `from` rather than the first in-window sample. It also caps requests by `MAX_RANGE_SECONDS` and 100,000 data points. Graph image rendering is not part of the verified path; JSON/msgpack API rendering is.
+- `graphite-api-rs` implements the approved contract starter function/tag set and golden-fixture functions, not the full Graphite catalog. It caps requests by `MAX_RANGE_SECONDS` and 100,000 data points; legacy graphite-api YAML/Python config files are not parsed (`GRAPHITE_API_CONFIG` is rejected explicitly). Graph image rendering is not part of the verified path; JSON/msgpack/CSV API rendering is. Full containerized Compose/Grafana end-to-end remains exercised only in CI on a container host, not in this environment.
 - Graphite-web has no native Prometheus endpoint. Its HTTP/function/latency metrics are measured by the `graphite-web-exporter` sidecar; requests sent directly to the internal `graphite-web:8000` address bypass instrumentation.
 - `carbon-relay-rs` listens on TCP only; UDP Carbon ingress goes directly to `ingest` and is not relayed.
 - `scripts/seed.py` intentionally replaces the four `golden.*` series each time it runs so expected `movingAverage` results remain deterministic. Do not reuse those metric names for unrelated data.

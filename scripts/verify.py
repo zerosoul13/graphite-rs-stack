@@ -126,11 +126,15 @@ def compare_render_series(
 
 
 def render_url(base_url: str, target: str, window: dict[str, Any]) -> str:
+    # Contract DROP-API-02: render windows are `(from, until]`. The seeded
+    # window `[base, base + points*step)` is queried as
+    # `from = base - step`, `until = base + (points - 1) * step` so the first
+    # emitted timestamp is the first seeded sample at `base`.
     query = urllib.parse.urlencode(
         {
             "target": target,
-            "from": window["from"],
-            "until": window["until"],
+            "from": window["from"] - window["step"],
+            "until": window["until"] - window["step"],
             "format": "json",
         }
     )
