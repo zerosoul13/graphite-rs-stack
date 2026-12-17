@@ -1,7 +1,7 @@
 COMPOSE ?= podman compose
 COMPOSE_FILES ?= -f compose.yaml
 
-.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke metric-smoke proofs
+.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance legacy-conformance stack-conformance clickhouse-smoke metric-smoke oracle-pins drift-report proofs
 
 up:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="$(COMPOSE_FILES)" ./scripts/up.sh
@@ -38,8 +38,17 @@ suite-test:
 conformance:
 	python3 -m conformance run --target targets/reference-graphite.json --report reports/reference-graphite.json
 
+legacy-conformance:
+	python3 -m conformance run --target targets/legacy-graphite-api.json --report reports/legacy-graphite-api.json
+
 stack-conformance:
 	python3 -m conformance run --target targets/graphite-rs-stack.json --report reports/graphite-rs-stack.json
+
+oracle-pins:
+	python3 scripts/check_oracle_pins.py
+
+drift-report:
+	python3 scripts/drift_watch.py --reports-dir reports/nightly --out-dir reports/nightly
 
 clickhouse-smoke:
 	python3 scripts/clickhouse_smoke.py --wait-seconds 60

@@ -170,11 +170,17 @@ make conformance
 # Run against this repository's Compose stack (managed lifecycle)
 make stack-conformance
 
+# Run the legacy graphite-api oracle profile (managed Compose lifecycle)
+make legacy-conformance
+
 # Run with the stack already up
 python3 -m conformance run \
   --target targets/graphite-rs-stack.json \
   --no-lifecycle \
   --report reports/graphite-rs-stack.json
+
+# Check pinned oracle consistency (matrix, contract, targets, Dockerfiles)
+make oracle-pins
 
 # Check the Prometheus metric contract and workload counters (stack must be up)
 make metric-smoke
@@ -184,6 +190,8 @@ make proofs
 ```
 
 `targets/graphite-rs-stack.json` declares the full starter capability set now: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon-rs config checks. All 16 starter signals pass against the composed `go-carbon-rs` + `graphite-api-rs` + ClickHouse path in local evidence (`reports/local/go-carbon-rs.json`: 16 passed, 0 failed, 0 skipped). Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked; the Lean model proofs pass, while implementation-refinement proofs remain future work, so the ports stay labelled partial/unproven. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details.
+
+Pinned oracles are tracked in `oracles/pins.json` and [docs/oracle-matrix.md](docs/oracle-matrix.md); `make oracle-pins` and the `oracle-pins` CI job fail on silent pin drift. The nightly drift watch (`.github/workflows/nightly-drift-watch.yml`) runs the `graphite-web` and `graphite-api` oracle profiles, the Rust stack target, and component oracle parity, retains reports on the `nightly-reports` branch, and opens or updates a `drift-watch` GitHub issue with diffs on regression or upstream pin drift. Oracle pin changes require contract review, an ADR, and an updated matrix; see [docs/nightly-drift-watch.md](docs/nightly-drift-watch.md) and [ADR 0001](docs/adr/0001-nightly-parity-drift-watch-and-oracle-pins.md).
 
 ## Seed and verify flow
 
