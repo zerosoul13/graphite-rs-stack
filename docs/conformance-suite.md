@@ -373,12 +373,13 @@ The workflow uses Docker Compose on `ubuntu-latest`. Container images are pinned
 
 At contract/suite version `0.1.0`:
 
-- Unit tests: passed with `python3 -m unittest discover -s tests -v` (including the conformance runner, adapters, ClickHouse smoke, metric smoke, and target/fixture validation).
+- Unit tests: 39 passed with `python3 -m unittest discover -s tests -v` (including the conformance runner, adapters, ClickHouse smoke, metric smoke, and target/fixture validation).
 - Local primary oracle run against pinned go-carbon `v0.19.1`, Graphite-web `1.1.10`, and Whisper `1.1.10`: 15 passed, 1 storage skip, exit 0 — `reports/local/reference-graphite-web.json`.
 - Local legacy oracle run against go-carbon `v0.19.1`, `graphite-api` `1.1.3`, and Whisper `1.1.10`: 14 passed, 2 expected skips (`tags-normalization`, `clickhouse-stored-values`), exit 0 — `reports/local/legacy-graphite-api.json`.
 - Lean contract proofs: `lake build` in `proofs/lean` checks `ContractProofs.Model` and `ContractProofs.Functions` with the pinned `leanprover/lean4:v4.37.1` toolchain.
+- GitHub Actions evidence on 2026-12-17: the `reference-graphite` job passed 15 applicable signals with 1 expected storage skip and exit code `0`; the `clickhouse-smoke` job passed against the pinned ClickHouse container; unit tests passed on Python 3.9 and 3.13; and the `lean-proofs` job passed `lake build`.
 
-These local runs used the pinned upstream processes directly because this implementation environment does not provide Docker or Podman. The Compose definitions and CI workflow are statically validated here; the first containerized execution will be in CI or on a host with a container runtime. `scripts/clickhouse_smoke.py` is unit-tested against a local HTTP test server and is ready for a live ClickHouse instance.
+The local runs used the pinned upstream processes directly because this implementation environment does not provide Docker or Podman. The Compose definitions are exercised by the CI jobs above.
 
 ## ClickHouse Smoke Test
 
