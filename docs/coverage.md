@@ -21,6 +21,35 @@ native processes; container execution is listed under
 | **graphite-web** | graphite-web has no native Prometheus endpoint | **No** | `deploy/graphite-web-exporter/` sidecar: reverse proxy on `8000`, Prometheus `/metrics` and `/healthz` on `9113`, periodic upstream probe (`/version`); job `graphite-web` | Implemented, 7 unit tests pass, live verified |
 | **Grafana** | Built-in `/metrics` endpoint on `3000` | Yes (built-in) | Scrape job `grafana` on `grafana:3000`; `GF_METRICS_ENABLED=true` in Compose | Live verified on 13.3.3 |
 
+## Component repository audit (2026-12-17)
+
+The shared contract is implemented from component repositories; this audit
+records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
+
+- **carbon-relay-rs:** merged on `main` as `7911c98` (PR #45). Exposes the
+  `carbon_relay_*` contract on an optional `prometheus_addr` listener plus
+  `/health` and `/healthz`. Aligned and live verified.
+- **go-carbon-rs (BRO-3):** `main` at `e2b0879` implements the
+  `brownfield_ingest_*` names/labels, shared histogram buckets, `/metrics`,
+  `/health`, `/healthz` and `/readyz`; `cargo test -p go-carbon-rs --lib`
+  passes 37 tests. The stack Compose file still runs the interim `ingest`
+  image until BRO-3 wires the port; its go-carbon config must set
+  `[prometheus] enabled = true` and `listen = "0.0.0.0:9100"` (or another port
+  reflected in the scrape config).
+- **graphite-api-rs (BRO-4):** branch `feat/bro4-query-render-slice` (in review,
+  not merged) implements native metrics, but differs from this contract: it
+  serves Prometheus on the Graphite API port `8080` (not dedicated `9112`) and
+  exports `brownfield_graphite_api_http_requests_total{route}`,
+  `brownfield_graphite_api_http_responses_total{status}` and an unlabeled
+  `brownfield_graphite_api_http_request_duration_seconds` histogram, with
+  route values `metrics_find`/`metrics_index`. This contract instead defines
+  `http_requests_total{method,route,status}` and
+  `http_request_duration_seconds{method,route}` on `9112`. Before swapping in
+  BRO-4, either the port must adopt the contract or this contract, scrape job,
+  dashboard and verification must be reconciled to its shape. The stack
+  currently runs the interim `graphite-api` slice, which implements the
+  contract.
+
 ## Component notes and deliberate decisions
 
 ### carbon-relay-rs
