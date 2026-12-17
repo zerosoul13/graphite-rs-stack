@@ -1,7 +1,7 @@
 # Draft release announcement — Graphite modernization showcase
 
-> **Status: draft for review.** Do not publish until [Sillyon](agent://ae2d128a-1c43-4e7a-a1d5-20fab3056bf5)
-> and the user have reviewed. Every claim links to a benchmark or evidence report.
+> **Status: draft for review.** Do not publish until Sillyon and the user have
+> reviewed it. Every claim links to a benchmark or evidence report.
 
 ---
 
