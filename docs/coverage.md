@@ -6,8 +6,9 @@ Graphite stack. Metric names, labels, units and histogram buckets are defined in
 [metrics-contract.md](metrics-contract.md).
 
 Verification evidence below was captured on **2026-12-17 (UTC)** against local
-native processes; container execution is listed under
-[Known gaps and deviations](#known-gaps-and-deviations).
+native processes and, for the full Compose stack, in GitHub Actions CI
+([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)); see [Known gaps and deviations](#known-gaps-and-deviations)
+for the remaining local sandbox limitation.
 
 ## Coverage matrix
 
@@ -15,8 +16,8 @@ native processes; container execution is listed under
 | --- | --- | --- | --- | --- |
 | **Prometheus** | Self-monitoring built in | Yes (built-in) | Self-scrape job `prometheus` on `prometheus:9090` | Live verified |
 | **carbon-relay-rs** | carbon-relay-ng v1.5.22 reports Graphite counters only; no native Prometheus endpoint | **Added** (additive, optional `prometheus_addr`) | Native `/metrics` + `/health` on `9110`; job `carbon-relay-rs`; image built from pinned commit `7911c98` | Implemented, merged (PR #45), live verified |
-| **go-carbon-rs** | Upstream go-carbon has an optional `[prometheus]` endpoint; metric names vary and include Go runtime/client metrics | **Contract-defined native** (not upstream name parity) | `ingest` runs the go-carbon-rs port (pinned `359b554`) and serves `/metrics` on `9100`; job `go-carbon-rs` points at `ingest:9100` | Wired (BRO-3); metric smoke and 16/16 combined conformance verified locally; Compose build is CI obligation |
-| **graphite-api-rs** | Upstream graphite-api has no Prometheus endpoint; `/metrics` is Graphite metric discovery | **Contract-defined native** on a dedicated port | `graphite-api-rs` port (pinned `6d6d829`) serves Prometheus on `9112` and keeps Graphite discovery on `8080`; job `graphite-api-rs` | Wired (BRO-4); 13/13 and combined 16/16 conformance verified locally; Compose build is CI obligation |
+| **go-carbon-rs** | Upstream go-carbon has an optional `[prometheus]` endpoint; metric names vary and include Go runtime/client metrics | **Contract-defined native** (not upstream name parity) | `ingest` runs the go-carbon-rs port (pinned `359b554`) and serves `/metrics` on `9100`; job `go-carbon-rs` points at `ingest:9100` | Wired (BRO-3); metric smoke and 16/16 combined conformance verified locally and in containerized CI ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)) |
+| **graphite-api-rs** | Upstream graphite-api has no Prometheus endpoint; `/metrics` is Graphite metric discovery | **Contract-defined native** on a dedicated port | `graphite-api-rs` port (pinned `6d6d829`) serves Prometheus on `9112` and keeps Graphite discovery on `8080`; job `graphite-api-rs` | Wired (BRO-4); 13/13 and combined 16/16 conformance verified locally and in containerized CI ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)) |
 | **ClickHouse** | Built-in Prometheus endpoint on `9363` | Yes (built-in) | `deploy/clickhouse/config.d/prometheus.xml` enables `/metrics` with metrics, events, asynchronous metrics and errors; job `clickhouse` | Live verified on 26.3.78.119 |
 | **graphite-web** | graphite-web has no native Prometheus endpoint | **No** | `deploy/graphite-web-exporter/` sidecar: reverse proxy on `8000`, Prometheus `/metrics` and `/healthz` on `9113`, periodic upstream probe (`/version`); job `graphite-web` | Implemented, 7 unit tests pass, live verified |
 | **Grafana** | Built-in `/metrics` endpoint on `3000` | Yes (built-in) | Scrape job `grafana` on `grafana:3000`; `GF_METRICS_ENABLED=true` in Compose | Live verified on 13.3.3 |
@@ -332,29 +333,58 @@ python3 scripts/metric_smoke.py --carbon-port <relay> --render-url http://127.0.
 ```
 
 This closes the BRO-5 verification gap that previously depended on BRO-3 and
-BRO-4. The only remaining obligation is a containerized `make up && make verify`
-pass on a Podman/Docker host (CI `rust-compose` job).
+BRO-4. The containerized `make up`, `verify`, conformance, and `metric-smoke`
+path now passes in CI ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541): verify 5/5, conformance 16/16,
+metric smoke 35/35), including Compose, Grafana, and the full container path.
+
+## Containerized end-to-end CI verification (2026-12-17)
+
+GitHub Actions `.github/workflows/conformance.yml` `rust-compose` job, green main
+run [50169059541](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541):
+
+| Step | Result |
+| --- | --- |
+| `make up COMPOSE="docker compose"` | Built all Compose images; all nine services reached healthy; 80 golden rows seeded |
+| `./scripts/verify.sh` | `5/5` checks passed: ClickHouse `80/80` rows, Rust Graphite API `12/12`, graphite-web `12/12`, Prometheus `7/7` targets up, Grafana `12` graphite-golden + `23` stack-health panels returned series |
+| `python3 -m conformance run --target targets/graphite-rs-stack.json --no-lifecycle` | `16 passed, 0 failed, 0 errored, 0 skipped (16 total)`, exit `0` |
+| `make metric-smoke` | `35/35` checks passed (presence + workload counter movement) |
+| Teardown | `docker compose down -v --remove-orphans`; container logs captured before teardown |
+
+The job publishes `reports/graphite-rs-stack.json`, `reports/metric-smoke.json`,
+and `reports/ci/` (step logs, `container-logs.txt`, `compose-ps.txt`, and
+`conformance-diffs.txt`) as the `graphite-rs-stack-e2e` artifact, including on
+failure. Container execution exposed three items that local loopback evidence
+could not: `docker/graphite-web.Dockerfile` now creates `/opt/graphite` before
+unpacking the release; `deploy/carbon-relay/relay.ini` sets
+`validate_order = false` so out-of-order and duplicate timestamps reach
+`go-carbon-rs` for last-write-wins handling (the relay had been dropping them);
+and `scripts/verify.py` primes Prometheus histogram counters with two workload
+waves before querying Grafana panels so `rate()` windows cannot miss a single
+seeded burst.
 
 ## Known gaps and deviations
 
-1. **BRO-3 and BRO-4 ports are both wired; container execution is CI-only.**
+1. **BRO-3 and BRO-4 ports are wired and verified in containerized CI.**
    `graphite-api-rs` runs from pinned commit `6d6d829` and preserves the
    `brownfield_graphite_api_*` names/labels on `9112`; `go-carbon-rs` runs from
    pinned commit `359b554` and preserves the `brownfield_ingest_*`
    names/labels on `9100`. Both Compose images and the full container/Grafana
-   path still need a container host (CI workflow) for final acceptance.
-2. **Full `podman compose up --build` was not executed in this environment.**
-   Podman/Docker are unavailable here, so Compose DNS/service names, image builds
-   (including `docker/carbon-relay.Dockerfile`, the graphite-web 1.2.1-pre2
-   image, and the exporter image), ClickHouse init-script mounting, and SELinux
-   `:Z` mounts have not been exercised as containers. Re-run `make up` and
-   `make verify` on a Podman host before marking the Compose acceptance
-   criterion done.
-3. **Slight version differences in local proof:** live tests used ClickHouse
-   26.3.78.119, Grafana 13.3.3, Prometheus v3.13.7, carbon-relay-rs `7911c98`,
-   and graphite-web 1.2.0-dev from local source; Compose pins graphite-web
-   `1.2.1-pre2`. Re-verify metric names after container image pulls if versions
-   change.
+   path pass in the required `rust-compose` CI job ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541):
+   verify `5/5`, conformance `16/16`, metric smoke `35/35`).
+2. **The local sandbox still has no Docker/Podman runtime; container execution
+   is verified in CI.** Compose DNS/service names, image builds
+   (`docker/carbon-relay.Dockerfile`, `docker/go-carbon-rs.Dockerfile`,
+   `docker/graphite-api.Dockerfile`, the graphite-web 1.2.1-pre2 image, and the
+   exporter image), ClickHouse init-script mounting, and the `:Z` bind mounts
+   are exercised by the `rust-compose` job on GitHub Actions Ubuntu runners
+   ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)). Contributors without a container runtime can still use the
+   native loopback evidence above; `make up`/`make verify` require a Docker or
+   Podman host locally.
+3. **Version alignment:** the containerized run exercises the pinned Compose
+   versions (ClickHouse 26.3.78.119, Grafana 13.3.3, Prometheus v3.13.7,
+   graphite-web 1.2.1-pre2, carbon-relay-rs `7911c98`, go-carbon-rs `359b554`,
+   graphite-api-rs `6d6d829`) and passes the metric contract; the local native
+   proof used graphite-web 1.2.0-dev from local source.
 4. **graphite-web instrumentation is proxy-only** (direct access to the
    internal service bypasses the exporter) and **ClickHouse built-ins are
    process-wide** (no per-table breakdown).
@@ -393,10 +423,10 @@ locally, so `graphite-api-rs` pads leading nulls only for requests carrying
 `DROP-API-02` first-in-window-sample start. Evidence is in
 `reports/local/bro4-local-graphite-web.json`.
 
-Remaining non-BRO-4 skips and caveats: `pickle-ingest` (interim ingest has no
-pickle), `config-valid`/`config-invalid` (go-carbon config check), and full
-Compose + Grafana container execution (CI only; local native graphite-web path
-is verified, Grafana was not run here).
+Remaining non-BRO-4 skips and caveats at the time of the local BRO-4 run:
+`pickle-ingest`, `config-valid`/`config-invalid` (go-carbon config check), and
+full Compose + Grafana container execution. The containerized CI stack now
+passes all 16 signals and the Grafana checks ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)).
 
 ## BRO-3 go-carbon-rs local verification (2026-12-17)
 
@@ -422,4 +452,4 @@ plaintext TCP/UDP and pickle listeners, Prometheus `9100`), `graphite-api-rs` at
 Lean 4 model proofs are checked; implementation-refinement proofs are not
 proven, so drop-in status remains **partial/unproven**. Container Compose build
 and run (`docker/go-carbon-rs.Dockerfile`, `docker/graphite-api.Dockerfile`,
-`compose.yaml`) remain CI obligations.
+`compose.yaml`) are verified in CI ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)).

@@ -19,11 +19,27 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 - Release-gate documentation (`docs/release-gate.md`) covering the checklist,
   version/pin procedure, local reproduction, artifacts/SBOM and rollback.
 - Keep a Changelog for the stack repository.
+- Containerized end-to-end CI job (`rust-compose` in
+  `.github/workflows/conformance.yml`): builds the Compose stack, waits for
+  health, seeds fixtures, runs `scripts/verify.sh`, the golden-signal
+  conformance suite against `targets/graphite-rs-stack.json`, and
+  `make metric-smoke`, then tears down; publishes reports, container logs, and
+  conformance diffs on failure. Green main run: https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541.
 
 ### Changed
 
 - Completed the monitoring coverage audit for the BRO-3/BRO-4 swap-in and
   recorded real-port verification in `docs/coverage.md`.
+- `deploy/carbon-relay/relay.ini` sets `validate_order = false` so out-of-order
+  and duplicate timestamps reach `go-carbon-rs` for last-write-wins handling.
+- `scripts/verify.py` primes Prometheus histogram counters with two workload
+  waves before checking Grafana panels; `make metric-smoke` writes
+  `reports/metric-smoke.json`.
+
+### Fixed
+
+- `docker/graphite-web.Dockerfile` creates `/opt/graphite` before unpacking the
+  fixed `graphite-web` release.
 
 ## [0.1.0] - 2026-12-17
 

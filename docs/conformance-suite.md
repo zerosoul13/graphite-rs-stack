@@ -367,9 +367,9 @@ Each diff contains `observation`, `kind`, `message`, optional `path`, `expected`
 - `reference-graphite`: the one-command suite against the pinned Graphite Compose stack, uploading `reports/reference-graphite.json`.
 - `clickhouse-smoke`: starts the pinned ClickHouse Compose service and exercises the ClickHouse HTTP storage adapter with `scripts/clickhouse_smoke.py`.
 - `lean-proofs`: installs elan and runs `lake build` for the contract model in `proofs/lean`.
-- `rust-compose`: optional job enabled when repository variable `RUST_STACK_READY=true`. It starts `compose.yaml`, runs `targets/graphite-rs-stack.json` with `--no-lifecycle`, and uploads `reports/graphite-rs-stack.json`. Set `RUST_STACK_COMPOSE` or `RUST_STACK_TARGET` only to override those defaults.
+- `rust-compose`: required containerized end-to-end job (no repository variable gate). It runs `make up COMPOSE="docker compose"` to build the images, wait for health, and seed the golden fixtures, then runs `./scripts/verify.sh`, the golden-signal conformance suite with `python3 -m conformance run --target targets/graphite-rs-stack.json --no-lifecycle --report reports/graphite-rs-stack.json`, and `make metric-smoke` (writing `reports/metric-smoke.json`), then tears the stack down with volumes removed. An `if: always()` diagnostics step captures `docker compose ps`/`logs` into `reports/ci/container-logs.txt`, the step logs, and readable conformance diffs via `scripts/collect_diagnostics.py` into `reports/ci/conformance-diffs.txt`; the `graphite-rs-stack-e2e` artifact uploads those files with the reports even when a step fails. The job runs on every PR and main push, so PRs that bump pinned component commits in the Dockerfiles exercise the full container stack.
 
-The workflow uses Docker Compose on `ubuntu-latest`. Container images are pinned by digest, and upstream tarballs/packages are verified by SHA-256 in the Dockerfiles.
+The workflow uses Docker Compose on `ubuntu-24.04`. Container images are pinned by digest, and upstream tarballs/packages are verified by SHA-256 in the Dockerfiles.
 
 ### Nightly drift watch
 
@@ -379,13 +379,14 @@ The workflow uses Docker Compose on `ubuntu-latest`. Container images are pinned
 
 At contract/suite version `0.1.0`:
 
-- Unit tests: 64 passed with `python3 -m unittest discover -s tests -v` (including the conformance runner, adapters, ClickHouse smoke, metric smoke, target/fixture validation, release-gate checks, oracle pin checks, and drift-report rendering).
+- Unit tests: 95 passed with `python3 -m unittest discover -s tests -v` (including the conformance runner, adapters, ClickHouse smoke, metric smoke, target/fixture validation, release-gate checks, oracle pin checks, drift-report rendering, CI diagnostics extraction, and Grafana workload priming).
 - Local primary oracle run against pinned go-carbon `v0.19.1`, Graphite-web `1.1.10`, and Whisper `1.1.10`: 15 passed, 1 storage skip, exit 0 — `reports/local/reference-graphite-web.json`.
 - Local legacy oracle run against go-carbon `v0.19.1`, `graphite-api` `1.1.3`, and Whisper `1.1.10`: 14 passed, 2 expected skips (`tags-normalization`, `clickhouse-stored-values`), exit 0 — `reports/local/legacy-graphite-api.json`.
 - Lean contract proofs: `lake build` in `proofs/lean` checks `ContractProofs.Model` and `ContractProofs.Functions` with the pinned `leanprover/lean4:v4.37.1` toolchain.
 - GitHub Actions evidence on 2026-12-17: the `reference-graphite` job passed 15 applicable signals with 1 expected storage skip and exit code `0`; the `clickhouse-smoke` job passed against the pinned ClickHouse container; unit tests passed on Python 3.9 and 3.13; and the `lean-proofs` job passed `lake build`.
+- Containerized end-to-end evidence on 2026-12-17 (`rust-compose` job, green main run: [https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)): `make up COMPOSE="docker compose"` built all Compose images, waited for health, and seeded 80/80 golden rows; `scripts/verify.sh` passed 5/5 checks; conformance against `targets/graphite-rs-stack.json` passed `16 passed, 0 failed, 0 errored, 0 skipped (16 total)`, exit `0`; and `make metric-smoke` passed `35/35` checks. The uploaded `graphite-rs-stack-e2e` artifact contains `reports/graphite-rs-stack.json`, `reports/metric-smoke.json`, `reports/ci/container-logs.txt`, and `reports/ci/conformance-diffs.txt`.
 
-The local runs used the pinned upstream processes directly because this implementation environment does not provide Docker or Podman. The Compose definitions are exercised by the CI jobs above.
+The local runs used the pinned upstream processes directly because the sandbox does not provide Docker or Podman. The Compose definitions are exercised by the `rust-compose` CI job on GitHub Actions for every PR and main push (including pinned component commit updates), which closes the container-execution gap.
 
 ## ClickHouse Smoke Test
 

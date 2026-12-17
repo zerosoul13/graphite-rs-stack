@@ -1,6 +1,7 @@
 # Brownfield ClickHouse-backed Graphite demo stack
 
 [![Proof freshness](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/proof-freshness.yml/badge.svg)](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/proof-freshness.yml)
+[![Golden-signal conformance](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/conformance.yml/badge.svg)](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/conformance.yml)
 
 This repository is a local-first walking skeleton that proves one complete path:
 
@@ -219,7 +220,7 @@ make metric-smoke
 make proofs
 ```
 
-`targets/graphite-rs-stack.json` declares the full starter capability set now: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon-rs config checks. All 16 starter signals pass against the composed `go-carbon-rs` + `graphite-api-rs` + ClickHouse path in local evidence (`reports/local/go-carbon-rs.json`: 16 passed, 0 failed, 0 skipped). Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked; the Lean model proofs pass, while implementation-refinement proofs remain future work, so the ports stay labelled partial/unproven. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details.
+`targets/graphite-rs-stack.json` declares the full starter capability set now: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon-rs config checks. All 16 starter signals pass against the composed `go-carbon-rs` + `graphite-api-rs` + ClickHouse path in local evidence (`reports/local/go-carbon-rs.json`: 16 passed, 0 failed, 0 skipped) and in the containerized CI Compose stack ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541): 16 passed, 0 failed, 0 skipped). Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked; the Lean model proofs pass, while implementation-refinement proofs remain future work, so the ports stay labelled partial/unproven. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details.
 
 Pinned oracles are tracked in `oracles/pins.json` and [docs/oracle-matrix.md](docs/oracle-matrix.md); `make oracle-pins` and the `oracle-pins` CI job fail on silent pin drift. The nightly drift watch (`.github/workflows/nightly-drift-watch.yml`) runs the `graphite-web` and `graphite-api` oracle profiles, the Rust stack target, and component oracle parity, retains reports on the `nightly-reports` branch, and opens or updates a `drift-watch` GitHub issue with diffs on regression or upstream pin drift. Oracle pin changes require contract review, an ADR, and an updated matrix; see [docs/nightly-drift-watch.md](docs/nightly-drift-watch.md) and [ADR 0001](docs/adr/0001-nightly-parity-drift-watch-and-oracle-pins.md).
 
@@ -414,8 +415,18 @@ processes: `80/80` ClickHouse rows, `12/12` golden function targets through the
 Rust Graphite API and graphite-web, Prometheus `7/7` scrape targets up with all
 core metrics reporting, and Grafana returning series for all 12
 `graphite-golden` and 23 `stack-health` panels; `scripts/metric_smoke.py` passed
-`35/35` checks. Only the containerized `make up && make verify` pass remains a
-Podman/Docker-host obligation (see `docs/coverage.md`).
+`35/35` checks. The containerized path is verified by the required `rust-compose`
+job in `.github/workflows/conformance.yml`: it builds the Compose images with
+`make up COMPOSE="docker compose"` (build, health wait, seed), runs
+`scripts/verify.sh` (5/5 checks), the golden-signal conformance suite against
+`targets/graphite-rs-stack.json` (16/16 passed, 0 skipped), and `make
+metric-smoke` (35/35 checks), collects container logs and conformance diffs
+before tearing down, and uploads reports as workflow artifacts. On failure the
+`graphite-rs-stack-e2e` artifact contains `reports/ci/container-logs.txt`,
+`reports/ci/conformance-diffs.txt`, and the step logs. Green main run:
+[https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541). The job runs on every pull request, push to `main`, and manual
+dispatch, including PRs that update the pinned component commits in the
+Dockerfiles.
 
 Graphite-web, ClickHouse, Grafana, Prometheus, and the graphite-web exporter are pinned components, not interim pieces.
 
@@ -438,7 +449,7 @@ The **Brownfield Stack Health** dashboard (`uid: stack-health`, 23 panels) rende
 
 - Local single-node demo only; default credentials and loopback host bindings are not production hardening.
 - `go-carbon-rs` is a slice, not a full go-carbon replacement: it writes ClickHouse instead of Whisper, does not serve `[carbonserver]`, does not apply Whisper rollups/aggregation, and lacks carbonlink/gRPC/protobuf/msgpack inputs and Whisper file migration. Implementation refinement is not Lean-proved, so the port remains partial/unproven; see the `go-carbon-rs` README compatibility matrix and deliberate-difference list.
-- `graphite-api-rs` implements the approved contract starter function/tag set and golden-fixture functions, not the full Graphite catalog. It caps requests by `MAX_RANGE_SECONDS` and 100,000 data points; legacy graphite-api YAML/Python config files are not parsed (`GRAPHITE_API_CONFIG` is rejected explicitly). Graph image rendering is not part of the verified path; JSON/msgpack/CSV API rendering is. Full containerized Compose/Grafana end-to-end remains exercised only in CI on a container host, not in this environment.
+- `graphite-api-rs` implements the approved contract starter function/tag set and golden-fixture functions, not the full Graphite catalog. It caps requests by `MAX_RANGE_SECONDS` and 100,000 data points; legacy graphite-api YAML/Python config files are not parsed (`GRAPHITE_API_CONFIG` is rejected explicitly). Graph image rendering is not part of the verified path; JSON/msgpack/CSV API rendering is. Full containerized Compose/Grafana end-to-end is exercised in CI ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)); the local sandbox has no Docker/Podman runtime, so local evidence above uses loopback processes.
 - Graphite-web has no native Prometheus endpoint. Its HTTP/function/latency metrics are measured by the `graphite-web-exporter` sidecar; requests sent directly to the internal `graphite-web:8000` address bypass instrumentation.
 - `carbon-relay-rs` listens on TCP only; UDP Carbon ingress goes directly to `ingest` and is not relayed.
 - `scripts/seed.py` intentionally replaces the four `golden.*` series each time it runs so expected `movingAverage` results remain deterministic. Do not reuse those metric names for unrelated data.
