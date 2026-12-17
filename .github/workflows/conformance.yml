@@ -132,6 +132,13 @@ jobs:
           python3 scripts/collect_diagnostics.py \
             --out reports/ci/conformance-diffs.txt \
             reports/graphite-rs-stack.json reports/metric-smoke.json || true
+          curl -fsS "http://127.0.0.1:9113/metrics" > reports/ci/graphite-web-exporter-metrics.txt 2>&1 || true
+          curl -fsS --get \
+            --data-urlencode 'query=histogram_quantile(0.95, sum by (le, route) (rate(graphite_web_http_request_duration_seconds_bucket[5m])))' \
+            "http://127.0.0.1:9090/api/v1/query" > reports/ci/prom-graphite-web-latency.json 2>&1 || true
+          curl -fsS --get \
+            --data-urlencode 'query=graphite_web_http_request_duration_seconds_bucket' \
+            "http://127.0.0.1:9090/api/v1/query" > reports/ci/prom-graphite-web-buckets.json 2>&1 || true
       - name: Stop the Compose stack
         if: always()
         run: |
