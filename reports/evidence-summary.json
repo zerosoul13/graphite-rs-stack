@@ -13,7 +13,7 @@
       "name": "carbon-relay-rs",
       "oracle": "carbon-relay-ng",
       "pinned_code_commit": "7911c981661b61afc435d70534a07199432699c9",
-      "readme_ref": "ffbecdb359c3239c0a3ad9d1ffd27bde298d1c3c",
+      "readme_ref": "219dd2b9fa3917cb3a02ac995e0f67ee3569583a",
       "readme_sha256": "0a42279816c3564c2a2f60998675ad78eaa8dd1efbf20c118b860dd57dc99153",
       "repo": "zerosoul13/carbon-relay-rs",
       "row_count": 34,
@@ -71,8 +71,8 @@
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
       "pinned_code_commit": "6d6d829b330051f73b4758966e71ad6b199f9474",
-      "readme_ref": "a8b73b5c32c15d0d9f5b78ece95becbdc1bed40f",
-      "readme_sha256": "e484ffaa7629cb973ddeac9d546b59fdfe0f1676b495eeb27f0f5cfc8aa100b4",
+      "readme_ref": "429cdfee2404c5f95ea43ad81b7b7f5cf0775020",
+      "readme_sha256": "9b17ea8eed72189a6d2395480c5942ce2d14085dd3d488322b5027c148fad34e",
       "repo": "zerosoul13/graphite-api-rs",
       "row_count": 26,
       "row_counts": {
@@ -89,7 +89,7 @@
     "lean": "c1180c47b3f2232d0697ffcfecb2fbf932884a1ceeca15c2219b7818a1486c04",
     "reports": "75163ff3741f40aa0c80f61be00e0efe9090996be32f32c11b52242eaed90768"
   },
-  "generated_at": "2026-12-17T21:58:08Z",
+  "generated_at": "2026-12-17T21:59:19Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": false,
