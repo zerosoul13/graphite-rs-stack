@@ -421,9 +421,10 @@ job in `.github/workflows/conformance.yml`: it builds the Compose images with
 `scripts/verify.sh` (5/5 checks), the golden-signal conformance suite against
 `targets/graphite-rs-stack.json` (16/16 passed, 0 skipped), and `make
 metric-smoke` (35/35 checks), collects container logs and conformance diffs
-before tearing down, and uploads reports as workflow artifacts. On failure the
-`graphite-rs-stack-e2e` artifact contains `reports/ci/container-logs.txt`,
-`reports/ci/conformance-diffs.txt`, and the step logs. Green main run:
+before tearing down, and uploads workflow artifacts. The
+`graphite-rs-stack-e2e` artifact includes `graphite-rs-stack.json`,
+`metric-smoke.json`, `ci/container-logs.txt`, and `ci/conformance-diffs.txt`,
+plus the step logs (uploaded from `reports/ci/`). Green main run:
 [https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541). The job runs on every pull request, push to `main`, and manual
 dispatch, including PRs that update the pinned component commits in the
 Dockerfiles.

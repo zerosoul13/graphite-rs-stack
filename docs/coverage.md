@@ -344,16 +344,17 @@ run [50169059541](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/5
 
 | Step | Result |
 | --- | --- |
-| `make up COMPOSE="docker compose"` | Built all Compose images; all nine services reached healthy; 80 golden rows seeded |
+| `make up COMPOSE="docker compose"` | Built all Compose images; all eight services reached healthy; 80 golden rows seeded |
 | `./scripts/verify.sh` | `5/5` checks passed: ClickHouse `80/80` rows, Rust Graphite API `12/12`, graphite-web `12/12`, Prometheus `7/7` targets up, Grafana `12` graphite-golden + `23` stack-health panels returned series |
 | `python3 -m conformance run --target targets/graphite-rs-stack.json --no-lifecycle` | `16 passed, 0 failed, 0 errored, 0 skipped (16 total)`, exit `0` |
 | `make metric-smoke` | `35/35` checks passed (presence + workload counter movement) |
 | Teardown | `docker compose down -v --remove-orphans`; container logs captured before teardown |
 
-The job publishes `reports/graphite-rs-stack.json`, `reports/metric-smoke.json`,
+The job uploads `reports/graphite-rs-stack.json`, `reports/metric-smoke.json`,
 and `reports/ci/` (step logs, `container-logs.txt`, `compose-ps.txt`, and
 `conformance-diffs.txt`) as the `graphite-rs-stack-e2e` artifact, including on
-failure. Container execution exposed three items that local loopback evidence
+failure (inside the artifact the paths are `graphite-rs-stack.json`,
+`metric-smoke.json`, and `ci/...`). Container execution exposed three items that local loopback evidence
 could not: `docker/graphite-web.Dockerfile` now creates `/opt/graphite` before
 unpacking the release; `deploy/carbon-relay/relay.ini` sets
 `validate_order = false` so out-of-order and duplicate timestamps reach
