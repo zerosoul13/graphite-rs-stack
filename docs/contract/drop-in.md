@@ -267,6 +267,7 @@ Rules:
 3. `profile_overrides` are permitted only for a documented, pinned oracle divergence and must name the affected profile and signal.
 4. A target is release-ready only when CI runs the applicable signals and produces exit code `0` with no failed or errored observations.
 5. Product-owner approval on `BRO-1` on 2026-12-17 records this version as the reviewed contract. Any later semantic change requires a new contract version and must update the referenced port and proof tasks together.
+6. An oracle pin change MUST be reviewed under this section, recorded in an ADR under `docs/adr/`, and applied together to `oracles/pins.json`, `docs/oracle-matrix.md`, the pin tables in Section 2, target `oracles` metadata, reference Dockerfiles, and component oracle build scripts. `scripts/check_oracle_pins.py` enforces this consistency in CI, and the nightly drift watch reports newer upstream releases without silently upgrading any pin.
 
 Review checklist:
 
