@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "pickle-ingest",
+  "title": "Pickle protocol 2 ingestion and latest duplicate",
+  "description": "A length-prefixed pickle payload stores points by timestamp and keeps the last value for duplicate timestamps.",
+  "tags": ["ingest", "pickle", "gauge", "duplicates"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "pickle",
+      "pickle_protocol": 2,
+      "points": [
+        {"metric": "gold.pickle.gauge", "offset": -180, "value": 1.5},
+        {"metric": "gold.pickle.gauge", "offset": -120, "value": 2.5},
+        {"metric": "gold.pickle.gauge", "offset": -120, "value": 3.5}
+      ]
+    },
+    {
+      "action": "render",
+      "id": "pickle-window",
+      "targets": ["gold.pickle.gauge"],
+      "from": -240,
+      "until": 0
+    }
+  ]
+}

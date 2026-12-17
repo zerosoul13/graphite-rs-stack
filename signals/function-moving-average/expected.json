@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "signal": "function-moving-average",
+  "observations": {
+    "moving": {
+      "series": [
+        {
+          "name": "movingAverage(gold.moving.counter,2)",
+          "points": [[-240, 100], [-180, 105], [-120, 107.5], [-60, 112.5], [0, 125]]
+        }
+      ]
+    }
+  },
+  "profile_overrides": {
+    "graphite-api": {
+      "observations": {
+        "moving": {
+          "series": [
+            {
+              "name": "movingAverage(gold.moving.counter,2)",
+              "points": [[-240, null], [-180, 100], [-120, 105], [-60, 107.5], [0, 112.5]]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,128 @@
+name: Golden-signal conformance
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conformance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Runner unit tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+  reference-graphite:
+    name: Reference Graphite oracle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Run suite against pinned reference stack
+        run: |
+          python3 -m conformance run \
+            --target targets/reference-graphite.json \
+            --report reports/reference-graphite.json
+      - name: Upload conformance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-graphite-report
+          path: reports/reference-graphite.json
+          if-no-files-found: warn
+
+  clickhouse-smoke:
+    name: ClickHouse storage adapter smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLICKHOUSE_USER: brownfield
+      CLICKHOUSE_PASSWORD: brownfield-demo
+      CLICKHOUSE_DATABASE: graphite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Start pinned ClickHouse
+        run: docker compose -f docker/clickhouse/compose.yaml up -d
+      - name: Exercise storage adapter against ClickHouse
+        run: python3 scripts/clickhouse_smoke.py --wait-seconds 60
+      - name: Stop ClickHouse
+        if: always()
+        run: docker compose -f docker/clickhouse/compose.yaml down -v --remove-orphans
+
+  lean-proofs:
+    name: Lean 4 contract proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          bash "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build contract proofs
+        working-directory: proofs/lean
+        run: lake build
+
+  rust-compose:
+    name: Graphite Rust stack (optional)
+    if: ${{ vars.RUST_STACK_READY == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      STACK_COMPOSE: ${{ vars.RUST_STACK_COMPOSE || 'compose.yaml' }}
+      STACK_TARGET: ${{ vars.RUST_STACK_TARGET || 'targets/graphite-rs-stack.json' }}
+      CLICKHOUSE_USER: brownfield
+      CLICKHOUSE_PASSWORD: brownfield-demo
+      CLICKHOUSE_DATABASE: graphite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Start Graphite stack
+        run: docker compose -f "$STACK_COMPOSE" up -d --build
+      - name: Wait for stack readiness
+        run: python3 scripts/ready.py
+      - name: Run conformance suite
+        run: |
+          python3 -m conformance run \
+            --target "$STACK_TARGET" \
+            --no-lifecycle \
+            --report reports/graphite-rs-stack.json
+      - name: Upload conformance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: graphite-rs-stack-report
+          path: reports/graphite-rs-stack.json
+          if-no-files-found: warn
+      - name: Stop Graphite stack
+        if: always()
+        run: |
+          if [ -n "${STACK_COMPOSE}" ]; then
+            docker compose -f "$STACK_COMPOSE" down -v --remove-orphans
+          fi

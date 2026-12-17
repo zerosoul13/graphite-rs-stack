@@ -1,7 +1,7 @@
 COMPOSE ?= podman compose
 COMPOSE_FILES ?= -f compose.yaml
 
-.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt
+.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke metric-smoke proofs
 
 up:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="$(COMPOSE_FILES)" ./scripts/up.sh
@@ -31,4 +31,22 @@ test:
 
 fmt:
 	cargo fmt --all -- --check
+
+suite-test:
+	python3 -m unittest discover -s tests -v
+
+conformance:
+	python3 -m conformance run --target targets/reference-graphite.json --report reports/reference-graphite.json
+
+stack-conformance:
+	python3 -m conformance run --target targets/graphite-rs-stack.json --report reports/graphite-rs-stack.json
+
+clickhouse-smoke:
+	python3 scripts/clickhouse_smoke.py --wait-seconds 60
+
+metric-smoke:
+	python3 scripts/metric_smoke.py --target targets/graphite-rs-stack.json
+
+proofs:
+	cd proofs/lean && lake build
 

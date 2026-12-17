@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "function-gaps",
+  "title": "Starter gap-filling functions",
+  "description": "keepLastValue carries values forward across missing steps and transformNull replaces missing steps.",
+  "tags": ["ingest", "plaintext", "functions", "gaps"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.function.gaps", "offset": -240, "value": 10},
+        {"metric": "gold.function.gaps", "offset": -120, "value": 20},
+        {"metric": "gold.function.gaps", "offset": 0, "value": 30}
+      ]
+    },
+    {
+      "action": "render",
+      "id": "gaps",
+      "targets": [
+        "keepLastValue(gold.function.gaps)",
+        "transformNull(gold.function.gaps,-1)"
+      ],
+      "from": -300,
+      "until": 0
+    }
+  ]
+}

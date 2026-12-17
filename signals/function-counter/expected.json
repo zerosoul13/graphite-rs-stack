@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "signal": "function-counter",
+  "observations": {
+    "derivative": {
+      "series": [
+        {
+          "name": "nonNegativeDerivative(gold.function.counter)",
+          "points": [[-240, null], [-180, 10], [-120, null], [-60, 15], [0, 10]]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "signal": "timestamp-duplicates",
+  "observations": {
+    "duplicates-window": {
+      "series": [
+        {
+          "name": "gold.dups.gauge",
+          "points": [[-180, 20], [-120, 30], [-60, null], [0, null]]
+        }
+      ]
+    }
+  }
+}

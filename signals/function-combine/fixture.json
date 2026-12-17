@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "function-combine",
+  "title": "Starter combine functions",
+  "description": "sumSeries, averageSeries, maxSeries, and diffSeries align their operands on the query step grid.",
+  "tags": ["ingest", "plaintext", "functions", "combine"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.function.a", "offset": -240, "value": 11},
+        {"metric": "gold.function.a", "offset": -180, "value": 12},
+        {"metric": "gold.function.a", "offset": -120, "value": 13},
+        {"metric": "gold.function.a", "offset": -60, "value": 14},
+        {"metric": "gold.function.b", "offset": -180, "value": 21},
+        {"metric": "gold.function.b", "offset": -120, "value": 22},
+        {"metric": "gold.function.b", "offset": -60, "value": 23},
+        {"metric": "gold.function.b", "offset": 0, "value": 24}
+      ]
+    },
+    {
+      "action": "render",
+      "id": "combine",
+      "targets": [
+        "sumSeries(gold.function.a,gold.function.b)",
+        "averageSeries(gold.function.a,gold.function.b)",
+        "maxSeries(gold.function.a,gold.function.b)",
+        "diffSeries(gold.function.a,gold.function.b)"
+      ],
+      "from": -240,
+      "until": 0
+    }
+  ]
+}

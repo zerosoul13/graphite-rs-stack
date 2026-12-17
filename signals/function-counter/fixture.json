@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "function-counter",
+  "title": "Counter derivative and reset handling",
+  "description": "A counter is stored as ordinary numeric samples; nonNegativeDerivative reports increments and suppresses a reset step.",
+  "tags": ["ingest", "plaintext", "counter", "functions"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.function.counter", "offset": -240, "value": 100},
+        {"metric": "gold.function.counter", "offset": -180, "value": 110},
+        {"metric": "gold.function.counter", "offset": -120, "value": 105},
+        {"metric": "gold.function.counter", "offset": -60, "value": 120},
+        {"metric": "gold.function.counter", "offset": 0, "value": 130}
+      ]
+    },
+    {
+      "action": "render",
+      "id": "derivative",
+      "targets": ["nonNegativeDerivative(gold.function.counter)"],
+      "from": -300,
+      "until": 0
+    }
+  ]
+}

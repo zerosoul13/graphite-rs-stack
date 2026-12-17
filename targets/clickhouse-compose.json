@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "name": "clickhouse-compose",
+  "description": "Pinned ClickHouse-only smoke target for validating the storage assertion adapter and compose lifecycle.",
+  "profile": "rust-compose",
+  "oracles": {
+    "clickhouse": "24.8.14.39-alpine",
+    "storage-schema": "graphite.metrics"
+  },
+  "capabilities": ["storage"],
+  "storage": {
+    "type": "clickhouse-http",
+    "url": "http://127.0.0.1:8123",
+    "database": "graphite",
+    "user_env": "CLICKHOUSE_USER",
+    "password_env": "CLICKHOUSE_PASSWORD",
+    "queries": {
+      "metric_points": {
+        "sql": "SELECT toUnixTimestamp(timestamp) AS ts, value FROM graphite.metrics FINAL WHERE metric = {metric:String} AND timestamp >= toDateTime({from:UInt64}) AND timestamp <= toDateTime({until:UInt64}) ORDER BY timestamp",
+        "timestamp_field": "ts",
+        "value_field": "value"
+      }
+    },
+    "timeout_seconds": 10
+  },
+  "lifecycle": {
+    "type": "compose",
+    "file": "docker/clickhouse/compose.yaml",
+    "ready": [
+      {"type": "http", "url": "http://127.0.0.1:8123/ping"}
+    ],
+    "startup_timeout_seconds": 120,
+    "build_timeout_seconds": 300,
+    "down_timeout_seconds": 60
+  },
+  "settle_seconds": 1.0,
+  "poll_timeout_seconds": 10.0,
+  "timebase": {
+    "alignment_seconds": 600,
+    "lookback_seconds": 7200
+  }
+}

@@ -1,0 +1,278 @@
+# Drop-in Compatibility Contract
+
+| Field | Value |
+| --- | --- |
+| Contract version | `0.1.0` (approved 2026-12-17) |
+| Suite version | `0.1.0` |
+| Status | Approved by product owner on `2026-12-17` |
+| Last updated | 2026-12-17 |
+| Suite home | `zerosoul13/graphite-rs-stack` repository root |
+| Primary oracle profile | `graphite-web` |
+| Legacy oracle profile | `graphite-api` |
+| Local evidence | `reports/local/reference-graphite-web.json`, `reports/local/legacy-graphite-api.json` |
+
+## 1. Purpose and Authority
+
+Brownfield is replacing Graphite components with Rust drop-ins backed by ClickHouse. This contract defines the observable behavior that the Go oracle, each Rust port, CI release gates, and later Lean 4 proofs agree to preserve.
+
+“Drop-in compatible” for a profile means that, for every applicable golden signal in the suite, the target's observable output matches the pinned oracle's expected output under the comparison rules in [Section 3.3](#33-equivalence-and-tolerances). It does **not** claim compatibility outside the included signals or the behavior explicitly covered by the clauses below.
+
+Normative keywords have their usual meaning:
+
+- **MUST** / **MUST NOT** are required for a conformance claim.
+- **SHOULD** is recommended; deviations need a recorded contract note.
+- **MAY** is optional.
+
+The pinned oracle is the source of truth for expected observations. Expected files are authored from the pinned stack and may only be changed through the change-control process in [Section 9](#9-change-control-and-review).
+
+## 2. Pinned Oracles
+
+### 2.1 Primary profile: `graphite-web`
+
+| Component | Version | Commit | Artifact / image pin |
+| --- | --- | --- | --- |
+| go-carbon | `v0.19.1` | `9a857e8fb988b2ca75d15669d789f617ab014328` | `.deb` SHA-256 `330b934f960cab7e7a64534b9678f92dd49c96e4d8db58d9412e4e96676a65cd` |
+| Graphite-web | `1.1.10` | `6d5d845303eba9d1a2feeec58176420543374991` | source tarball SHA-256 `1ac42a2871ea58b76b42aa3671affb87c7a92616e949bf1312fca831075a501b` |
+| Whisper | `1.1.10` | `51f798fa5645cfff1f11c47d7a8adcead9177009` | source tarball SHA-256 `f6535b4e73766ea745606f8a9b16080efa69e5756cda5f7b9d1457dd9515d99a` |
+
+The reference Compose definitions build from these pins under `docker/reference/go-carbon/` and `docker/reference/graphite-web/`. Their base images are also digest-pinned:
+
+- `debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e`
+- `python:3.9-slim-bookworm@sha256:a02e9c5406c416c504d6c9a1a306ff4080c3173f1008d192f953bd20382a2d5c`
+
+### 2.2 Legacy profile: `graphite-api`
+
+| Component | Version | Commit |
+| --- | --- | --- |
+| go-carbon | `v0.19.1` | `9a857e8fb988b2ca75d15669d789f617ab014328` |
+| `brutasse/graphite-api` | `1.1.3` | `00a0e5bae2c03b9b824b6e22341525ef7ee0a91c` |
+| Whisper | `1.1.10` | `51f798fa5645cfff1f11c47d7a8adcead9177009` |
+
+The legacy profile is supported for migrations from `graphite-api`. It does not claim Graphite 1.x tag support and pins the known one-step `movingAverage` difference in its expected override.
+
+### 2.3 ClickHouse storage pin
+
+The ClickHouse example stack uses `clickhouse/clickhouse-server:24.8.14.39-alpine@sha256:b002e56ed5c16e224c3125276f6fcba7e77216fec5d7a88a7828f59efc614feb5` with the schema in `docker/clickhouse/init/001-schema.sql`.
+
+## 3. Conformance Model
+
+### 3.1 Profiles and claimed capabilities
+
+A target declares a `profile` and a set of capabilities. A signal applies only when its profile filter and required capabilities match the target. An inapplicable signal is reported as `skipped`, not as a pass.
+
+| Profile | Intended target | Required behavior |
+| --- | --- | --- |
+| `graphite-web` | Pinned Graphite-web + go-carbon stack and Rust drop-ins for Graphite 1.x | Full starter semantics, including tagged series and `seriesByTag` |
+| `graphite-api` | Legacy `brutasse/graphite-api` deployments | Starter semantics with the documented `movingAverage` override; tag signal skipped |
+| `rust-compose` | Rust ingest/render stack on Compose and ClickHouse | Expected to match the primary profile for every capability it claims |
+
+Capabilities are `ingest.plaintext`, `ingest.pickle`, `render`, `tags`, `config.check`, and `storage`.
+
+- A target claim for a capability is compatible when every applicable signal requiring that capability passes.
+- A full `graphite-web` drop-in port MUST claim and pass `ingest.plaintext`, `ingest.pickle`, `render`, `tags`, and `config.check`.
+- A ClickHouse-backed port MUST also claim and pass `storage`.
+- The reference Graphite oracle does not claim `storage`; `clickhouse-stored-values` is therefore expected to skip on the reference profile.
+- A target that does not claim a capability does not establish compatibility for it.
+
+### 3.2 Timebase and query window
+
+All fixture timestamps are integer offsets in seconds from a per-run `base`. Unless overridden by the target, the runner computes:
+
+```text
+base = floor(now / 600) * 600 - 7200
+```
+
+The 600-second alignment keeps `summarize(..., "2min", ...)` bucket boundaries deterministic. The 7200-second lookback keeps queries away from the moving wall clock and reserves room for the future-dated sample.
+
+Render requests use absolute Unix timestamps (`base + offset`), repeated `target` parameters, and `format=json`. For render observations, expected offsets MUST lie in `(from, until]`: the lower bound is exclusive and the upper bound is inclusive. The reference storage schema uses a 60-second step.
+
+### 3.3 Equivalence and tolerances
+
+Observations are normalized before comparison:
+
+- Numeric values are equal when `math.isclose(expected, actual, rel_tol=1e-6, abs_tol=1e-6)`.
+- `null` equals only `null`. Non-finite numeric values returned by a render API normalize to `null`; identifiers and timestamps are never coerced to numbers.
+- Render timestamp offsets MUST match the expected 60-second grid exactly, with no duplicates.
+- Series names MUST match exactly, including Graphite's function-name normalization (for example, the spaces in `summarize(metric, "2min", "sum")`).
+- When an expected series includes `tags`, the tag map MUST match exactly, including Graphite-web's `name` tag.
+- Extra series fail by default. Series order is ignored unless an observation sets `"order": "exact"`.
+- Storage rows are ordered by timestamp and compared as `(offset, value)` pairs using the timestamp and numeric rules above.
+- Config checks compare the accept/reject result exactly. Required diagnostic fragments are matched case-insensitively.
+
+The runner polls time-dependent observations until they pass or the target's `poll_timeout_seconds` expires. A target MAY settle asynchronously, but it MUST converge within that timeout for the observation to pass.
+
+## 4. Observable Semantics
+
+### 4.1 Carbon plaintext ingestion
+
+**`DROP-ING-01` — Plaintext gauge records.** A Carbon plaintext record of the form `<metric> <finite-number> <unix-seconds>\n` MUST be accepted on the configured TCP plaintext endpoint. For the reference schema, the stored value is exposed on the 60-second query grid with the submitted timestamp and value unchanged. A gauge is stored as an ordinary numeric sample; Carbon does not carry separate gauge/counter type metadata.
+
+**`DROP-ING-02` — Malformed record isolation.** A malformed plaintext line MUST be rejected without failing or corrupting valid records sent in the same payload. Syntax errors, non-finite values such as `NaN`, non-numeric values, and non-integer timestamps MUST NOT create a series or overwrite a valid point. A later valid record for the same metric remains queryable, and missing steps in that series render as `null`.
+
+### 4.2 Carbon pickle ingestion
+
+**`DROP-ING-03` — Pickle protocol 2.** The pickle listener MUST accept a 4-byte network-order unsigned length prefix followed by a protocol-2 pickle payload containing `(metric, (timestamp, value))` pairs. Duplicate timestamps inside a payload are last-write-wins.
+
+### 4.3 Timestamps, ordering, retention, and future points
+
+**`DROP-TIME-01` — Out-of-order and duplicate timestamps.** Out-of-order points MUST be accepted and returned in timestamp order on queries. When the same metric and timestamp are written more than once, the last accepted value MUST win.
+
+**`DROP-TIME-02` — Retention.** Under the reference `60s:24h` retention configuration, a point older than the 24-hour archive MUST NOT replace or remove recent stored samples and MUST NOT appear in a query over its old window. Recent samples MUST remain queryable.
+
+**`DROP-TIME-03` — Future clipping.** A future-dated sample (tested at `base + 90000`) MUST NOT be visible through Graphite render queries in either the recent window or a query around the future timestamp. The suite does not require whether the sample is rejected at ingest or retained but hidden at query time.
+
+### 4.4 Tags and `seriesByTag`
+
+These clauses apply when a target claims the `tags` capability under the `graphite-web` profile.
+
+**`DROP-TAG-01` — Canonical tagged names.** In a tagged metric name `name;k1=v1;k2=v2`, tag keys MUST be sorted lexicographically in the canonical series name. When a tag key is repeated, the last value in the submitted name MUST win. The rendered series `name` is the canonical tagged string, and the Graphite JSON `tags` object contains `name` plus each canonical tag.
+
+**`DROP-TAG-02` — Tag selection and invalid segments.** `seriesByTag('name=...','key=value')` MUST return matching canonical series, and a direct query using the canonical tagged name MUST return the same points and tags. A tag segment without `key=value` form invalidates that input record and MUST NOT create a series.
+
+### 4.5 Render response shape and grids
+
+**`DROP-API-01` — Graphite JSON shape.** A Graphite-style render endpoint MUST accept repeated `target` query parameters plus Unix `from`, `until`, and `format=json`, and return a JSON list of objects with `target` and `datapoints` where each datapoint is `[value, timestamp]`. The runner also supports the carbonserver `metrics` response shape through the target's `render.style` setting.
+
+**`DROP-API-02` — Query grid and null padding.** On the reference 60-second schema, a non-empty render series begins at the first stored sample strictly after `from` and emits steps through `until`, with `null` for missing steps. Leading steps before the first in-window sample are not emitted. A sample exactly at `from` is excluded by that query; the same sample is included when it lies strictly inside `(from, until]`. An empty query window returns no series.
+
+**`DROP-API-03` — Series identity.** Each returned series MUST have the exact Graphite target name expected by the query. Aliasing functions change the name as defined in `docs/contract/functions.md`. A target MUST NOT return duplicate series names, unexpected extra series, or missing expected series.
+
+### 4.6 Counters and derivative semantics
+
+**`DROP-VAL-01` — Counters are query-time transforms.** Counter metrics are stored as numeric samples. `nonNegativeDerivative` computes the difference from the previous step: the first sample is `null`, an increase yields the delta, and a decrease (reset) yields `null` rather than a negative derivative.
+
+### 4.7 Starter Graphite function set
+
+The starter set is normative at the exact signatures, output names, and results documented in `docs/contract/functions.md`. It covers:
+
+**`DROP-FN-01` — Combine functions.** `sumSeries`, `averageSeries`, `maxSeries`, and `diffSeries` align operands on the query grid and ignore a missing operand for `sumSeries`, `averageSeries`, and `maxSeries`. For `diffSeries`, the pinned Graphite behavior when the first operand is missing and the subtracted operand is present is to return the present operand unchanged; implementations MUST reproduce that observed behavior.
+
+**`DROP-FN-02` — Value and alias transforms.** `scale`, `offset`, `aliasByNode`, and unchanged raw-series naming preserve timestamps and emit the expected values and names.
+
+**`DROP-FN-03` — Gap functions.** `keepLastValue` carries the previous value forward across missing steps, and `transformNull` replaces missing steps with the specified replacement value.
+
+**`DROP-FN-04` — Counter function.** `nonNegativeDerivative` follows [Section 4.6](#46-counters-and-derivative-semantics).
+
+**`DROP-FN-05` — Summarize.** `summarize(metric, "2min", "sum")` groups samples into epoch-aligned two-minute buckets and emits one summed value per non-empty bucket at the bucket start timestamp.
+
+**`DROP-FN-06` — Moving average profile override.** `movingAverage(metric, 2)` uses the trailing two-point window including the current step on `graphite-web`: the first point is available. Under the legacy `graphite-api` profile the expected result has `null` at the first point and lags by one step; this divergence is pinned by `profile_overrides.graphite-api` in the fixture.
+
+**`DROP-FN-07` — Canonical function names.** Returned series names MUST match Graphite's canonical target strings exactly, including argument quoting, whitespace, and combined-function naming. Semantically equal but textually different names fail conformance.
+
+### 4.8 ClickHouse storage assertions
+
+These clauses apply only when a target claims the `storage` capability.
+
+**`DROP-STO-01` — Raw stored values and duplicate collapse.** Accepted samples MUST be persisted in ClickHouse with their metric, timestamp, and numeric value before render functions run. When multiple writes share `(metric, timestamp)`, a storage assertion MUST observe the last written value exactly once. The starter assertion uses `graphite.metrics` with `ReplacingMergeTree(received_at)` and `FINAL`.
+
+**`DROP-STO-02` — Effective retention compatibility.** A ClickHouse-backed drop-in MUST make out-of-retention samples unobservable in the same way as the configured Graphite retention policy. For the starter `60s:24h` profile this means a 24-hour effective window. Physical table TTL alone is not sufficient, because ClickHouse TTL cleanup is asynchronous and the current example DDL uses a 30-day TTL; the port must enforce the effective policy at ingest or query time.
+
+### 4.9 Configuration compatibility
+
+**`DROP-CFG-01` — Reference configuration acceptance.** The pinned go-carbon binary MUST accept the valid reference configuration in `signals/config-valid/go-carbon.conf`, including `[common]`, `[whisper]`, `[cache] write-strategy = "max"`, TCP `2003`, pickle `2004`, tag settings, carbonserver, disabled UDP/carbonlink/gRPC, and the accompanying `storage-schemas.conf` and `storage-aggregation.conf`.
+
+**`DROP-CFG-02` — Unsupported option rejection.** A configuration with `[cache] write-strategy = "bogus"` MUST be rejected with a non-zero validation result. The reference diagnostic includes the fragments `write-strategy` and `support only` (matched case-insensitively).
+
+A port that claims `config.check` MUST accept the valid sample and reject the invalid sample. Its configuration checker MAY be invoked through the target's configured `config_check.command`; the suite tests the accept/reject decision and required diagnostic substrings, not internal parser structure.
+
+Configuration samples in a signal directory are validated with that directory as the working directory so relative schema and aggregation paths resolve as they do for go-carbon.
+
+## 5. Signal Traceability
+
+Every starter signal maps to one or more normative clauses. The suite currently contains 16 signals.
+
+| Signal | Clauses | Capabilities | Profiles | Purpose |
+| --- | --- | --- | --- | --- |
+| `plaintext-gauge` | `DROP-ING-01`, `DROP-API-02` | `ingest.plaintext`, `render` | all | Plaintext gauge values, boundary exclusion, trailing null grid |
+| `pickle-ingest` | `DROP-ING-03` | `ingest.pickle`, `render` | all | Pickle protocol 2 framing and duplicate collapse |
+| `timestamp-duplicates` | `DROP-TIME-01` | `ingest.plaintext`, `render` | all | Out-of-order acceptance and last-write-wins |
+| `malformed-lines` | `DROP-ING-02` | `ingest.plaintext`, `render` | all | Per-line rejection without corrupting valid points |
+| `out-of-retention` | `DROP-TIME-02` | `ingest.plaintext`, `render` | all | 24-hour retention does not overwrite recent samples |
+| `future-clipped` | `DROP-TIME-03` | `ingest.plaintext`, `render` | all | Future sample is not visible through render |
+| `tags-normalization` | `DROP-TAG-01`, `DROP-TAG-02` | `ingest.plaintext`, `render`, `tags` | `graphite-web` | Tag ordering, duplicate tags, invalid segments, `seriesByTag` |
+| `function-combine` | `DROP-FN-01`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | Combine operand alignment and missing-operand behavior |
+| `function-transforms` | `DROP-FN-02`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | Scale, offset, alias, and raw naming |
+| `function-gaps` | `DROP-FN-03`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | `keepLastValue` and `transformNull` |
+| `function-counter` | `DROP-VAL-01`, `DROP-FN-04` | `ingest.plaintext`, `render` | all | Non-negative derivative and reset suppression |
+| `function-summarize` | `DROP-FN-05`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | Epoch-aligned two-minute buckets |
+| `function-moving-average` | `DROP-FN-06`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | Trailing window and legacy profile override |
+| `config-valid` | `DROP-CFG-01` | `config.check` | all | Reference go-carbon configuration accepted |
+| `config-invalid` | `DROP-CFG-02` | `config.check` | all | Unsupported cache strategy rejected |
+| `clickhouse-stored-values` | `DROP-STO-01` | `ingest.plaintext`, `storage` | all | Raw ClickHouse rows and last duplicate value |
+
+Profiles and target capabilities decide applicability. In particular, `clickhouse-stored-values` is skipped on the reference Graphite target, and `tags-normalization` is skipped on `graphite-api`.
+
+## 6. Explicit Exclusions
+
+The following are outside version `0.1.0` of this contract. A target is not judged on them, and a Lean model is not required to prove them to satisfy this contract:
+
+- Carbon UDP ingest, carbonlink, gRPC, protobuf, msgpack, and other non-plaintext/non-pickle protocols.
+- Pickle protocols other than protocol 2, including streaming/incremental unpickling beyond the length-prefixed payload used by the suite.
+- Physical Whisper file layout, hashing, orphan file materialization, and migration of existing Whisper data to ClickHouse.
+- Rollup aggregation, downsampling, `xFilesFactor` behavior, and archive selection beyond accepting the reference schema and aggregation configuration.
+- Graphite UI, composer, dashboards, events, annotations, metrics/find APIs, authentication, authorization, and HTTP caching.
+- Graphite functions outside the starter set in `docs/contract/functions.md`, including graphical, layout, legend, color, and image-rendering options.
+- Legacy tag APIs for targets that do not expose Graphite 1.x `seriesByTag` behavior. Such targets may use the `graphite-api` profile and skip `tags-normalization`.
+- Query options not exercised by the suite, including `maxDataPoints`, `consolidateBy`, line-mode variants, timezone display formatting, and non-JSON render formats.
+- Whether a future-dated sample is physically accepted before wall-clock visibility; only its render visibility is constrained.
+- Storage engine internals, table partitioning, compression, replication, sharding, cluster behavior, and physical TTL cleanup timing.
+- Performance, latency, throughput, concurrency, memory bounds, high availability, failover, and internal operational metrics.
+- Carbon TCP authentication, TLS, rate limiting, tenancy isolation, and abuse controls.
+- Full go-carbon configuration coverage beyond the two starter config signals and the named reference sections.
+
+## 7. Known Gaps and Integration Obligations
+
+These items were recorded at contract version `0.1.0` and must be resolved or explicitly accepted before a release claim:
+
+1. **Suite location (resolved).** The product owner selected the `zerosoul13/graphite-rs-stack` repository. The suite lives at its root in `conformance/`, `signals/`, `targets/`, `docs/contract/`, and `proofs/lean/`.
+2. **Container execution was unavailable in the authoring environment.** The reference Compose stack and ClickHouse Compose stack are pinned and wired into `.github/workflows/conformance.yml`, but this workspace had no Docker/Podman runtime. Local evidence was produced with the pinned go-carbon, Graphite-web, and legacy graphite-api processes and Whisper. CI is the first containerized execution path.
+3. **ClickHouse runtime smoke is wired but was not run locally.** The storage adapter passes its unit tests and `scripts/clickhouse_smoke.py` exercises a live ClickHouse instance in CI. A live container run is still required as runtime evidence.
+4. **ClickHouse retention mismatch.** The example ClickHouse DDL uses a 30-day TTL while the reference retention signal requires an effective 24-hour window. See `DROP-STO-02`; implementers must enforce the configured retention policy rather than assuming the TTL removes data in time.
+5. **Interim Rust target is incomplete.** `targets/graphite-rs-stack.json` defines the concrete Compose target and currently claims only plaintext ingest, render, and storage. The interim stack is not drop-in compatible with v0.1.0: its render slice lacks `diffSeries`, `aliasByNode`, `keepLastValue`, `transformNull`, `summarize`, and `seriesByTag`, its render grid does not yet apply the first-in-window-sample start rule in `DROP-API-02`, and it does not claim pickle, tags, or config-check. Conformance failures are expected until BRO-3, BRO-4, and retention work close these gaps; no release claim may say "drop-in" until the applicable suite passes.
+6. **Coverage is intentionally small.** The starter set prioritizes a reviewable weekend milestone. Additional functions, protocols, config options, and storage paths require new fixtures and a contract revision where they add or tighten obligations.
+
+## 8. Formal Equivalence and Lean 4 Proof Obligations
+
+For a profile `p`, let `Signals(p)` be the applicable starter signals. A target `T` satisfies this contract when:
+
+```text
+Compat_p(T) := forall s in Signals(p), Compare(expected_s(p), Observe(T, s)) = empty
+```
+
+`Observe` covers wire classification, accepted sample state, query-time series output, config acceptance, and (when claimed) raw storage rows. `Compare` is the normalization and tolerance relation in [Section 3.3](#33-equivalence-and-tolerances).
+
+Lean 4 proofs should model these normative obligations directly, with the pinned oracle version recorded as the reference:
+
+- **Ingest model:** prove that plaintext and pickle decoders accept the covered valid inputs, reject malformed/non-finite/non-integer-timestamp inputs without affecting neighbors, and apply last-write-wins on `(metric, timestamp)`.
+- **Tag model:** prove canonical tag ordering, last duplicate tag value, invalid-segment rejection, and `seriesByTag` selection.
+- **Time model:** prove `(from, until]` window membership, 60-second grid generation with `null` padding, out-of-order sorting, 24-hour retention behavior, and clipping of future samples from render output.
+- **Function model:** prove each starter function's result, output name, missing-operand behavior, and the `graphite-web` versus `graphite-api` `movingAverage` distinction from `docs/contract/functions.md`.
+- **Storage model:** prove insertion and duplicate replacement for `graphite.metrics` and prove that out-of-retention rows are unobservable in the effective query view when `storage` is claimed.
+- **Config model:** prove acceptance of the valid reference sample and rejection of the unsupported `write-strategy` sample.
+
+A proof may abstract away implementation details, but it MUST not contradict a clause or uncovered behavior without a recorded contract change. The executable suite is the release cross-check for the Lean model.
+
+## 9. Change Control and Review
+
+The contract uses semantic-like versioning:
+
+- **Patch** (`0.1.x`): wording, references, and clarifications that do not change pass/fail behavior.
+- **Minor** (`0.x.0` / `1.x.0`): additive clauses, signals, or function coverage that do not weaken existing obligations.
+- **Major** (`1.0.0` onward): changing or removing an obligation, changing an oracle pin, adding a profile override, or tightening behavior in a way that can fail an existing passing target.
+
+Rules:
+
+1. An expected-output change MUST cite the oracle version and the signal it affects, and MUST be reviewed before merge.
+2. Adding a signal normally requires only a new signal directory (`fixture.json`, `expected.json`, and any sample config files it references) plus an update to the traceability table and function documentation if the signal adds function coverage.
+3. `profile_overrides` are permitted only for a documented, pinned oracle divergence and must name the affected profile and signal.
+4. A target is release-ready only when CI runs the applicable signals and produces exit code `0` with no failed or errored observations.
+5. Product-owner approval on `BRO-1` on 2026-12-17 records this version as the reviewed contract. Any later semantic change requires a new contract version and must update the referenced port and proof tasks together.
+
+Review checklist:
+
+- [x] Primary oracle pins and local override behavior accepted.
+- [x] Starter signal set and function set accepted as the milestone boundary.
+- [x] Exclusions and known gaps accepted for v0.1.0.
+- [x] Suite location selected: `zerosoul13/graphite-rs-stack` repository root.
+- [ ] Port tasks and Lean proof work linked to the approved contract version.
+

@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "id": "tags-normalization",
+  "title": "Tagged series canonicalization and seriesByTag",
+  "description": "Tag keys are sorted, duplicate keys keep the last value, invalid tag segments are dropped, and Graphite-web exposes canonical tagged names.",
+  "profiles": ["graphite-web"],
+  "requires": ["tags"],
+  "tags": ["ingest", "plaintext", "tags", "graphite-web"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "raw": [
+        "gold.tagged.cpu;region=us;host=web2;host=web1 10 {base-120}",
+        "gold.tagged.cpu;region=us;host=web2;host=web1 12 {base-60}",
+        "gold.tagged.cpu;region=us;host=web2 20 {base-120}",
+        "gold.tagged.cpu;region=us;host=web2 22 {base-60}",
+        "gold.tagged.invalid;host=web1;broken 99 {base-120}"
+      ]
+    },
+    {
+      "action": "render",
+      "id": "by-tag",
+      "targets": ["seriesByTag('name=gold.tagged.cpu','host=web1')"],
+      "from": -180,
+      "until": -60
+    },
+    {
+      "action": "render",
+      "id": "all-tagged",
+      "targets": ["seriesByTag('name=gold.tagged.cpu')"],
+      "from": -180,
+      "until": -60
+    },
+    {
+      "action": "render",
+      "id": "direct",
+      "targets": ["gold.tagged.cpu;host=web1;region=us"],
+      "from": -180,
+      "until": -60
+    },
+    {
+      "action": "render",
+      "id": "invalid-series",
+      "targets": ["seriesByTag('name=gold.tagged.invalid')"],
+      "from": -180,
+      "until": -60
+    }
+  ]
+}

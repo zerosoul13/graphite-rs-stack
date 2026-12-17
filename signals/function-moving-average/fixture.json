@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "function-moving-average",
+  "title": "Moving average over a two-point window",
+  "description": "movingAverage on Graphite-web uses a trailing window including the current step; the legacy graphite-api profile is pinned by an override.",
+  "tags": ["ingest", "plaintext", "functions", "moving-average"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.moving.counter", "offset": -240, "value": 100},
+        {"metric": "gold.moving.counter", "offset": -180, "value": 110},
+        {"metric": "gold.moving.counter", "offset": -120, "value": 105},
+        {"metric": "gold.moving.counter", "offset": -60, "value": 120},
+        {"metric": "gold.moving.counter", "offset": 0, "value": 130}
+      ]
+    },
+    {
+      "action": "render",
+      "id": "moving",
+      "targets": ["movingAverage(gold.moving.counter,2)"],
+      "from": -300,
+      "until": 0
+    }
+  ]
+}

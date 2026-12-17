@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "name": "reference-graphite",
+  "description": "Pinned reference stack: go-carbon v0.19.1, Graphite-web 1.1.10, Whisper 1.1.10.",
+  "profile": "graphite-web",
+  "oracles": {
+    "go-carbon": "v0.19.1 (9a857e8fb988b2ca75d15669d789f617ab014328)",
+    "graphite-web": "1.1.10 (6d5d845303eba9d1a2feeec58176420543374991)",
+    "whisper": "1.1.10 (51f798fa5645cfff1f11c47d7a8adcead9177009)"
+  },
+  "capabilities": [
+    "ingest.plaintext",
+    "ingest.pickle",
+    "render",
+    "tags",
+    "config.check"
+  ],
+  "carbon": {
+    "plaintext": {"host": "127.0.0.1", "port": 2003},
+    "pickle": {"host": "127.0.0.1", "port": 2004}
+  },
+  "render": {
+    "url": "http://127.0.0.1:18080/render",
+    "probe_url": "http://127.0.0.1:18080/version",
+    "style": "graphite"
+  },
+  "config_check": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-w",
+      "/signal/{signal}",
+      "-v",
+      "{signal_dir}:/signal/{signal}:ro",
+      "brownfield/go-carbon-oracle:0.19.1",
+      "-config",
+      "/signal/{signal}/{filename}",
+      "-check-config"
+    ],
+    "timeout_seconds": 20
+  },
+  "lifecycle": {
+    "type": "compose",
+    "file": "docker/reference/graphite-web/compose.yaml",
+    "ready": [
+      {"type": "tcp", "host": "127.0.0.1", "port": 2003},
+      {"type": "tcp", "host": "127.0.0.1", "port": 2004},
+      {"type": "http", "url": "http://127.0.0.1:18080/version"}
+    ],
+    "startup_timeout_seconds": 120,
+    "build_timeout_seconds": 900,
+    "down_timeout_seconds": 60
+  },
+  "settle_seconds": 3.0,
+  "poll_timeout_seconds": 12.0,
+  "timebase": {
+    "alignment_seconds": 600,
+    "lookback_seconds": 7200
+  }
+}

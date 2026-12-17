@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "id": "plaintext-gauge",
+  "title": "Plaintext gauge ingestion and query windows",
+  "description": "A gauge written over Carbon plaintext is returned on the step grid, including the query-boundary and trailing-gap rules.",
+  "tags": ["ingest", "plaintext", "gauge", "query"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.plain.gauge", "offset": -240, "value": 15},
+        {"metric": "gold.plain.gauge", "offset": -180, "value": 10},
+        {"metric": "gold.plain.gauge", "offset": -120, "value": 20},
+        {"metric": "gold.plain.gauge", "offset": -60, "value": 30},
+        {"metric": "gold.plain.gauge", "offset": 0, "value": 40}
+      ]
+    },
+    {
+      "action": "render",
+      "id": "window",
+      "targets": ["gold.plain.gauge"],
+      "from": -300,
+      "until": 0
+    },
+    {
+      "action": "render",
+      "id": "start-boundary",
+      "targets": ["gold.plain.gauge"],
+      "from": -240,
+      "until": 0
+    },
+    {
+      "action": "render",
+      "id": "trailing-gap",
+      "targets": ["gold.plain.gauge"],
+      "from": -300,
+      "until": 60
+    }
+  ]
+}

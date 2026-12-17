@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "future-clipped",
+  "title": "Future points are not visible through render queries",
+  "description": "A future-dated sample is accepted on the wire but Graphite query APIs clip it out and keep the recent sample visible.",
+  "tags": ["ingest", "plaintext", "future", "query"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.future.gauge", "offset": -60, "value": 5}
+      ]
+    },
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.future.gauge", "offset": 90000, "value": 999}
+      ]
+    },
+    {
+      "action": "render",
+      "id": "recent",
+      "targets": ["gold.future.gauge"],
+      "from": -120,
+      "until": 0
+    },
+    {
+      "action": "render",
+      "id": "future-window",
+      "targets": ["gold.future.gauge"],
+      "from": 89940,
+      "until": 90120
+    }
+  ]
+}

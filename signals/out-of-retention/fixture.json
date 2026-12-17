@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "out-of-retention",
+  "title": "Out-of-retention writes do not replace stored samples",
+  "description": "A point older than the 24-hour archive is ignored in its own connection, while recent samples remain queryable.",
+  "tags": ["ingest", "plaintext", "retention"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.retention.survivor", "offset": -120, "value": 9},
+        {"metric": "gold.retention.survivor", "offset": -60, "value": 7}
+      ]
+    },
+    {"action": "wait", "seconds": 2},
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.retention.survivor", "offset": -90000, "value": 99}
+      ]
+    },
+    {
+      "action": "render",
+      "id": "recent",
+      "targets": ["gold.retention.survivor"],
+      "from": -180,
+      "until": 0
+    },
+    {
+      "action": "render",
+      "id": "old-window",
+      "targets": ["gold.retention.survivor"],
+      "from": -108000,
+      "until": -86400
+    }
+  ]
+}

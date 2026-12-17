@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "signal": "function-combine",
+  "observations": {
+    "combine": {
+      "order": "exact",
+      "series": [
+        {
+          "name": "sumSeries(gold.function.a,gold.function.b)",
+          "points": [[-180, 33], [-120, 35], [-60, 37], [0, 24]]
+        },
+        {
+          "name": "averageSeries(gold.function.a,gold.function.b)",
+          "points": [[-180, 16.5], [-120, 17.5], [-60, 18.5], [0, 24]]
+        },
+        {
+          "name": "maxSeries(gold.function.a,gold.function.b)",
+          "points": [[-180, 21], [-120, 22], [-60, 23], [0, 24]]
+        },
+        {
+          "name": "diffSeries(gold.function.a,gold.function.b)",
+          "points": [[-180, -9], [-120, -9], [-60, -9], [0, 24]]
+        }
+      ]
+    }
+  }
+}

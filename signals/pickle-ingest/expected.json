@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "signal": "pickle-ingest",
+  "observations": {
+    "pickle-window": {
+      "series": [
+        {
+          "name": "gold.pickle.gauge",
+          "points": [[-180, 1.5], [-120, 3.5], [-60, null], [0, null]]
+        }
+      ]
+    }
+  }
+}

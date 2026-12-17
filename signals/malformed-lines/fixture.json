@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "malformed-lines",
+  "title": "Malformed plaintext lines are dropped individually",
+  "description": "Bad syntax, non-finite values, and invalid timestamps do not corrupt neighboring valid points and do not create bad series.",
+  "tags": ["ingest", "plaintext", "reject", "malformed"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "raw": [
+        "gold.malformed.valid 1 {base-180}",
+        "this is not a carbon line",
+        "gold.malformed.valid NaN {base-120}",
+        "gold.malformed.badvalue NaN {base-120}",
+        "gold.malformed.badts 3 not-a-timestamp",
+        "gold.malformed.valid 3 {base-60}",
+        "gold.malformed.valid abc {base}"
+      ]
+    },
+    {
+      "action": "render",
+      "id": "valid-series",
+      "targets": ["gold.malformed.valid"],
+      "from": -240,
+      "until": 0
+    },
+    {
+      "action": "render",
+      "id": "bad-value-series",
+      "targets": ["gold.malformed.badvalue"],
+      "from": -240,
+      "until": 0
+    },
+    {
+      "action": "render",
+      "id": "bad-timestamp-series",
+      "targets": ["gold.malformed.badts"],
+      "from": -240,
+      "until": 0
+    }
+  ]
+}

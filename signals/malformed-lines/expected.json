@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "signal": "malformed-lines",
+  "observations": {
+    "valid-series": {
+      "series": [
+        {
+          "name": "gold.malformed.valid",
+          "points": [[-180, 1], [-120, null], [-60, 3], [0, null]]
+        }
+      ]
+    },
+    "bad-value-series": {"series": []},
+    "bad-timestamp-series": {"series": []}
+  }
+}

@@ -121,6 +121,35 @@ make down COMPOSE="podman compose" COMPOSE_FILES="-f compose.yaml"
 - ClickHouse HTTP: `curl http://localhost:8123/ping`
 - Prometheus scrapes: <http://localhost:9090/targets>
 
+## Golden-signal suite and drop-in contract
+
+The approved v0.1.0 contract lives in `docs/contract/drop-in.md`, with the exact starter function results in `docs/contract/functions.md`. The executable suite in `conformance/` and `signals/` is the shared oracle for the Rust ports, CI, and Lean proofs.
+
+```bash
+# Run all unit tests for the runner, adapters, smokes, and target validation
+make suite-test
+
+# One-command run against the pinned Graphite oracle (managed Compose lifecycle)
+make conformance
+
+# Run against this repository's Compose stack (managed lifecycle)
+make stack-conformance
+
+# Run with the stack already up
+python3 -m conformance run \
+  --target targets/graphite-rs-stack.json \
+  --no-lifecycle \
+  --report reports/graphite-rs-stack.json
+
+# Check the Prometheus metric contract and workload counters (stack must be up)
+make metric-smoke
+
+# Check Lean 4 contract proofs
+make proofs
+```
+
+`targets/graphite-rs-stack.json` declares only the capabilities the interim stack claims today: plaintext ingest, render, and storage. It is expected to report failures against the approved starter contract until BRO-3 and BRO-4 replace the interim components and close the documented gaps. Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details.
+
 ## Seed and verify flow
 
 ### Golden fixtures
@@ -269,7 +298,7 @@ The **Brownfield Stack Health** dashboard renders scrape status, the graphite-we
 
 - Local single-node demo only; default credentials and loopback host bindings are not production hardening.
 - Interim ingest is plaintext-only, uses integer Unix timestamps, validates retention, and does not implement pickle input, tags, cache, persister, or aggregation.
-- Interim Graphite API implements the starter function set, not the full Graphite function catalog, and caps requests by `MAX_RANGE_SECONDS` and 100,000 data points. Graph image rendering is not part of the verified path; JSON/msgpack API rendering is.
+- Interim Graphite API implements the 12 functions in `fixtures/golden/functions.json`, not the full Graphite catalog or the complete approved contract starter set. It does not yet implement `diffSeries`, `aliasByNode`, `keepLastValue`, `transformNull`, `summarize`, tag selection, or `seriesByTag`, and its render grid starts at the requested `from` rather than the first in-window sample. It also caps requests by `MAX_RANGE_SECONDS` and 100,000 data points. Graph image rendering is not part of the verified path; JSON/msgpack API rendering is.
 - `scripts/seed.py` intentionally replaces the four `golden.*` series each time it runs so expected `movingAverage` results remain deterministic. Do not reuse those metric names for unrelated data.
 - The golden dashboard's default time range is `now-2h`. Re-run `scripts/seed.py` (or `make up`) to refresh the seeded window after it ages out; `verify.sh` uses the recorded window explicitly and does not depend on wall-clock drift.
 - Prometheus needs two scrapes (up to about 10 seconds) after seeding and function calls before rate and latency panels have samples. `verify.sh` polls rather than using fixed sleeps.

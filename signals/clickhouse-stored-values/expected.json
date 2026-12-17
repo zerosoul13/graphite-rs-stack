@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "signal": "clickhouse-stored-values",
+  "observations": {
+    "stored": {
+      "rows": [[-120, 1.25], [-60, 3.75]]
+    }
+  }
+}

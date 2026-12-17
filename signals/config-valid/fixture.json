@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "config-valid",
+  "title": "Reference go-carbon configuration is accepted",
+  "description": "The pinned go-carbon binary accepts a drop-in configuration using the reference ports, whisper paths, schemas, and tag settings.",
+  "tags": ["config", "reference"],
+  "steps": [
+    {
+      "action": "config_check",
+      "id": "accepts",
+      "file": "go-carbon.conf",
+      "expect": "accept"
+    }
+  ]
+}

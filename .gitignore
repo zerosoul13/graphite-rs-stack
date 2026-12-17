@@ -5,4 +5,5 @@ target/
 *.log
 __pycache__/
 .pytest_cache/
+proofs/lean/.lake/
 

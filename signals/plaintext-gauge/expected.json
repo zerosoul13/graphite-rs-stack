@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "signal": "plaintext-gauge",
+  "observations": {
+    "window": {
+      "series": [
+        {
+          "name": "gold.plain.gauge",
+          "points": [[-240, 15], [-180, 10], [-120, 20], [-60, 30], [0, 40]]
+        }
+      ]
+    },
+    "start-boundary": {
+      "series": [
+        {
+          "name": "gold.plain.gauge",
+          "points": [[-180, 10], [-120, 20], [-60, 30], [0, 40]]
+        }
+      ]
+    },
+    "trailing-gap": {
+      "series": [
+        {
+          "name": "gold.plain.gauge",
+          "points": [[-240, 15], [-180, 10], [-120, 20], [-60, 30], [0, 40], [60, null]]
+        }
+      ]
+    }
+  }
+}

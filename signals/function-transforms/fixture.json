@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "function-transforms",
+  "title": "Starter value and alias transforms",
+  "description": "scale, offset, and aliasByNode preserve timestamps and produce the Graphite target names.",
+  "tags": ["ingest", "plaintext", "functions", "transforms"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.function.gauge", "offset": -180, "value": 10},
+        {"metric": "gold.function.gauge", "offset": -120, "value": 20},
+        {"metric": "gold.function.gauge", "offset": -60, "value": 30},
+        {"metric": "gold.function.gauge", "offset": 0, "value": 40}
+      ]
+    },
+    {
+      "action": "render",
+      "id": "transforms",
+      "targets": [
+        "scale(gold.function.gauge,2)",
+        "offset(gold.function.gauge,5)",
+        "aliasByNode(gold.function.gauge,0)",
+        "aliasByNode(gold.function.gauge,1)"
+      ],
+      "from": -240,
+      "until": 0
+    }
+  ]
+}

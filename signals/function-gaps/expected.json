@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "signal": "function-gaps",
+  "observations": {
+    "gaps": {
+      "order": "exact",
+      "series": [
+        {
+          "name": "keepLastValue(gold.function.gaps)",
+          "points": [[-240, 10], [-180, 10], [-120, 20], [-60, 20], [0, 30]]
+        },
+        {
+          "name": "transformNull(gold.function.gaps,-1)",
+          "points": [[-240, 10], [-180, -1], [-120, 20], [-60, -1], [0, 30]]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "signal": "future-clipped",
+  "observations": {
+    "recent": {
+      "series": [
+        {
+          "name": "gold.future.gauge",
+          "points": [[-60, 5], [0, null]]
+        }
+      ]
+    },
+    "future-window": {"series": []}
+  }
+}

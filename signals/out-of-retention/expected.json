@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "signal": "out-of-retention",
+  "observations": {
+    "recent": {
+      "series": [
+        {
+          "name": "gold.retention.survivor",
+          "points": [[-120, 9], [-60, 7], [0, null]]
+        }
+      ]
+    },
+    "old-window": {"series": []}
+  }
+}

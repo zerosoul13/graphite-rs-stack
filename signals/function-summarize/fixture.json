@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "function-summarize",
+  "title": "Summarize into aligned two-minute buckets",
+  "description": "summarize aligns buckets to the epoch grid and emits one value per non-empty bucket.",
+  "tags": ["ingest", "plaintext", "functions", "summarize"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.summarize.counter", "offset": -240, "value": 100},
+        {"metric": "gold.summarize.counter", "offset": -180, "value": 110},
+        {"metric": "gold.summarize.counter", "offset": -120, "value": 105},
+        {"metric": "gold.summarize.counter", "offset": -60, "value": 120},
+        {"metric": "gold.summarize.counter", "offset": 0, "value": 130}
+      ]
+    },
+    {
+      "action": "render",
+      "id": "summarize",
+      "targets": ["summarize(gold.summarize.counter,\"2min\",\"sum\")"],
+      "from": -300,
+      "until": 0
+    }
+  ]
+}

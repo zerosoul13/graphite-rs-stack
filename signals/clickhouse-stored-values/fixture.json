@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "clickhouse-stored-values",
+  "title": "ClickHouse stores the last duplicate value",
+  "description": "A port target must persist the accepted samples in ClickHouse with last-write-wins duplicate handling, before render functions run.",
+  "tags": ["ingest", "plaintext", "storage", "clickhouse", "duplicates"],
+  "requires": ["storage"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.clickhouse.stored", "offset": -120, "value": 1.25},
+        {"metric": "gold.clickhouse.stored", "offset": -60, "value": 2.5},
+        {"metric": "gold.clickhouse.stored", "offset": -60, "value": 3.75}
+      ]
+    },
+    {
+      "action": "storage",
+      "id": "stored",
+      "metric": "gold.clickhouse.stored",
+      "from": -180,
+      "until": 0
+    }
+  ]
+}

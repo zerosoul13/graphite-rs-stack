@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "signal": "config-valid",
+  "observations": {
+    "accepts": {
+      "accepted": true
+    }
+  }
+}

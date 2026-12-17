@@ -1,0 +1,6 @@
+name = "contractProofs"
+version = "0.1.0"
+defaultTargets = ["ContractProofs"]
+
+[[lean_lib]]
+name = "ContractProofs"

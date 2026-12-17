@@ -1,0 +1,42 @@
+name: brownfield-golden-oracle
+
+services:
+  graphite-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: brownfield/graphite-web-oracle:1.1.10
+    ports:
+      - "127.0.0.1:18080:80"
+    volumes:
+      - whisper:/var/lib/graphite/whisper
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:80/version', timeout=2).read()"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  go-carbon:
+    build:
+      context: ../go-carbon
+      dockerfile: Dockerfile
+    image: brownfield/go-carbon-oracle:0.19.1
+    depends_on:
+      graphite-web:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:2003:2003"
+      - "127.0.0.1:2004:2004"
+      - "127.0.0.1:48080:48080"
+    volumes:
+      - whisper:/var/lib/graphite/whisper
+      - tagging:/var/lib/graphite/tagging
+
+volumes:
+  whisper:
+  tagging:

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "timestamp-duplicates",
+  "title": "Out-of-order and duplicate timestamps",
+  "description": "Carbon accepts out-of-order points and the last write for a duplicate timestamp wins.",
+  "tags": ["ingest", "plaintext", "ordering", "duplicates"],
+  "steps": [
+    {
+      "action": "ingest",
+      "protocol": "plaintext",
+      "points": [
+        {"metric": "gold.dups.gauge", "offset": -120, "value": 10},
+        {"metric": "gold.dups.gauge", "offset": -180, "value": 20},
+        {"metric": "gold.dups.gauge", "offset": -120, "value": 30}
+      ]
+    },
+    {
+      "action": "render",
+      "id": "duplicates-window",
+      "targets": ["gold.dups.gauge"],
+      "from": -240,
+      "until": 0
+    }
+  ]
+}

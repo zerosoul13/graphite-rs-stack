@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "signal": "function-transforms",
+  "observations": {
+    "transforms": {
+      "order": "exact",
+      "series": [
+        {
+          "name": "scale(gold.function.gauge,2)",
+          "points": [[-180, 20], [-120, 40], [-60, 60], [0, 80]]
+        },
+        {
+          "name": "offset(gold.function.gauge,5)",
+          "points": [[-180, 15], [-120, 25], [-60, 35], [0, 45]]
+        },
+        {
+          "name": "gold",
+          "points": [[-180, 10], [-120, 20], [-60, 30], [0, 40]]
+        },
+        {
+          "name": "function",
+          "points": [[-180, 10], [-120, 20], [-60, 30], [0, 40]]
+        }
+      ]
+    }
+  }
+}

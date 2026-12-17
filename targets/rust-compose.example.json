@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "name": "rust-compose-example",
+  "description": "Minimal example target for a running Rust/ClickHouse Compose deployment (Carbon plaintext on 2003, Graphite API on 8080, ClickHouse on 8123). The concrete graphite-rs-stack target is targets/graphite-rs-stack.json.",
+  "profile": "rust-compose",
+  "oracles": {
+    "expected": "reference-graphite",
+    "clickhouse": "24.8.14.39-alpine",
+    "storage-schema": "graphite.metrics"
+  },
+  "capabilities": [
+    "ingest.plaintext",
+    "render",
+    "storage"
+  ],
+  "carbon": {
+    "plaintext": {"host": "127.0.0.1", "port": 2003}
+  },
+  "render": {
+    "url": "http://127.0.0.1:8080/render",
+    "probe_url": "http://127.0.0.1:8080/readyz",
+    "style": "graphite"
+  },
+  "storage": {
+    "type": "clickhouse-http",
+    "url": "http://127.0.0.1:8123",
+    "database": "graphite",
+    "user_env": "CLICKHOUSE_USER",
+    "password_env": "CLICKHOUSE_PASSWORD",
+    "queries": {
+      "metric_points": {
+        "sql": "SELECT toUnixTimestamp(timestamp) AS ts, value FROM graphite.metrics FINAL WHERE metric = {metric:String} AND timestamp >= toDateTime({from:UInt64}) AND timestamp <= toDateTime({until:UInt64}) ORDER BY timestamp",
+        "timestamp_field": "ts",
+        "value_field": "value"
+      }
+    },
+    "timeout_seconds": 10
+  },
+  "settle_seconds": 2.0,
+  "poll_timeout_seconds": 15.0,
+  "timebase": {
+    "alignment_seconds": 600,
+    "lookback_seconds": 7200
+  }
+}

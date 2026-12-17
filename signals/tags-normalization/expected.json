@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "signal": "tags-normalization",
+  "observations": {
+    "by-tag": {
+      "series": [
+        {
+          "name": "gold.tagged.cpu;host=web1;region=us",
+          "tags": {"host": "web1", "region": "us", "name": "gold.tagged.cpu"},
+          "points": [[-120, 10], [-60, 12]]
+        }
+      ]
+    },
+    "all-tagged": {
+      "series": [
+        {
+          "name": "gold.tagged.cpu;host=web1;region=us",
+          "tags": {"host": "web1", "region": "us", "name": "gold.tagged.cpu"},
+          "points": [[-120, 10], [-60, 12]]
+        },
+        {
+          "name": "gold.tagged.cpu;host=web2;region=us",
+          "tags": {"host": "web2", "region": "us", "name": "gold.tagged.cpu"},
+          "points": [[-120, 20], [-60, 22]]
+        }
+      ]
+    },
+    "direct": {
+      "series": [
+        {
+          "name": "gold.tagged.cpu;host=web1;region=us",
+          "tags": {"host": "web1", "region": "us", "name": "gold.tagged.cpu"},
+          "points": [[-120, 10], [-60, 12]]
+        }
+      ]
+    },
+    "invalid-series": {"series": []}
+  }
+}

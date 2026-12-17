@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "signal": "config-invalid",
+  "observations": {
+    "rejects": {
+      "accepted": false,
+      "message_contains": ["write-strategy", "support only"]
+    }
+  }
+}

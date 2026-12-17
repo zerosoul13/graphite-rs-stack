@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "signal": "function-summarize",
+  "observations": {
+    "summarize": {
+      "series": [
+        {
+          "name": "summarize(gold.summarize.counter, \"2min\", \"sum\")",
+          "points": [[-240, 210], [-120, 225], [0, 130]]
+        }
+      ]
+    }
+  }
+}

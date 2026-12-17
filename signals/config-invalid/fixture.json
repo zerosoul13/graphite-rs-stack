@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "config-invalid",
+  "title": "Invalid go-carbon write strategy is rejected",
+  "description": "The pinned go-carbon binary rejects an unsupported cache write strategy with a diagnostic mentioning write-strategy.",
+  "tags": ["config", "reject", "reference"],
+  "steps": [
+    {
+      "action": "config_check",
+      "id": "rejects",
+      "file": "go-carbon.conf",
+      "expect": "reject"
+    }
+  ]
+}
