@@ -1,0 +1,485 @@
+name: component release gate
+
+# Single enforced release gate for every Brownfield component tag.
+# Callers: zerosoul13/{carbon-relay-rs,go-carbon-rs,graphite-api-rs,graphite-rs-stack}
+# on push of tags matching v*. Publishing happens only in `publish`, which
+# needs `gate`; a red gate cannot create a GitHub Release or push an image.
+
+on:
+  workflow_call:
+    inputs:
+      component:
+        description: Component repository being released
+        required: true
+        type: string
+      tag:
+        description: Release tag (vMAJOR.MINOR.PATCH)
+        required: true
+        type: string
+      stack-ref:
+        description: graphite-rs-stack ref holding the gate script and stack
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  gate:
+    name: Release gates (${{ inputs.component }} ${{ inputs.tag }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      COMPONENT: ${{ inputs.component }}
+      TAG: ${{ inputs.tag }}
+      STACK_DIR: ${{ github.workspace }}/stack
+    services:
+      clickhouse:
+        image: clickhouse/clickhouse-server:26.3.78.119
+        ports:
+          - 18123:8123
+        env:
+          CLICKHOUSE_DB: graphite
+          CLICKHOUSE_USER: brownfield
+          CLICKHOUSE_PASSWORD: brownfield-demo
+          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+        options: >-
+          --health-cmd "clickhouse-client --user brownfield --password brownfield-demo --query 'SELECT 1'"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 40
+    steps:
+      - name: Check out component release tag
+        if: inputs.component != 'graphite-rs-stack'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ inputs.tag }}
+          path: component
+
+      - name: Check out stack release tag
+        if: inputs.component == 'graphite-rs-stack'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ inputs.tag }}
+          path: stack
+
+      - name: Check out gate tooling and stack
+        if: inputs.component != 'graphite-rs-stack'
+        uses: actions/checkout@v4
+        with:
+          repository: zerosoul13/graphite-rs-stack
+          ref: ${{ inputs.stack-ref }}
+          path: stack
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare artifact directory
+        run: mkdir -p "$GITHUB_WORKSPACE/artifacts"
+
+      - name: "Gate: version-tag-changelog-stack-pin and release notes"
+        run: |
+          set -euo pipefail
+          repo=component
+          if [ "$COMPONENT" = "graphite-rs-stack" ]; then repo=stack; fi
+          python3 "$STACK_DIR/scripts/release_gate.py" verify \
+            --component "$COMPONENT" \
+            --tag "$TAG" \
+            --repo "$GITHUB_WORKSPACE/$repo" \
+            --stack "$STACK_DIR" \
+            | tee "$GITHUB_WORKSPACE/artifacts/release-gate-verify.txt"
+
+      - name: Install Rust 1.95.0
+        if: inputs.component != 'graphite-rs-stack'
+        run: rustup toolchain install 1.95.0 --profile minimal -c clippy,rustfmt
+
+      - name: Install Go 1.26 (relay oracle)
+        if: inputs.component == 'carbon-relay-rs'
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: false
+
+      - name: Install Go 1.24 (ingest oracle)
+        if: inputs.component == 'go-carbon-rs'
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.x"
+          cache: false
+
+      - name: Install elan (Lean 4)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          bash "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # --- carbon-relay-rs gates -------------------------------------------
+      - name: "Gate: format (carbon-relay-rs)"
+        if: inputs.component == 'carbon-relay-rs'
+        working-directory: component
+        run: cargo fmt --check
+
+      - name: "Gate: clippy (carbon-relay-rs)"
+        if: inputs.component == 'carbon-relay-rs'
+        working-directory: component
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: "Gate: unit-integration-tests (carbon-relay-rs)"
+        if: inputs.component == 'carbon-relay-rs'
+        working-directory: component
+        run: |
+          set -euo pipefail
+          ./scripts/build-oracle.sh
+          cargo build --locked --release -p carbon-relay
+          cargo test --locked --workspace --exclude parity
+
+      - name: "Gate: oracle-parity (carbon-relay-rs)"
+        if: inputs.component == 'carbon-relay-rs'
+        working-directory: component
+        env:
+          PARITY_SUBJECT: ${{ github.workspace }}/component/target/release/carbon-relay
+        run: cargo test --locked -p parity
+
+      - name: "Gate: container-compose-smoke (carbon-relay-rs)"
+        if: inputs.component == 'carbon-relay-rs'
+        working-directory: component
+        run: |
+          set -euo pipefail
+          docker compose build relay
+          ./deploy/smoke.sh
+
+      # --- go-carbon-rs gates ----------------------------------------------
+      - name: "Gate: format (go-carbon-rs)"
+        if: inputs.component == 'go-carbon-rs'
+        working-directory: component
+        run: cargo fmt --all -- --check
+
+      - name: "Gate: clippy (go-carbon-rs)"
+        if: inputs.component == 'go-carbon-rs'
+        working-directory: component
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: "Gate: unit-integration-tests (go-carbon-rs)"
+        if: inputs.component == 'go-carbon-rs'
+        working-directory: component
+        run: |
+          set -euo pipefail
+          cargo test --workspace --locked
+          cargo build --workspace --locked
+          bin="$GITHUB_WORKSPACE/component/target/debug/go-carbon-rs"
+          (cd "$STACK_DIR/signals/config-valid" && "$bin" -config go-carbon.conf -check-config)
+          set +e
+          output="$(cd "$STACK_DIR/signals/config-invalid" && "$bin" -config go-carbon.conf -check-config 2>&1)"
+          status=$?
+          set -e
+          test "$status" -ne 0
+          echo "$output" | grep -qi 'write-strategy'
+          echo "$output" | grep -qi 'support only'
+          echo "config-valid accepted and config-invalid rejected with contract diagnostics"
+
+      - name: "Gate: oracle-parity (go-carbon-rs)"
+        if: inputs.component == 'go-carbon-rs'
+        working-directory: component
+        env:
+          CLICKHOUSE_USER: brownfield
+          CLICKHOUSE_PASSWORD: brownfield-demo
+        run: |
+          set -euo pipefail
+          scripts/build-oracle.sh
+          cargo build --workspace --locked
+          target/debug/go-carbon-parity \
+            --oracle-bin target/oracle/go-carbon \
+            --subject-bin target/debug/go-carbon-rs \
+            --whisperdump-bin target/oracle/whisperdump \
+            --clickhouse-url http://127.0.0.1:18123 \
+            --clickhouse-user "$CLICKHOUSE_USER" \
+            --clickhouse-password "$CLICKHOUSE_PASSWORD" \
+            --report "$GITHUB_WORKSPACE/artifacts/go-carbon-parity.json" \
+            --work-dir target/parity-work \
+            | tee "$GITHUB_WORKSPACE/artifacts/go-carbon-parity.log"
+
+      # --- graphite-api-rs gates -------------------------------------------
+      - name: "Gate: format (graphite-api-rs)"
+        if: inputs.component == 'graphite-api-rs'
+        working-directory: component
+        run: cargo fmt --all -- --check
+
+      - name: "Gate: clippy (graphite-api-rs)"
+        if: inputs.component == 'graphite-api-rs'
+        working-directory: component
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: "Gate: unit-integration-tests (graphite-api-rs)"
+        if: inputs.component == 'graphite-api-rs'
+        working-directory: component
+        run: cargo test --workspace
+
+      - name: "Gate: oracle-parity (graphite-api-rs live golden fixtures)"
+        if: inputs.component == 'graphite-api-rs'
+        working-directory: component
+        env:
+          CLICKHOUSE_URL: http://127.0.0.1:18123
+          CLICKHOUSE_USER: brownfield
+          CLICKHOUSE_PASSWORD: brownfield-demo
+          HTTP_ADDR: 127.0.0.1:8080
+          PROMETHEUS_ADDR: 127.0.0.1:19112
+          GRAPHITE_API_URL: http://127.0.0.1:8080
+          GRAPHITE_API_PROMETHEUS_URL: http://127.0.0.1:19112
+        run: |
+          set -euo pipefail
+          cargo build --bin graphite-api
+          ./target/debug/graphite-api > "$GITHUB_WORKSPACE/artifacts/graphite-api-live.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/readyz >/dev/null 2>&1 \
+              && curl -fsS http://127.0.0.1:19112/healthz >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 0.5
+          done
+          test "$ready" -eq 1
+          python3 scripts/verify_live.py
+          STACK_DIR="$STACK_DIR" python3 scripts/verify_stack_suite.py
+
+      # --- graphite-rs-stack gates -----------------------------------------
+      - name: "Gate: unit-integration-tests (graphite-rs-stack)"
+        if: inputs.component == 'graphite-rs-stack'
+        working-directory: stack
+        run: python3 -m unittest discover -s tests -v
+
+      - name: "Gate: oracle-parity (graphite-rs-stack reference oracle conformance)"
+        if: inputs.component == 'graphite-rs-stack'
+        working-directory: stack
+        run: |
+          set -euo pipefail
+          python3 -m conformance run \
+            --target targets/reference-graphite.json \
+            --report "$GITHUB_WORKSPACE/artifacts/reference-graphite.json"
+
+      - name: "Gate: clickhouse storage adapter smoke (graphite-rs-stack)"
+        if: inputs.component == 'graphite-rs-stack'
+        working-directory: stack
+        env:
+          CLICKHOUSE_URL: http://127.0.0.1:18123
+          CLICKHOUSE_USER: brownfield
+          CLICKHOUSE_PASSWORD: brownfield-demo
+          CLICKHOUSE_DATABASE: graphite
+        run: python3 scripts/clickhouse_smoke.py --wait-seconds 60
+
+      # --- Lean proofs ------------------------------------------------------
+      - name: "Gate: lean-proofs (shared contract model)"
+        working-directory: stack/proofs/lean
+        run: lake build
+
+      - name: "Gate: lean-proofs (graphite-api-rs component model)"
+        if: inputs.component == 'graphite-api-rs'
+        working-directory: component/proofs/lean
+        run: lake build
+
+      # --- container build + Compose smoke + conformance + metric smoke -----
+      - name: "Gate: container-compose-smoke, golden-signal-conformance and metric-smoke (Rust stack)"
+        working-directory: stack
+        env:
+          CLICKHOUSE_USER: brownfield
+          CLICKHOUSE_PASSWORD: brownfield-demo
+          CLICKHOUSE_DATABASE: graphite
+        run: |
+          set -euo pipefail
+          docker compose -f compose.yaml up -d --build
+          python3 scripts/ready.py
+          python3 scripts/seed.py
+          ./scripts/verify.sh
+          python3 -m conformance run \
+            --target targets/graphite-rs-stack.json \
+            --no-lifecycle \
+            --report "$GITHUB_WORKSPACE/artifacts/graphite-rs-stack.json"
+          python3 scripts/metric_smoke.py \
+            --target targets/graphite-rs-stack.json \
+            --wait-seconds 120 \
+            --report "$GITHUB_WORKSPACE/artifacts/metric-smoke.json"
+
+      - name: Stop the Compose stack
+        if: always()
+        working-directory: stack
+        run: docker compose -f compose.yaml down -v --remove-orphans || true
+
+      - name: Upload gate reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-gate-reports
+          path: artifacts/
+          if-no-files-found: warn
+
+  publish:
+    name: Publish release (${{ inputs.component }} ${{ inputs.tag }})
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      COMPONENT: ${{ inputs.component }}
+      TAG: ${{ inputs.tag }}
+      STACK_DIR: ${{ github.workspace }}/stack
+    steps:
+      - name: Check out component release tag
+        if: inputs.component != 'graphite-rs-stack'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ inputs.tag }}
+          path: component
+
+      - name: Check out stack release tag
+        if: inputs.component == 'graphite-rs-stack'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ inputs.tag }}
+          path: stack
+
+      - name: Check out gate tooling and stack
+        if: inputs.component != 'graphite-rs-stack'
+        uses: actions/checkout@v4
+        with:
+          repository: zerosoul13/graphite-rs-stack
+          ref: ${{ inputs.stack-ref }}
+          path: stack
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-gate-reports
+          path: artifacts
+
+      - name: Install Rust 1.95.0
+        if: inputs.component != 'graphite-rs-stack'
+        run: rustup toolchain install 1.95.0 --profile minimal
+
+      - name: Re-verify release consistency
+        run: |
+          set -euo pipefail
+          repo=component
+          if [ "$COMPONENT" = "graphite-rs-stack" ]; then repo=stack; fi
+          python3 "$STACK_DIR/scripts/release_gate.py" verify \
+            --component "$COMPONENT" --tag "$TAG" \
+            --repo "$GITHUB_WORKSPACE/$repo" --stack "$STACK_DIR"
+
+      - name: Build release archive (component)
+        if: inputs.component != 'graphite-rs-stack'
+        working-directory: component
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          case "$COMPONENT" in
+            carbon-relay-rs)
+              cargo build --locked --release -p carbon-relay
+              bin=carbon-relay
+              ;;
+            go-carbon-rs)
+              cargo build --workspace --locked --release
+              bin=go-carbon-rs
+              ;;
+            graphite-api-rs)
+              cargo build --locked --release --bin graphite-api
+              bin=graphite-api
+              ;;
+            *)
+              echo "unknown component: $COMPONENT" >&2
+              exit 1
+              ;;
+          esac
+          bundle="$RUNNER_TEMP/bundle"
+          rm -rf "$bundle"
+          mkdir -p "$bundle"
+          cp "target/release/$bin" "$bundle/"
+          cp README.md CHANGELOG.md "$bundle/"
+          if [ -f LICENSE ]; then cp LICENSE "$bundle/"; fi
+          printf 'component=%s\ntag=%s\ncommit=%s\n' \
+            "$COMPONENT" "$TAG" "$(git rev-parse HEAD)" > "$bundle/BUILD-INFO.txt"
+          tar -C "$bundle" -czf \
+            "$GITHUB_WORKSPACE/dist/${COMPONENT}-${TAG}-x86_64-unknown-linux-gnu.tar.gz" .
+
+      - name: Build contract bundle (stack)
+        if: inputs.component == 'graphite-rs-stack'
+        working-directory: stack
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          tar -C "$GITHUB_WORKSPACE/stack" -czf \
+            "$GITHUB_WORKSPACE/dist/graphite-rs-stack-${TAG}-contract.tar.gz" \
+            README.md CHANGELOG.md docs/contract docs/release-gate.md \
+            signals targets conformance scripts/release_gate.py proofs/lean
+
+      - name: Collect gate reports, SBOM and checksums
+        run: |
+          set -euo pipefail
+          repo=component
+          if [ "$COMPONENT" = "graphite-rs-stack" ]; then repo=stack; fi
+          for report in "$GITHUB_WORKSPACE"/artifacts/*; do
+            if [ -f "$report" ]; then
+              cp "$report" "$GITHUB_WORKSPACE/dist/$(basename "$report")"
+            fi
+          done
+          python3 "$STACK_DIR/scripts/release_gate.py" sbom \
+            --component "$COMPONENT" \
+            --repo "$GITHUB_WORKSPACE/$repo" \
+            --stack "$STACK_DIR" \
+            --out "$GITHUB_WORKSPACE/dist/sbom.cdx.json"
+          (
+            cd "$GITHUB_WORKSPACE/dist"
+            find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 \
+              | sort -z | xargs -0 sha256sum > SHA256SUMS
+          )
+          ls -l "$GITHUB_WORKSPACE/dist"
+
+      - name: Build and push container image
+        if: inputs.component != 'graphite-rs-stack'
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}:${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          commit="$(git -C "$GITHUB_WORKSPACE/component" rev-parse HEAD)"
+          if [ "$COMPONENT" = "carbon-relay-rs" ]; then
+            docker build -t "$IMAGE" "$GITHUB_WORKSPACE/component"
+          elif [ "$COMPONENT" = "go-carbon-rs" ]; then
+            docker build -f "$GITHUB_WORKSPACE/stack/docker/go-carbon-rs.Dockerfile" \
+              --build-arg "GO_CARBON_RS_REF=$commit" -t "$IMAGE" "$GITHUB_WORKSPACE/stack"
+          elif [ "$COMPONENT" = "graphite-api-rs" ]; then
+            docker build -f "$GITHUB_WORKSPACE/stack/docker/graphite-api.Dockerfile" \
+              --build-arg "GRAPHITE_API_REF=$commit" -t "$IMAGE" "$GITHUB_WORKSPACE/stack"
+          fi
+          docker push "$IMAGE"
+
+      - name: Render release notes and publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=component
+          if [ "$COMPONENT" = "graphite-rs-stack" ]; then repo=stack; fi
+          notes="$RUNNER_TEMP/release-notes.md"
+          python3 "$STACK_DIR/scripts/release_gate.py" notes \
+            --component "$COMPONENT" \
+            --tag "$TAG" \
+            --repo "$GITHUB_WORKSPACE/$repo" \
+            --stack "$STACK_DIR" \
+            --commit "$(git -C "$GITHUB_WORKSPACE/$repo" rev-parse HEAD)" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --out "$notes"
+          gh release create "$TAG" \
+            --repo "${{ github.repository }}" \
+            --title "$COMPONENT $TAG" \
+            --notes-file "$notes" \
+            "$GITHUB_WORKSPACE"/dist/*
