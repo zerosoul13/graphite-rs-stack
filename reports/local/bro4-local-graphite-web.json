@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-17T21:25:00Z",
+  "generated_at": "2026-12-17T21:25:20Z",
   "component": "graphite-api-rs",
   "commit": "6d6d829b330051f73b4758966e71ad6b199f9474",
   "environment": "native loopback processes (no Podman/Docker)",
@@ -13,7 +13,7 @@
     "PYTHONPATH=scripts python3 -c 'import verify; ... check_clickhouse(window, signals); check_rust_api(...); check_graphite_web(...)'"
   ],
   "results": {
-    "check_clickhouse": "80/80 golden rows match fixtures in `graphite`.`metrics` for timestamps 1797541260..1797542460.",
+    "check_clickhouse": "80/80 golden rows match fixtures in `graphite`.`metrics` for timestamps 1797541560..1797542760.",
     "check_rust_api": "12/12 golden function targets match; all 4 golden metrics are indexed and discoverable.",
     "check_graphite_web": "12/12 golden function targets match end to end through graphite-web."
   }
