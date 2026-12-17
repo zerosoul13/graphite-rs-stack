@@ -64,7 +64,7 @@ seven jobs below are the complete expected target set enforced by
 | --- | --- | --- | --- | --- | --- |
 | `prometheus` | `prometheus` | `prometheus:9090` | `/metrics` | Native built-in | Stack / ready |
 | `carbon-relay-rs` | `carbon-relay` | `carbon-relay:9110` | `/metrics` | Native `/metrics` + `/health` | `carbon-relay-rs` / implemented |
-| `go-carbon-rs` | `ingest` | `ingest:9100` | `/metrics` | Native interim slice; contract-defined for BRO-3 | Stack interim / BRO-3 pending |
+| `go-carbon-rs` | `ingest` | `ingest:9100` | `/metrics` | Native go-carbon-rs port; contract-defined metrics | `go-carbon-rs` / wired (BRO-3) |
 | `graphite-api-rs` | `graphite-api` | `graphite-api:9112` | `/metrics` | Native interim slice; contract-defined for BRO-4 | Stack interim / BRO-4 pending |
 | `clickhouse` | `clickhouse` | `clickhouse:9363` | `/metrics` | Native built-in | Stack / verified on 26.3.78.119 |
 | `graphite-web` | `graphite-web-exporter` | `graphite-web-exporter:9113` | `/metrics` | Exporter reverse proxy + liveness probe | Stack / implemented |
@@ -138,12 +138,12 @@ counters keep upstream carbon-relay-ng names and values.
 
 Health: `GET /health` or `/healthz` on `9110` returns `200`.
 
-### 3.3 go-carbon-rs / interim ingest (`job="go-carbon-rs"`, native)
+### 3.3 go-carbon-rs (`job="go-carbon-rs"`, native)
 
-The interim `ingest` slice implements this schema now and serves `/metrics`
-and `/readyz` on `0.0.0.0:9100`. This is a contract-owned metric set, **not** a
-promise of upstream go-carbon metric-name parity. The BRO-3 go-carbon-rs port
-must keep these exact names and labels when it replaces the interim image.
+The `go-carbon-rs` port implements this schema and serves `/metrics` and
+`/readyz` on `0.0.0.0:9100` (configured by `[prometheus]` in
+`deploy/go-carbon/go-carbon.conf`). This is a contract-owned metric set, **not**
+a promise of upstream go-carbon metric-name parity.
 
 | Metric | Type | Labels | Unit | Notes |
 | --- | --- | --- | --- | --- |

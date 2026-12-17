@@ -179,10 +179,10 @@ Minimal shape:
 | `targets/reference-graphite.json` | Primary pinned Graphite oracle with managed Compose lifecycle |
 | `targets/legacy-graphite-api.example.json` | Legacy graphite-api 1.1.3 profile against an already-running stack |
 | `targets/clickhouse-compose.json` | ClickHouse-only storage example and Compose lifecycle |
-| `targets/graphite-rs-stack.json` | Concrete Compose target for this repository's interim Rust/ClickHouse stack, including ready probes and Prometheus metadata |
+| `targets/graphite-rs-stack.json` | Concrete Compose target for the go-carbon-rs + graphite-api-rs + ClickHouse stack, including pickle, config checks, tags, ready probes, and Prometheus metadata |
 | `targets/rust-compose.example.json` | Starter Rust/ClickHouse target; add capabilities as ports land |
 
-The concrete `graphite-rs-stack` target declares the capabilities the current deployment can claim: plaintext ingest, render, tags, and storage (pickle ingest and go-carbon config checks remain pending for BRO-3). The legacy target and alternate Rust example do not include lifecycle blocks because they run outside this repository's Compose file.
+The concrete `graphite-rs-stack` target declares all starter capabilities: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon config checks (profile `graphite-web`). Combined local evidence for go-carbon-rs `359b554` + graphite-api-rs `6d6d829` is committed at `reports/local/go-carbon-rs.json` (16 passed, 0 failed, 0 skipped). Drop-in status remains partial until Lean implementation-refinement proofs exist. The legacy target and alternate Rust example do not include lifecycle blocks because they run outside this repository's Compose file.
 
 The reference target's `config_check.command` uses `docker run` to execute the pinned go-carbon image. On a Podman-only host, copy the target and change that command to `podman run`, or point it at a local go-carbon binary.
 

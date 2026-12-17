@@ -8,10 +8,9 @@ golden fixtures -> carbon-relay -> ingest -> ClickHouse -> Graphite functions
 ```
 
 It also provisions Prometheus and a Grafana stack-health dashboard covering every
-component in the pipeline. The `graphite-api` service is the BRO-4 Rust
-query/render port (`graphite-api-rs`, pinned commit `6d6d829`). The `ingest`
-service remains a deliberately small interim Rust slice marking the seam where
-the full go-carbon port (BRO-3) will replace it. The shared metric contract,
+component in the pipeline. Both Rust services are native ports now: `ingest`
+runs `go-carbon-rs` (BRO-3, pinned commit `359b554`), and `graphite-api` runs
+`graphite-api-rs` (BRO-4, pinned commit `6d6d829`). The shared metric contract,
 scrape configuration, dashboard, and verification rules live in
 [`docs/metrics-contract.md`](docs/metrics-contract.md) and
 [`docs/coverage.md`](docs/coverage.md).
@@ -24,10 +23,11 @@ fixtures/golden/signals.json
           | scripts/seed.py (Carbon plaintext TCP :2003)
           v
   +-------------------+       plaintext TCP         +----------------------+
-  | carbon-relay      | ------------------------->  | ingest (Rust)        |
-  | :2003 /metrics    |                             | interim go-carbon    |
-  | :9110             |                             | :2003 /metrics :9100 |
-  +-------------------+                             +----------+-----------+
+  | carbon-relay      | ------------------------->  | ingest (go-carbon-rs)|
+  | :2003 /metrics    |                             | TCP :2003 pickle:2004|
+  | :9110             |                             | UDP :2003 /metrics   |
+  +-------------------+                             | :9100                |
+                                                    +----------+-----------+
                                                                | JSONEachRow
                                                                v
                                                   +----------------------+
@@ -79,7 +79,7 @@ All published host ports bind to `127.0.0.1` by default.
 | Service | Image / build | Host port(s) | Role |
 | --- | --- | --- | --- |
 | `clickhouse` | `clickhouse/clickhouse-server:26.3.78.119` | `8123` HTTP, `9363` Prometheus metrics | Single-node metric store; table `graphite.metrics` |
-| `ingest` | Build from `docker/ingest.Dockerfile` | `2003/udp`, `9100` | Interim Carbon plaintext listener, validator, batcher, and ClickHouse writer; TCP ingress is internal behind the relay |
+| `ingest` | Build from `docker/go-carbon-rs.Dockerfile` (pinned `zerosoul13/go-carbon-rs` commit `359b554`) | `2003/udp`, `2004`, `9100` | Native `go-carbon-rs` ingestion port (plaintext TCP/UDP + pickle, tag normalization, effective 24h retention, ClickHouse writer); TCP ingress is internal behind the relay |
 | `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; Prometheus `/metrics` and `/health` on `9110` |
 | `graphite-api` | Build from `docker/graphite-api.Dockerfile` (pinned `zerosoul13/graphite-api-rs` commit `6d6d829`) | `8080`, `9112` | Rust Graphite query/render API backed by ClickHouse; starter contract functions, tags/`seriesByTag`, discovery; Prometheus `/metrics` on `9112` |
 | `graphite-web` | Build from `docker/graphite-web.Dockerfile` (graphite-web 1.2.1-pre2, Django 4.2, Python 3.12) | internal `8000` | Graphite UI and Render API; reads metrics through the Rust Graphite API |
@@ -166,7 +166,7 @@ make metric-smoke
 make proofs
 ```
 
-`targets/graphite-rs-stack.json` declares the capabilities the current stack claims: plaintext ingest, render, tags, and storage. The BRO-4 `graphite-api-rs` port supplies the approved render/tag surface; pickle ingest and go-carbon config checks remain pending for BRO-3, so applicable conformance signals pass while those three are skipped. Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details.
+`targets/graphite-rs-stack.json` declares the full starter capability set now: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon-rs config checks. All 16 starter signals pass against the composed `go-carbon-rs` + `graphite-api-rs` + ClickHouse path in local evidence (`reports/local/go-carbon-rs.json`: 16 passed, 0 failed, 0 skipped). Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked; the Lean model proofs pass, while implementation-refinement proofs remain future work, so the ports stay labelled partial/unproven. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details.
 
 ## Seed and verify flow
 
@@ -242,6 +242,7 @@ Drop-in configuration files are mounted read-only from:
 - `deploy/clickhouse/init/001-schema.sql` - `graphite.metrics` schema, `ReplacingMergeTree(received_at)`, `ORDER BY (metric, timestamp)`, 30-day TTL
 - `deploy/clickhouse/config.d/listen.xml` - listen on all container interfaces
 - `deploy/clickhouse/config.d/prometheus.xml` - ClickHouse Prometheus endpoint on port 9363
+- `deploy/go-carbon/go-carbon.conf` - go-carbon-rs configuration (starter go-carbon shape plus `[clickhouse]`, `[prometheus]`, UDP, and served-by-BRO-4 `[carbonserver]` note), with `storage-schemas.conf` (`60s:24h`) and `storage-aggregation.conf`
 - `deploy/graphite/local_settings.py` - remote finder/fetch against `GRAPHITE_API_URL` with msgpack
 - `deploy/graphite/graphTemplates.conf`, `deploy/graphite/dashboard.conf` - Graphite UI configuration
 - `deploy/prometheus/prometheus.yml` - seven-target scrape configuration
@@ -257,29 +258,54 @@ Rust service settings (environment variables):
 
 | Variable | Default | Service |
 | --- | --- | --- |
-| `CLICKHOUSE_URL` | `http://127.0.0.1:8123` | ingest, graphite-api |
+| `CLICKHOUSE_URL` | `http://clickhouse:8123` (compose) | ingest, graphite-api |
 | `CLICKHOUSE_DATABASE` / `CLICKHOUSE_TABLE` | `graphite` / `metrics` | ingest, graphite-api |
 | `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | `brownfield` / `brownfield-demo` | ingest, graphite-api |
-| `CARBON_ADDR` / `UDP_ADDR` | `0.0.0.0:2003` | ingest |
-| `HTTP_ADDR` | `0.0.0.0:9100` (ingest), `0.0.0.0:8080` (graphite-api) | both |
+| `GO_CARBON_CLICKHOUSE_*` | optional specific overrides for the five variables above | ingest |
+| `HTTP_ADDR` | `0.0.0.0:8080` | graphite-api (go-carbon-rs listeners are configured in `deploy/go-carbon/go-carbon.conf`) |
 | `PROMETHEUS_ADDR` | `0.0.0.0:9112` (compose) | graphite-api |
-| `BATCH_MAX_POINTS` / `BATCH_MAX_WAIT_MS` | `500` / `500` | ingest |
-| `RETENTION_SECONDS` / `FUTURE_SKEW_SECONDS` | `86400` / `300` | ingest (24-hour effective retention matching the reference 60s:24h profile) |
 | `DEFAULT_STEP_SECONDS` / `MAX_RANGE_SECONDS` | `60` / `2678400` | graphite-api |
+
+The `ingest` service is configured by the mounted go-carbon TOML file rather than
+per-listener environment variables. It keeps the `CLICKHOUSE_*` environment
+contract through go-carbon-rs's documented ClickHouse env mapping; TCP 2003
+(plaintext), pickle 2004, UDP 2003, `/readyz`, and `/metrics` on 9100 come from
+`deploy/go-carbon/go-carbon.conf`.
 
 Host scripts accept `CLICKHOUSE_URL`, `INGEST_URL`, `CARBON_RELAY_URL`, `GRAPHITE_API_URL`, `GRAPHITE_API_METRICS_URL`, `GRAPHITE_WEB_URL`, `GRAPHITE_WEB_METRICS_URL`, `PROMETHEUS_URL`, and `GRAFANA_URL` if you change host port mappings.
 
 ## Interim components and swap-in seams
 
-### Ingesting metrics (BRO-3 seam)
+### Ingesting metrics (BRO-3 port wired)
 
-`ingest` is an interim Rust Carbon plaintext slice. It accepts TCP lines forwarded by `carbon-relay` and UDP lines published directly on host port 2003, validates finite values and retention bounds, batches points, and writes `JSONEachRow` to ClickHouse. It exposes `/healthz`, `/readyz`, and Prometheus `/metrics` on port 9100. Its metrics use the stable `brownfield_ingest_*` contract defined in `docs/metrics-contract.md`; the BRO-3 port must preserve those names.
+`ingest` builds and runs the native Rust `go-carbon-rs` port from pinned commit
+`359b554` (`docker/go-carbon-rs.Dockerfile`, `GO_CARBON_RS_REF`). It reads the
+classic go-carbon TOML shape from `deploy/go-carbon/go-carbon.conf` and
+`storage-schemas.conf` (`60s:24h`), accepting plaintext TCP (lines forwarded by
+`carbon-relay`), plaintext UDP on host port 2003, and framed pickle on host port
+2004. It normalizes tags, enforces the effective 24-hour retention window at
+ingest, aligns points to the 60-second schema, batches rows to ClickHouse
+(`graphite.metrics`, `ReplacingMergeTree(received_at)`), and exposes
+`/healthz`, `/readyz`, and Prometheus `/metrics` on port 9100 using the stable
+`brownfield_ingest_*` contract.
 
-It is not a full go-carbon or carbon-relay-ng replacement: there is no pickle protocol, consistent hashing, spooling, aggregation, cache, or persister. To swap in the full Rust go-carbon port:
+Documented differences from a stock go-carbon deployment (also in the
+`go-carbon-rs` README):
 
-1. Replace the `ingest` service image/build in `compose.yaml` with the go-carbon Rust image.
-2. Keep the Carbon listener on port 2003 and point its ClickHouse output at `http://clickhouse:8123`, database `graphite`, table `metrics` (or update both storage services together).
-3. Keep the existing `CLICKHOUSE_*` environment contract and health endpoints, or update `scripts/ready.py` and `scripts/seed.py` if the Carbon port or readiness path changes.
+- `[carbonserver]` is accepted so the starter config runs unmodified, but
+  go-carbon-rs does not serve port 48080; Graphite query/render HTTP APIs are
+  provided by `graphite-api`.
+- `[whisper] aggregation-file` is validated, not applied; ClickHouse stores raw
+  aligned rows and query-time functions operate on them (no Whisper
+  multi-archive rollups).
+- Deliberate pickle edge-case differences (negative integer and negative
+  timestamp) and the sorted retention-boundary behavior are recorded in the
+  go-carbon-rs oracle parity report.
+- Prometheus metric names follow the Brownfield `brownfield_ingest_*` contract,
+  not upstream go-carbon Prometheus names.
+
+`crates/ingest` and `docker/ingest.Dockerfile` remain in the repository for
+historical reference; `compose.yaml` no longer builds or runs them.
 
 `carbon-relay` runs the native `carbon-relay-rs` binary in front of TCP ingestion: it accepts plaintext points on host port 2003, forwards them to `ingest:2003`, and exposes native Prometheus metrics and `/health` on port 9110. It does not replace the ClickHouse writer. UDP ingress bypasses the relay so the existing UDP path remains available.
 
@@ -314,10 +340,11 @@ contract (`graphite.metrics` columns `metric`, `value`, `timestamp`) and HTTP
 contract are unchanged for graphite-web and Grafana.
 
 Verification on 2026-12-17 used native processes on loopback (no Podman/Docker
-runtime available here): the full conformance suite against this stack's interim
-ingest + `graphite-api-rs` + ClickHouse passed **13/13 applicable signals**
-(skips: `pickle-ingest`, `config-valid`, `config-invalid` require ingest/config
-capabilities not yet claimed), and the golden `scripts/verify.py` checks passed
+runtime available here): after the BRO-4 swap the full conformance suite against
+the combined `go-carbon-rs` + `graphite-api-rs` + ClickHouse stack passed
+**16/16 starter signals** (`reports/local/go-carbon-rs.json`; the earlier
+graphite-api-rs-only run passed 13/13 applicable signals with the three
+go-carbon capabilities skipped), and the golden `scripts/verify.py` checks passed
 for ClickHouse (`80/80` stored rows), the Rust Graphite API (`12/12` golden
 function targets and discovery), and graphite-web 1.2.1-pre2 using the Rust
 backend (`12/12` golden function targets end to end). `graphite-api-rs` returns
@@ -330,7 +357,7 @@ Graphite-web, ClickHouse, Grafana, Prometheus, and the graphite-web exporter are
 
 ## Observability
 
-Prometheus scrapes seven jobs: `prometheus`, `carbon-relay-rs`, `go-carbon-rs` (interim `ingest`), `graphite-api-rs`, `clickhouse`, `graphite-web` (the exporter on 9113, whose `graphite_web_up` gauge probes upstream), and `grafana`. The full contract is in [`docs/metrics-contract.md`](docs/metrics-contract.md); coverage and live verification results are in [`docs/coverage.md`](docs/coverage.md).
+Prometheus scrapes seven jobs: `prometheus`, `carbon-relay-rs`, `go-carbon-rs` (go-carbon-rs `ingest`), `graphite-api-rs`, `clickhouse`, `graphite-web` (the exporter on 9113, whose `graphite_web_up` gauge probes upstream), and `grafana`. The full contract is in [`docs/metrics-contract.md`](docs/metrics-contract.md); coverage and live verification results are in [`docs/coverage.md`](docs/coverage.md).
 
 Key metrics used by the dashboards:
 
@@ -346,7 +373,7 @@ The **Brownfield Stack Health** dashboard (`uid: stack-health`, 23 panels) rende
 ## Known limitations
 
 - Local single-node demo only; default credentials and loopback host bindings are not production hardening.
-- Interim ingest is plaintext-only, uses integer Unix timestamps, validates retention, and does not implement pickle input, tags, cache, persister, or aggregation.
+- `go-carbon-rs` is a slice, not a full go-carbon replacement: it writes ClickHouse instead of Whisper, does not serve `[carbonserver]`, does not apply Whisper rollups/aggregation, and lacks carbonlink/gRPC/protobuf/msgpack inputs and Whisper file migration. Implementation refinement is not Lean-proved, so the port remains partial/unproven; see the `go-carbon-rs` README compatibility matrix and deliberate-difference list.
 - `graphite-api-rs` implements the approved contract starter function/tag set and golden-fixture functions, not the full Graphite catalog. It caps requests by `MAX_RANGE_SECONDS` and 100,000 data points; legacy graphite-api YAML/Python config files are not parsed (`GRAPHITE_API_CONFIG` is rejected explicitly). Graph image rendering is not part of the verified path; JSON/msgpack/CSV API rendering is. Full containerized Compose/Grafana end-to-end remains exercised only in CI on a container host, not in this environment.
 - Graphite-web has no native Prometheus endpoint. Its HTTP/function/latency metrics are measured by the `graphite-web-exporter` sidecar; requests sent directly to the internal `graphite-web:8000` address bypass instrumentation.
 - `carbon-relay-rs` listens on TCP only; UDP Carbon ingress goes directly to `ingest` and is not relayed.

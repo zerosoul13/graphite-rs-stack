@@ -25,15 +25,18 @@ services:
       start_period: 10s
 
   ingest:
+    image: brownfield/go-carbon-rs:local
     build:
       context: .
-      dockerfile: docker/ingest.Dockerfile
+      dockerfile: docker/go-carbon-rs.Dockerfile
     restart: unless-stopped
     depends_on:
       - clickhouse
     ports:
-      # UDP bypasses carbon-relay-rs (which is TCP-only); TCP ingress uses the relay.
+      # UDP bypasses carbon-relay-rs (which is TCP-only) and pickle is direct.
+      # TCP ingress from clients uses the relay on 2003 and is internal to ingest.
       - "127.0.0.1:2003:2003/udp"
+      - "127.0.0.1:2004:2004"
       - "127.0.0.1:9100:9100"
     environment:
       CLICKHOUSE_URL: http://clickhouse:8123
@@ -41,15 +44,8 @@ services:
       CLICKHOUSE_TABLE: metrics
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-brownfield}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-brownfield-demo}
-      CARBON_ADDR: 0.0.0.0:2003
-      UDP_ADDR: 0.0.0.0:2003
-      HTTP_ADDR: 0.0.0.0:9100
-      BATCH_MAX_POINTS: "500"
-      BATCH_MAX_WAIT_MS: "500"
-      # Effective 24-hour retention matching the reference 60s:24h profile
-      # (contract DROP-TIME-02 / DROP-STO-02); ClickHouse TTL is only a safety net.
-      RETENTION_SECONDS: "86400"
-      FUTURE_SKEW_SECONDS: "300"
+    volumes:
+      - ./deploy/go-carbon:/etc/go-carbon:ro,Z
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9100/readyz"]
       interval: 3s

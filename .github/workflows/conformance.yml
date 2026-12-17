@@ -120,6 +120,20 @@ jobs:
           name: graphite-rs-stack-report
           path: reports/graphite-rs-stack.json
           if-no-files-found: warn
+      - name: Run Prometheus metric smoke check
+        if: always()
+        run: |
+          python3 scripts/metric_smoke.py \
+            --target "$STACK_TARGET" \
+            --wait-seconds 120 \
+            --report reports/metric-smoke.json
+      - name: Upload metric smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metric-smoke-report
+          path: reports/metric-smoke.json
+          if-no-files-found: warn
       - name: Stop Graphite stack
         if: always()
         run: |

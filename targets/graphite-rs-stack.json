@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "name": "graphite-rs-stack",
-  "description": "Brownfield graphite-rs-stack Compose deployment: interim Rust plaintext ingest, graphite-api-rs Graphite query/render API from a pinned commit, ClickHouse, graphite-web, Prometheus, and Grafana. Claims plaintext ingest, render, tags, and ClickHouse storage; pickle ingest and go-carbon config checks remain pending.",
-  "profile": "rust-compose",
+  "description": "Brownfield graphite-rs-stack Compose deployment: go-carbon-rs ingestion port (pinned commit), graphite-api-rs Graphite query/render API (pinned commit 6d6d829), ClickHouse, graphite-web, Prometheus, and Grafana. Claims plaintext and pickle ingest, render, tags/seriesByTag, ClickHouse storage, and go-carbon-rs config checks.",
+  "profile": "graphite-web",
   "oracles": {
     "expected": "reference-graphite",
     "clickhouse": "26.3.78.119",
@@ -10,12 +10,21 @@
   },
   "capabilities": [
     "ingest.plaintext",
+    "ingest.pickle",
     "render",
     "tags",
-    "storage"
+    "storage",
+    "config.check"
   ],
   "carbon": {
-    "plaintext": {"host": "127.0.0.1", "port": 2003}
+    "plaintext": {
+      "host": "127.0.0.1",
+      "port": 2003
+    },
+    "pickle": {
+      "host": "127.0.0.1",
+      "port": 2004
+    }
   },
   "render": {
     "url": "http://127.0.0.1:8080/render",
@@ -49,7 +58,10 @@
       "grafana"
     ],
     "workload": {
-      "carbon": {"host": "127.0.0.1", "port": 2003},
+      "carbon": {
+        "host": "127.0.0.1",
+        "port": 2003
+      },
       "render_url": "http://127.0.0.1:8080/render"
     }
   },
@@ -57,11 +69,32 @@
     "type": "compose",
     "file": "compose.yaml",
     "ready": [
-      {"type": "http", "url": "http://127.0.0.1:8123/ping"},
-      {"type": "tcp", "host": "127.0.0.1", "port": 2003},
-      {"type": "http", "url": "http://127.0.0.1:8080/readyz"},
-      {"type": "http", "url": "http://127.0.0.1:8000/metrics/find?format=json&query=*"},
-      {"type": "http", "url": "http://127.0.0.1:9090/-/ready"}
+      {
+        "type": "http",
+        "url": "http://127.0.0.1:8123/ping"
+      },
+      {
+        "type": "tcp",
+        "host": "127.0.0.1",
+        "port": 2003
+      },
+      {
+        "type": "tcp",
+        "host": "127.0.0.1",
+        "port": 2004
+      },
+      {
+        "type": "http",
+        "url": "http://127.0.0.1:8080/readyz"
+      },
+      {
+        "type": "http",
+        "url": "http://127.0.0.1:8000/metrics/find?format=json&query=*"
+      },
+      {
+        "type": "http",
+        "url": "http://127.0.0.1:9090/-/ready"
+      }
     ],
     "startup_timeout_seconds": 300,
     "build_timeout_seconds": 900,
@@ -72,5 +105,21 @@
   "timebase": {
     "alignment_seconds": 600,
     "lookback_seconds": 7200
+  },
+  "config_check": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-w",
+      "/signal/{signal}",
+      "-v",
+      "{signal_dir}:/signal/{signal}:ro",
+      "brownfield/go-carbon-rs:local",
+      "-config",
+      "{filename}",
+      "-check-config"
+    ],
+    "timeout_seconds": 20
   }
 }

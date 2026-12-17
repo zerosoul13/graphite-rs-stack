@@ -15,8 +15,8 @@ native processes; container execution is listed under
 | --- | --- | --- | --- | --- |
 | **Prometheus** | Self-monitoring built in | Yes (built-in) | Self-scrape job `prometheus` on `prometheus:9090` | Live verified |
 | **carbon-relay-rs** | carbon-relay-ng v1.5.22 reports Graphite counters only; no native Prometheus endpoint | **Added** (additive, optional `prometheus_addr`) | Native `/metrics` + `/health` on `9110`; job `carbon-relay-rs`; image built from pinned commit `7911c98` | Implemented, merged (PR #45), live verified |
-| **go-carbon-rs** | Upstream go-carbon has an optional `[prometheus]` endpoint; metric names vary and include Go runtime/client metrics | **Contract-defined native** (not upstream name parity) | Interim `ingest` slice in this repo serves `/metrics` on `9100`; job `go-carbon-rs` points at `ingest:9100` | Live verified against interim slice; real BRO-3 port pending |
-| **graphite-api-rs** | Upstream graphite-api has no Prometheus endpoint; `/metrics` is Graphite metric discovery | **Contract-defined native** on a dedicated port | Interim `graphite-api` slice serves Prometheus on `9112` and keeps Graphite discovery on `8080`; job `graphite-api-rs` | Live verified against interim slice; real BRO-4 port pending |
+| **go-carbon-rs** | Upstream go-carbon has an optional `[prometheus]` endpoint; metric names vary and include Go runtime/client metrics | **Contract-defined native** (not upstream name parity) | `ingest` runs the go-carbon-rs port (pinned `359b554`) and serves `/metrics` on `9100`; job `go-carbon-rs` points at `ingest:9100` | Wired (BRO-3); metric smoke and 16/16 combined conformance verified locally; Compose build is CI obligation |
+| **graphite-api-rs** | Upstream graphite-api has no Prometheus endpoint; `/metrics` is Graphite metric discovery | **Contract-defined native** on a dedicated port | `graphite-api-rs` port (pinned `6d6d829`) serves Prometheus on `9112` and keeps Graphite discovery on `8080`; job `graphite-api-rs` | Wired (BRO-4); 13/13 and combined 16/16 conformance verified locally; Compose build is CI obligation |
 | **ClickHouse** | Built-in Prometheus endpoint on `9363` | Yes (built-in) | `deploy/clickhouse/config.d/prometheus.xml` enables `/metrics` with metrics, events, asynchronous metrics and errors; job `clickhouse` | Live verified on 26.3.78.119 |
 | **graphite-web** | graphite-web has no native Prometheus endpoint | **No** | `deploy/graphite-web-exporter/` sidecar: reverse proxy on `8000`, Prometheus `/metrics` and `/healthz` on `9113`, periodic upstream probe (`/version`); job `graphite-web` | Implemented, 7 unit tests pass, live verified |
 | **Grafana** | Built-in `/metrics` endpoint on `3000` | Yes (built-in) | Scrape job `grafana` on `grafana:3000`; `GF_METRICS_ENABLED=true` in Compose | Live verified on 13.3.3 |
@@ -29,13 +29,14 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
 - **carbon-relay-rs:** merged on `main` as `7911c98` (PR #45). Exposes the
   `carbon_relay_*` contract on an optional `prometheus_addr` listener plus
   `/health` and `/healthz`. Aligned and live verified.
-- **go-carbon-rs (BRO-3):** `main` at `e2b0879` implements the
+- **go-carbon-rs (BRO-3):** `main` at `359b554` implements the
   `brownfield_ingest_*` names/labels, shared histogram buckets, `/metrics`,
-  `/health`, `/healthz` and `/readyz`; `cargo test -p go-carbon-rs --lib`
-  passes 37 tests. The stack Compose file still runs the interim `ingest`
-  image until BRO-3 wires the port; its go-carbon config must set
-  `[prometheus] enabled = true` and `listen = "0.0.0.0:9100"` (or another port
-  reflected in the scrape config).
+  `/health`, `/healthz` and `/readyz`; `cargo test --workspace --locked` passes
+  39 lib + 2 CLI tests. The stack Compose file now builds and runs
+  `docker/go-carbon-rs.Dockerfile` pinned to `359b554` with
+  `deploy/go-carbon/go-carbon.conf` (`[prometheus] enabled = true`,
+  `listen = "0.0.0.0:9100"`), pickle on `2004`, and UDP on `2003`. Combined
+  local conformance with graphite-api-rs passed 16/16 starter signals.
 - **graphite-api-rs (BRO-4):** `main` at `6d6d829` implements the shared
   contract on the dedicated `PROMETHEUS_ADDR` listener `9112`:
   `brownfield_graphite_api_http_requests_total{method,route,status}`,
@@ -81,11 +82,12 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
   collectors; the Brownfield contract is smaller and stable.
 - Required coverage: accepted/rejected points, protocol framing errors,
   queue/backlog, ClickHouse batches/rows/errors/latency, build info and process
-  memory. The stack's interim `ingest` slice currently implements the
-  `brownfield_ingest_*` series on port `9100`.
-- The scrape job `go-carbon-rs` targets `ingest:9100`. When BRO-3 lands, it must
-  preserve these exact metric names/labels so verification and dashboards keep
-  working after the image swap.
+  memory. `go-carbon-rs` implements the `brownfield_ingest_*` series on port
+  `9100` (`scripts/metric_smoke.py` checks required series/histogram bounds and
+  live counter movement).
+- The scrape job `go-carbon-rs` targets `ingest:9100`. The pinned port commit
+  preserves these exact metric names/labels; `crates/ingest` is retired from
+  Compose and retained only for historical reference.
 
 ### graphite-api-rs (BRO-4 seam)
 
@@ -308,13 +310,12 @@ the rest of the stack remained healthy:
 
 ## Known gaps and deviations
 
-1. **BRO-3 endpoint is still the interim slice; BRO-4 is swapped in.** The
-   `graphite-api-rs` job now targets the BRO-4 port built from pinned commit
-   `6d6d829`, which preserves the `brownfield_graphite_api_*` names/labels on
-   `9112`. The `go-carbon-rs` job still targets the interim `ingest` slice in
-   this repository; milestone acceptance for the real go-carbon-rs repository
-   depends on its native `/metrics` implementation landing and preserving the
-   `brownfield_ingest_*` names/labels.
+1. **BRO-3 and BRO-4 ports are both wired; container execution is CI-only.**
+   `graphite-api-rs` runs from pinned commit `6d6d829` and preserves the
+   `brownfield_graphite_api_*` names/labels on `9112`; `go-carbon-rs` runs from
+   pinned commit `359b554` and preserves the `brownfield_ingest_*`
+   names/labels on `9100`. Both Compose images and the full container/Grafana
+   path still need a container host (CI workflow) for final acceptance.
 2. **Full `podman compose up --build` was not executed in this environment.**
    Podman/Docker are unavailable here, so Compose DNS/service names, image builds
    (including `docker/carbon-relay.Dockerfile`, the graphite-web 1.2.1-pre2
@@ -369,3 +370,29 @@ Remaining non-BRO-4 skips and caveats: `pickle-ingest` (interim ingest has no
 pickle), `config-valid`/`config-invalid` (go-carbon config check), and full
 Compose + Grafana container execution (CI only; local native graphite-web path
 is verified, Grafana was not run here).
+
+## BRO-3 go-carbon-rs local verification (2026-12-17)
+
+Native loopback processes were used because Podman/Docker are unavailable in
+this environment. The combined stack ran `go-carbon-rs` at `359b554`
+(`deploy/go-carbon/go-carbon.conf` schema `60s:24h`, ClickHouse `graphite.metrics`,
+plaintext TCP/UDP and pickle listeners, Prometheus `9100`), `graphite-api-rs` at
+`6d6d829` (`8080`/`9112`, default `graphite-web` profile), ClickHouse
+`27.1.1.490`, and the conformance suite from this repository.
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D warnings` (`go-carbon-rs`) | Passed |
+| `cargo test --workspace --locked` (`go-carbon-rs`) | Passed: 39 lib + 2 CLI tests |
+| `target/debug/go-carbon-parity ... --report reports/parity-report.json` | 9/9 in-contract pass, 4 documented deliberate differences, 0 unexpected |
+| `python3 scripts/metric_smoke.py --url http://127.0.0.1:9100/metrics --send 127.0.0.1:2003` (`go-carbon-rs`) | Passed: 7/7 checks |
+| `python3 -m conformance run --target <local combined target> --no-lifecycle --report reports/local/go-carbon-rs.json` (this repo, profile `graphite-web`, all six capabilities) | `16 passed, 0 failed, 0 errored, 0 skipped (16 total)`, exit `0` |
+| `lake build` in `proofs/lean` | Build completed successfully (9 jobs) |
+| `cargo test --workspace --offline` (this repo) | Passed: 12 graphite-api + 4 ingest tests |
+| `python3 -m unittest discover -s tests -v` (this repo) | Passed: 39 tests |
+| `python3 -m conformance list --target targets/graphite-rs-stack.json` | All 16 starter signals applicable |
+
+Lean 4 model proofs are checked; implementation-refinement proofs are not
+proven, so drop-in status remains **partial/unproven**. Container Compose build
+and run (`docker/go-carbon-rs.Dockerfile`, `docker/graphite-api.Dockerfile`,
+`compose.yaml`) remain CI obligations.
