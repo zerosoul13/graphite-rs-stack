@@ -434,3 +434,13 @@ cargo fmt --all -- --check
 ```
 
 These cover the Carbon parser, ClickHouse query helpers, series alignment and discovery, the 12 function implementations, golden fixture expectations, and Prometheus metric rendering.
+
+## Releasing
+
+Releases are tag-gated by the single shared checklist in
+[docs/release-gate.md](docs/release-gate.md). The stack `.github/workflows/release.yml`
+calls the same reusable workflow as component repositories
+(`.github/workflows/component-release.yml`), enforcing version/contract/suite/
+CHANGELOG/pin consistency, conformance, Lean proofs, metric smoke and Compose
+smoke before publishing the contract bundle, reports, SBOM and release notes
+stating the proven surface and known gaps. See [CHANGELOG.md](CHANGELOG.md).
