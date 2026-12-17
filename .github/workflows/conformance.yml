@@ -16,7 +16,7 @@ concurrency:
 jobs:
   unit:
     name: Runner unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -31,7 +31,7 @@ jobs:
 
   reference-graphite:
     name: Reference Graphite oracle
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -53,7 +53,7 @@ jobs:
 
   clickhouse-smoke:
     name: ClickHouse storage adapter smoke
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       CLICKHOUSE_USER: brownfield
@@ -74,7 +74,7 @@ jobs:
 
   lean-proofs:
     name: Lean 4 contract proofs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -90,7 +90,7 @@ jobs:
   rust-compose:
     name: Graphite Rust stack (optional)
     if: ${{ vars.RUST_STACK_READY == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       STACK_COMPOSE: ${{ vars.RUST_STACK_COMPOSE || 'compose.yaml' }}

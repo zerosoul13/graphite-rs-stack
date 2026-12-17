@@ -274,5 +274,5 @@ Review checklist:
 - [x] Starter signal set and function set accepted as the milestone boundary.
 - [x] Exclusions and known gaps accepted for v0.1.0.
 - [x] Suite location selected: `zerosoul13/graphite-rs-stack` repository root.
-- [ ] Port tasks and Lean proof work linked to the approved contract version.
+- [x] Port tasks and Lean proof work linked to the approved contract version.
 
