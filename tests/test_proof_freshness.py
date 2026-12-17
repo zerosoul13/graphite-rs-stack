@@ -389,6 +389,19 @@ class ProofFreshnessTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("[links]", output)
 
+    def test_partial_without_tracking_link_fails(self) -> None:
+        self._edit(
+            self.fx.relay / "README.md",
+            "| Bad retention | Yes | No | [contract §5](docs/contract/drop-in.md) | "
+            "**Gap** — not implemented |",
+            "| Bad retention | Yes | No | not separately parity-gated | "
+            "**Partial** — not separately parity-gated |",
+        )
+        code, output = self.fx.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[links]", output)
+        self.assertIn("is Partial without", output)
+
     def test_oracle_pin_mismatch_in_component_readme_fails(self) -> None:
         self._edit(self.fx.relay / "README.md", "`e1c18be`", "`deadbee`")
         code, output = self.fx.check()
