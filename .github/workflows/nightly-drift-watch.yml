@@ -18,9 +18,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CLICKHOUSE_USER: brownfield
-  CLICKHOUSE_PASSWORD: brownfield-demo
-  CLICKHOUSE_DATABASE: graphite
   DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
 
 jobs:
@@ -120,6 +117,11 @@ jobs:
     name: Golden-signal conformance (Graphite Rust stack)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      CLICKHOUSE_USER: brownfield
+      CLICKHOUSE_PASSWORD: brownfield-demo
+      CLICKHOUSE_DATABASE: graphite
+      COMPOSE_PARALLEL_LIMIT: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -177,6 +179,7 @@ jobs:
         working-directory: carbon-relay-rs
         env:
           PARITY_SUBJECT: ${{ github.workspace }}/carbon-relay-rs/target/release/carbon-relay
+          RUST_TEST_THREADS: "1"
         run: |
           set -uo pipefail
           mkdir -p "$GITHUB_WORKSPACE/reports/nightly"
@@ -277,6 +280,10 @@ jobs:
     name: Golden-signal conformance (graphite-api-rs)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      CLICKHOUSE_USER: brownfield
+      CLICKHOUSE_PASSWORD: brownfield-demo
+      CLICKHOUSE_DATABASE: graphite
     services:
       clickhouse:
         image: clickhouse/clickhouse-server:26.3.78.119
