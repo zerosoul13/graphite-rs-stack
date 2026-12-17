@@ -1,0 +1,263 @@
+# What you get today — Graphite modernization showcase
+
+> **One command.** `make demo` builds the whole Rust + ClickHouse Graphite stack, seeds
+> real metrics through it, proves every hop end to end, and leaves Grafana open on
+> <http://localhost:3000> with two dashboards. The whole run takes about two minutes.
+
+This is the honest "what you get today" story for the Graphite modernization: what is
+proven, what is measured, and — just as important — what is **not** done yet. Every
+number below links to the benchmark or report that produced it.
+
+---
+
+## The north star
+
+We are not rewriting Graphite for its own sake. The one metric that matters is:
+
+> **The share of an existing Graphite deployment's surface that can move to the
+> Rust + ClickHouse stack *unmodified*, with behaviour proven identical to the
+> pinned Go/Python oracle.**
+
+Every capability is labelled **Proven drop-in**, **Tested (proof pending)**,
+**Partial**, **Gap**, or **Out of scope**, and the proof is visible on each
+component's README. This showcase is the story that metric tells today.
+
+---
+
+## Before → After
+
+### Before — Whisper + Go
+
+```
+               Carbon plaintext / pickle
+                          |
+                          v
+   +------------------------------+     +---------------------------+
+   | carbon-relay-ng (Go)         |---->| go-carbon (Go)            |
+   | route / shard / fan-out      |     | cache + write .wsp files  |
+   +------------------------------+     | (Whisper on local disk)   |
+                                        +------------+--------------+
+                                                     | file reads
+                                                     v
+                          +---------------------------+   +-----------------+
+                          | graphite-web + graphite-api|   | Grafana         |
+                          | (Python)                   |-->| (Graphite DS)   |
+                          +---------------------------+   +-----------------+
+```
+
+Storage is **Whisper** — one fixed-schema `.wsp` file per metric, with rolling
+aggregation archives. Ingestion and querying run through **Go** (`carbon-relay-ng`,
+`go-carbon`) and **Python** (`graphite-web`, `graphite-api`).
+
+### After — ClickHouse + Rust
+
+```
+                       Carbon plaintext (TCP :2003)
+                                    |
+                                    v
+   +------------------------------+     plaintext TCP        +---------------------------+
+   | carbon-relay-rs (Rust)       |------------------------->| go-carbon-rs (Rust ingest) |
+   | :2003  :9110/metrics         |                          | TCP/UDP :2003  pickle :2004|
+   +------------------------------+                          | :9100/metrics             |
+                                                             +-------------+-------------+
+                                                                           | JSONEachRow
+                                                                           v
+                                                            +---------------------------+
+                                                            | ClickHouse                |
+                                                            | graphite.metrics          |
+                                                            | HTTP :8123  :9363/metrics |
+                                                            +-------------+-------------+
+                                                                          | SQL reads
+                                                                          v
+                                                            +---------------------------+
+                                                            | graphite-api-rs (Rust)    |
+                                                            | /render /metrics/find     |
+                                                            | :8080  :9112/metrics      |
+                                                            +-------------+-------------+
+                                                                          | msgpack
+                                                                          v
+                          +---------------------------+   +---------------------------+
+                          | graphite-web (thin UI)    |-->| Grafana (Graphite DS)     |
+                          | via exporter proxy :8000  |   | :3000                     |
+                          +---------------------------+   +---------------------------+
+
+        all seven targets --------- scrape ----------> Prometheus :9090  (stack-health dashboard)
+```
+
+Storage is **ClickHouse** — raw rows in a columnar table, plain SQL on top. Ingestion
+and querying run through **Rust** (`carbon-relay-rs`, `go-carbon-rs`, `graphite-api-rs`).
+`graphite-web` stays, but only as a thin front end over the Rust API. Every Rust service
+exports **native Prometheus metrics**.
+
+---
+
+## Measured wins
+
+The relay benchmark runs the Go oracle and the Rust relay **side by side on the same
+two-CPU budget**, alternates run order, and checks delivery on every run. Numbers are
+medians over three repeats on one workstation (Ryzen 7 5700G, 16 CPUs).
+
+- Evidence: [`carbon-relay-rs/bench/results/latest.md`](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/results/latest.md)
+- Methodology: [`carbon-relay-rs/bench/README.md`](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/README.md)
+- Reproduce: `cargo build --locked --release -p carbon-relay && python3 bench/loadtest.py --runs 3`
+- Review trail: [benchmark PR #37](https://github.com/zerosoul13/carbon-relay-rs/pull/37)
+
+### Headline
+
+| Claim | Measured | Source |
+| --- | --- | --- |
+| **2.67× saturated throughput** | 819,542 vs 307,152 lines/s (median) under the same CPU budget | [`throughput` scenario](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/results/latest.md#throughput) |
+| **32–61% lower CPU per line** | 54% lower steady, 61% lower saturated, 32% lower under outage | [steady](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/results/latest.md#steady), [throughput](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/results/latest.md#throughput), [outage](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/results/latest.md#outage) |
+| **75–98% lower peak RSS** | 95% lower steady, 98% lower saturated, 75% lower under outage | [same scenarios](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/results/latest.md) |
+| **No data lost through an outage** | Rust delivers all 150,000 lines (0 missing); Go drops 6 | [`outage` scenario](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/results/latest.md#outage) |
+| **~140× faster spool drain** | 0.02 s vs 2.83 s to drain after a backend returns | [`outage` scenario](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/results/latest.md#outage) |
+
+### Honesty note on the benchmark
+
+These are **single-machine, three-repeat** numbers, not a multi-machine or cloud
+benchmark, and the relay has **not yet** been run against real Grafana Cloud or
+production traffic — shadow the Go relay before cutover. The throughput win is partly
+the Rust relay's design (bounded channels, thread-per-connection) and partly that the
+Go oracle pins `GOMAXPROCS` to the two-CPU budget the test hands it. That is the fair,
+like-for-like comparison: the same CPU budget, the same load, the same config.
+
+---
+
+## What's proven today
+
+### 1. The relay is a proven drop-in for the Go oracle
+
+[`carbon-relay-rs`](https://github.com/zerosoul13/carbon-relay-rs) replaces
+`carbon-relay-ng` v1.5.22 for the ingestion and delivery path. Its
+[compatibility matrix](https://github.com/zerosoul13/carbon-relay-rs#compatibility-matrix)
+shows parity-tested coverage for plaintext and pickle inputs, `sendAllMatch` /
+`sendFirstMatch` / consistent-hashing / `grafanaNet` routing, matchers, validation,
+variable expansion, destination options, outage replay and `kill -9` recovery. Parity
+is proven by running both binaries side by side and comparing the bytes delivered
+(`crates/parity`).
+
+### 2. The ingestion + query path passes 16/16 starter signals
+
+Against the combined `go-carbon-rs` + `graphite-api-rs` + ClickHouse stack, the
+conformance suite passes **16/16 starter signals** — plaintext and pickle ingest,
+render, tags/`seriesByTag`, ClickHouse storage, and config checks. Evidence:
+[`reports/local/go-carbon-rs.json`](reports/local/go-carbon-rs.json).
+
+The golden end-to-end check is equally concrete: **80/80 rows land in ClickHouse**,
+and **12/12 Graphite function targets** return the expected series and values through
+both the Rust API and `graphite-web` (`scripts/verify.py`).
+
+### 3. Native Prometheus metrics on every Rust service
+
+| Service | Port | Metric prefix |
+| --- | --- | --- |
+| `carbon-relay-rs` | `9110` | `carbon_relay_*` |
+| `go-carbon-rs` (ingest) | `9100` | `brownfield_ingest_*` |
+| `graphite-api-rs` | `9112` | `brownfield_graphite_api_*` |
+| ClickHouse (built-in) | `9363` | `ClickHouseMetrics_*` |
+| graphite-web exporter | `9113` | `graphite_web_*` |
+
+The shared contract is [`docs/metrics-contract.md`](metrics-contract.md); live
+verification results are in [`docs/coverage.md`](coverage.md). Prometheus scrapes all
+seven targets and feeds a 23-panel **Stack Health** dashboard.
+
+### 4. ClickHouse raw rows + plain SQL
+
+Metrics are stored as raw rows — no Whisper fixed-size archives — in one table:
+
+```sql
+CREATE TABLE graphite.metrics (
+  metric String,
+  value Float64,
+  timestamp DateTime('UTC'),
+  received_at DateTime64(3, 'UTC') DEFAULT now64(3)
+) ENGINE = ReplacingMergeTree(received_at)
+PARTITION BY toYYYYMM(timestamp)
+ORDER BY (metric, timestamp)
+TTL toDateTime(timestamp) + INTERVAL 30 DAY DELETE;
+```
+
+Query the raw rows directly over HTTP:
+
+```sh
+curl -s 'http://localhost:8123/' --data-binary \
+  "SELECT metric, value, timestamp FROM graphite.metrics WHERE metric = 'golden.gauge.cpu' ORDER BY timestamp DESC LIMIT 5"
+```
+
+---
+
+## One-command demo
+
+From a clean checkout of this repository:
+
+```bash
+make demo
+```
+
+That is `make up && make verify`:
+
+1. `podman compose -f compose.yaml up -d --build` — builds and starts all eight services
+   (ClickHouse, ingest, relay, Graphite API, graphite-web, exporter, Prometheus, Grafana).
+2. `scripts/ready.py` — waits for every health endpoint.
+3. `scripts/seed.py` — sends 80 Carbon lines through the relay into ClickHouse.
+4. `scripts/verify.py` — passes only when all five checks pass: ClickHouse rows, Rust
+   API functions, graphite-web end to end, Prometheus targets/metrics, and Grafana
+   dashboards/datasources.
+
+**Prerequisites:** Podman with a `podman compose` provider (or `make demo COMPOSE="docker compose"`),
+`python3`, network access for the first build, and ~4 GB RAM / ~5 GB disk. See the
+[README](../README.md) for the full list.
+
+### The two-minute walkthrough
+
+1. **`make demo`** — watch it build, start, seed, and print `Verification passed.`
+   (one `PASS` line per section).
+2. **Open Grafana** at <http://localhost:3000> (`admin` / `admin`).
+   - *Graphite Golden Signals* — the 12 starter functions rendered over the seeded data.
+   - *Brownfield Stack Health* — 23 panels of live Prometheus metrics from every component.
+3. **See the Rust path answer a query**:
+   <http://localhost:8080/render?target=sumSeries(golden.gauge.*)&from=-30min&format=json>
+4. **See raw rows in ClickHouse** (command above).
+5. **See the relay's own metrics** at <http://localhost:9110/metrics>.
+6. **`make down`** — stop and remove containers (volumes are kept unless you say
+   `make down-volumes`).
+
+---
+
+## Not yet
+
+The point of the north star is an honest map, so here is what is **not** done:
+
+- **Relay** (`carbon-relay-rs`): no admin/HTTP interfaces; only counters are reported to
+  Graphite (timers/histograms/meters are pending); aggregation, rewriters, blocklists,
+  AMQP and Kafka/Pub/Sub/CloudWatch routes are refused at startup; the on-disk spool
+  format is deliberately different, so the Go spool must drain before cutover. **Not yet
+  run on production traffic.** See the
+  [compatibility matrix and callouts](https://github.com/zerosoul13/carbon-relay-rs#compatibility-matrix).
+- **Ingest** (`go-carbon-rs`): a slice, not a full replacement — it writes ClickHouse
+  instead of Whisper, does not serve `[carbonserver]`, does not apply Whisper rollups or
+  aggregation, and lacks carbonlink/gRPC/protobuf/msgpack inputs and Whisper migration.
+  The implementation-refinement proof is still open, so the port stays labelled
+  partial/unproven. See its README matrix.
+- **Query** (`graphite-api-rs`): the approved starter function/tag set, not the full
+  Graphite function catalog; requests are capped by `MAX_RANGE_SECONDS` and 100,000 data
+  points; legacy graphite-api YAML/Python config is rejected; graph image rendering is
+  not part of the verified path.
+- **Demo** (`graphite-rs-stack`): local single-node only, with default credentials and
+  loopback bindings — a showcase, not a production deployment.
+
+Each of these is tracked as an issue with an explicit status (Proven drop-in / Tested /
+Partial / Gap / Out of scope), so the "not yet" list shrinks as issues close.
+
+---
+
+## Where the proof lives
+
+| Component | Repo | Proof |
+| --- | --- | --- |
+| Relay | [zerosoul13/carbon-relay-rs](https://github.com/zerosoul13/carbon-relay-rs) | parity tests, `bench/results/latest.md` |
+| Ingest | [zerosoul13/go-carbon-rs](https://github.com/zerosoul13/go-carbon-rs) | oracle parity report, conformance signals |
+| Query API | [zerosoul13/graphite-api-rs](https://github.com/zerosoul13/graphite-api-rs) | golden-function reports, conformance signals |
+| Stack | [zerosoul13/graphite-rs-stack](https://github.com/zerosoul13/graphite-rs-stack) | `reports/local/*.json`, `scripts/verify.py` |
+
+See also: the shareable [release announcement](announcement.md) draft.

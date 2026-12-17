@@ -1,5 +1,11 @@
 # Brownfield ClickHouse-backed Graphite demo stack
 
+> **What you get today:** one command — `make demo` — builds the Rust + ClickHouse
+> Graphite stack, proves it end to end, and opens Grafana. The measured wins
+> (2.67× throughput, 32–61% lower CPU per line, 75–98% lower peak RSS) and the honest
+> "not yet" list are in the [showcase](docs/showcase.md). Draft [release
+> announcement](docs/announcement.md) is alongside.
+
 [![Proof freshness](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/proof-freshness.yml/badge.svg)](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/proof-freshness.yml)
 [![Golden-signal conformance](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/conformance.yml/badge.svg)](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/conformance.yml)
 
