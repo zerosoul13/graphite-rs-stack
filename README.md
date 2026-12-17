@@ -370,6 +370,15 @@ leading-null grid alignment only for graphite-web `RemoteReader` fetches
 reference; direct API and conformance clients keep the contract grid. Reports
 are recorded in `reports/local/bro4-local-*.json`.
 
+With the real `go-carbon-rs` (`359b554`) and `graphite-api-rs` (`6d6d829`) ports
+wired in, the full `scripts/verify.py` pass was re-confirmed against native
+processes: `80/80` ClickHouse rows, `12/12` golden function targets through the
+Rust Graphite API and graphite-web, Prometheus `7/7` scrape targets up with all
+core metrics reporting, and Grafana returning series for all 12
+`graphite-golden` and 23 `stack-health` panels; `scripts/metric_smoke.py` passed
+`35/35` checks. Only the containerized `make up && make verify` pass remains a
+Podman/Docker-host obligation (see `docs/coverage.md`).
+
 Graphite-web, ClickHouse, Grafana, Prometheus, and the graphite-web exporter are pinned components, not interim pieces.
 
 ## Observability

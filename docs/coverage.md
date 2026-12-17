@@ -98,8 +98,8 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
   `/metrics/index.json`, `/readyz` and Graphite `/metrics` discovery.
 - Required coverage: HTTP requests by method/route/status, HTTP latency,
   Graphite function requests, query errors, ClickHouse queries/errors/rows/
-  latency, build info and process memory. The interim slice implements the
-  `brownfield_graphite_api_*` series; BRO-4 must preserve these names/labels.
+  latency, build info and process memory. graphite-api-rs implements the
+  `brownfield_graphite_api_*` series on the dedicated `9112` listener.
 - Function counting uses the starter function set plus `other` to bound
   cardinality, matching the graphite-web exporter approach.
 - Verified behavior: `GET /metrics` on `8080` returns
@@ -307,6 +307,33 @@ the rest of the stack remained healthy:
    info; relay accepted points; relay rejected points; relay sent points; relay
    dropped points; relay destination queue depth; relay spool depth; relay flush
    latency; relay accepted 80 golden points; relay delivered 80 golden points`.
+
+## Final monitoring verification — real ports (2026-12-17)
+
+After BRO-3 and BRO-4 landed, the end-to-end monitoring checks were re-run
+against the real ports (not the interim slices): `go-carbon-rs` at `359b554`
+(ingest, Prometheus `9100`), `graphite-api-rs` at `6d6d829` (Graphite API
+`8080`, Prometheus `9112`), `carbon-relay-rs` `7911c98` (`9110`), the
+graphite-web exporter (`8000`/`9113`), ClickHouse `26.3.78.119`
+(`8123`-equivalent/`9363`), Prometheus `v3.13.7`, and Grafana `13.3.3`, all as
+native loopback processes (Podman/Docker unavailable here).
+
+```text
+python3 scripts/ready.py    -> 8/8 services ready
+python3 scripts/seed.py     -> 80 golden points
+bash scripts/verify.sh      -> PASS 5/5:
+  ClickHouse: 80/80 golden rows match
+  Rust Graphite API: 12/12 golden function targets
+  graphite-web: 12/12 golden function targets end to end
+  Prometheus: 7/7 scrape targets up; all core metrics reporting
+  Grafana: both datasources healthy; 12 graphite-golden + 23 stack-health panels returned series
+python3 scripts/metric_smoke.py --carbon-port <relay> --render-url http://127.0.0.1:8080/render
+                            -> 35/35 checks passed
+```
+
+This closes the BRO-5 verification gap that previously depended on BRO-3 and
+BRO-4. The only remaining obligation is a containerized `make up && make verify`
+pass on a Podman/Docker host (CI `rust-compose` job).
 
 ## Known gaps and deviations
 

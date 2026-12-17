@@ -14,12 +14,12 @@ scrape_configs:
     static_configs:
       - targets: ["carbon-relay:9110"]
 
-  # Interim go-carbon slice in `ingest`; replaces cleanly with BRO-3.
+  # go-carbon-rs ingestion port in `ingest` (BRO-3).
   - job_name: go-carbon-rs
     static_configs:
       - targets: ["ingest:9100"]
 
-  # Interim Graphite API slice; graph API stays on 8080, Prometheus on 9112.
+  # graphite-api-rs port; Graphite API on 8080, Prometheus on 9112 (BRO-4).
   - job_name: graphite-api-rs
     static_configs:
       - targets: ["graphite-api:9112"]

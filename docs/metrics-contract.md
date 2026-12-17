@@ -32,8 +32,8 @@ high availability, and long-term retention.
   bound cardinality.
 - **Stable prefix across the BRO-3/BRO-4 swap-in:** the Rust ingestion and
   Graphite API metrics use the `brownfield_ingest_*` and
-  `brownfield_graphite_api_*` prefixes published by the stack's interim
-  slices. The full go-carbon-rs and graphite-api-rs ports must implement these
+  `brownfield_graphite_api_*` prefixes originally published by the stack's
+  interim slices. The go-carbon-rs and graphite-api-rs ports implement these
   exact names and labels so dashboards and verification survive the swap.
   This is an explicit Brownfield contract and **not** a promise of upstream
   go-carbon or graphite-api Prometheus metric-name parity.
@@ -65,7 +65,7 @@ seven jobs below are the complete expected target set enforced by
 | `prometheus` | `prometheus` | `prometheus:9090` | `/metrics` | Native built-in | Stack / ready |
 | `carbon-relay-rs` | `carbon-relay` | `carbon-relay:9110` | `/metrics` | Native `/metrics` + `/health` | `carbon-relay-rs` / implemented |
 | `go-carbon-rs` | `ingest` | `ingest:9100` | `/metrics` | Native go-carbon-rs port; contract-defined metrics | `go-carbon-rs` / wired (BRO-3) |
-| `graphite-api-rs` | `graphite-api` | `graphite-api:9112` | `/metrics` | Native interim slice; contract-defined for BRO-4 | Stack interim / BRO-4 pending |
+| `graphite-api-rs` | `graphite-api` | `graphite-api:9112` | `/metrics` | Native graphite-api-rs port; contract-defined metrics | `graphite-api-rs` / wired (BRO-4) |
 | `clickhouse` | `clickhouse` | `clickhouse:9363` | `/metrics` | Native built-in | Stack / verified on 26.3.78.119 |
 | `graphite-web` | `graphite-web-exporter` | `graphite-web-exporter:9113` | `/metrics` | Exporter reverse proxy + liveness probe | Stack / implemented |
 | `grafana` | `grafana` | `grafana:3000` | `/metrics` | Native built-in | Stack / verified on 13.3.3 |
@@ -159,15 +159,15 @@ a promise of upstream go-carbon metric-name parity.
 
 Health: `GET /readyz` on `9100` returns `200` only when ClickHouse responds.
 
-### 3.4 graphite-api-rs / interim graphite-api (`job="graphite-api-rs"`, native)
+### 3.4 graphite-api-rs (`job="graphite-api-rs"`, native)
 
 The Graphite API listener stays on `0.0.0.0:8080` and keeps Graphite paths
 (`/render`, `/metrics/find`, `/metrics`, `/metrics/index.json`, `/readyz`),
 where `/metrics` remains Graphite metric discovery (400 without `query`) rather
 than Prometheus output. Prometheus is served on a dedicated listener
-`0.0.0.0:9112` (`PROMETHEUS_ADDR`), so the interim and future graphite-api-rs
-implementations cannot collide with Graphite discovery routes. The BRO-4 port
-must keep these exact names/labels.
+`0.0.0.0:9112` (`PROMETHEUS_ADDR`), so the Prometheus endpoint cannot collide
+with Graphite discovery routes. graphite-api-rs implements these exact
+names/labels.
 
 | Metric | Type | Labels | Unit | Notes |
 | --- | --- | --- | --- | --- |
