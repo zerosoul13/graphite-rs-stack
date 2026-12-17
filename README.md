@@ -446,6 +446,55 @@ Key metrics used by the dashboards:
 
 The **Brownfield Stack Health** dashboard (`uid: stack-health`, 23 panels) renders scrape/target health, ingestion accepted/rejected, relay delivery and drops, queue and spool backlog, ingest/ClickHouse writes and latency, ClickHouse storage/memory, Graphite API and graphite-web HTTP traffic, latency, function requests and query errors, graphite-web liveness, and Grafana HTTP traffic/latency. The **Graphite Golden Signals** dashboard renders all 12 starter functions over the seeded data.
 
+## Performance and soak
+
+Performance claims for the Rust stack are measured by repeatable harnesses against the
+pinned oracles, with published methodology and regression gates owned by each component.
+BRO-19 combines the component evidence here; the query/render half is tracked in
+[graphite-api-rs#3](https://github.com/zerosoul13/graphite-api-rs/issues/3) and the ingest
+half in [go-carbon-rs#2](https://github.com/zerosoul13/go-carbon-rs/issues/2).
+
+| Component | Scope | Harness and methodology | Published evidence |
+| --- | --- | --- | --- |
+| `carbon-relay-rs` | relay steady / saturated / spooled-outage Go vs Rust | [`bench/README.md`](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/README.md) | [`bench/results/latest.md`](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/results/latest.md) |
+| `go-carbon-rs` | ingest throughput, CPU/line, RSS, ClickHouse write latency + retention/restart soak | [`bench/README.md`](https://github.com/zerosoul13/go-carbon-rs/blob/main/bench/README.md) | [`bench/results/latest.md`](https://github.com/zerosoul13/go-carbon-rs/blob/main/bench/results/latest.md), [`soak-latest.md`](https://github.com/zerosoul13/go-carbon-rs/blob/main/bench/results/soak-latest.md) |
+| `graphite-api-rs` | p50/p95 query latency, throughput per function, ClickHouse query time + soak | tracked in [graphite-api-rs#3](https://github.com/zerosoul13/graphite-api-rs/issues/3) | pending |
+
+### go-carbon-rs ingest baseline (2026-12-17)
+
+Environment: AMD Ryzen 7 5700G, 16 CPUs, kernel 6.18.58.1-microsoft-standard-WSL2,
+shared sandbox VM; pinned oracle `go-carbon` v0.19.1
+(`9a857e8fb988b2ca75d15669d789f617ab014328`); subject `go-carbon-rs` commit
+`8b3ca3d`; ClickHouse `26.3.78.119` (stack-pinned image, default `async_insert=1`);
+3 alternating repeats with both binaries pinned to 2 CPUs; deterministic `1s:4h`
+payload with full storage verification. Values are medians; see the component reports
+for min–max ranges and methodology.
+
+| Scenario | Metric | Go oracle (Whisper) | go-carbon-rs (ClickHouse) |
+| --- | --- | --- | --- |
+| steady: 50,000 lines/s × 15 s | CPU µs/line | 3.25 | 0.88 |
+| | Peak RSS | 32.6 MB | 7.2 MB |
+| | End-to-end stored lines/s | 45,966 | 49,556 |
+| | ClickHouse batch write p50 / p95 | n/a (Whisper) | 59 / 59 ms |
+| throughput: 1,000,000-line closed-loop burst | Send burst lines/s | 2,703,752 | 5,942,925 |
+| | CPU µs/line | 0.81 | 0.57 |
+| | Peak RSS | 52.4 MB | 23.3 MB |
+| | End-to-end stored lines/s | 500,971 | 127,506 |
+| | ClickHouse batch write p50 / p95 | n/a (Whisper) | 58 / 59 ms |
+
+Soak (180 s at 10,000 lines/s = 1.8M lines, then 10 s / 100k post-restart): **PASS** —
+1,900,002 unique rows (all sent lines plus in-retention probes), zero write errors,
+zero unexpected rejections, graceful restart exit 0 with row count unchanged, peak RSS
+6.1 MB (0.6 MB growth), ClickHouse write p50/p95 59/60 ms.
+
+**Caveats:** the oracle persists to Whisper and the subject to ClickHouse, so CPU and
+peak RSS are ingest-process metrics under different storage engines, and ClickHouse
+write latency is subject-only (not a Go-vs-Rust latency comparison). The stack-pinned
+ClickHouse image enables `async_insert=1` with a 50 ms minimum busy timeout, which
+accounts for the ~59 ms per-batch insert latency and limits default-configuration
+end-to-end burst throughput. Numbers are evidence for the recorded shared host, not a
+production SLA; no drop-in or performance claim beyond the measured environment is made.
+
 ## Known limitations
 
 - Local single-node demo only; default credentials and loopback host bindings are not production hardening.
