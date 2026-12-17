@@ -85,11 +85,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "6b9f16b32a7442bd31278582963f776d0532d4c4e2562f64620099294fe88246",
+    "behavior": "a586c7a110ee39ac5bd1ee576014c74434368a293625a0ec21cf89213f96d54f",
     "lean": "c1180c47b3f2232d0697ffcfecb2fbf932884a1ceeca15c2219b7818a1486c04",
     "reports": "75163ff3741f40aa0c80f61be00e0efe9090996be32f32c11b52242eaed90768"
   },
-  "generated_at": "2026-12-17T21:56:36Z",
+  "generated_at": "2026-12-17T21:58:08Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": false,
