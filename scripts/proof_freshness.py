@@ -1344,6 +1344,14 @@ def validate_component(
                     "evidence",
                     f"{name}: line {line} ({capability[:50]}) is Partial but carries no note",
                 )
+            elif not re.search(
+                r"(https?://|#\d+|ADR\s+\d{4}|docs/|contract|BRO-\d+)", capabilities_text
+            ):
+                ctx.error(
+                    "links",
+                    f"{name}: line {line} ({capability[:50]}) is Partial without a "
+                    "tracking issue, ADR, or contract link",
+                )
 
     # --- Behaviour fingerprint -----------------------------------------
     behavior_fingerprint = fingerprint(comp_dir, comp.get("behavior_paths", []))
