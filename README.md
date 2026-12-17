@@ -15,6 +15,23 @@ scrape configuration, dashboard, and verification rules live in
 [`docs/metrics-contract.md`](docs/metrics-contract.md) and
 [`docs/coverage.md`](docs/coverage.md).
 
+## Verified Drop-in Coverage
+
+The north star for the modernization is **Verified Drop-in Coverage (VDC)**: the
+weighted share of catalogued, in-scope capabilities that are Proven drop-in.
+**Baseline (2026-12-17): 0.0%** — 0 proven of 46 in-scope capabilities across the
+relay, cache and API replacements (28 tested, 3 partial, 15 gap; 11 out-of-scope
+excluded). A capability counts only when it is implemented, parity-tested,
+Lean-proven and README-visible; nothing clears the Lean-proof gate yet.
+
+Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1
+(`9a857e8fb988b2ca75d15669d789f617ab014328`), and `graphite-web` / `graphite-api`
+v1.1.3 (`0886b7a`).
+
+See the [scorecard definition and movement rules](https://github.com/zerosoul13/carbon-relay-rs/blob/main/docs/scorecard/README.md)
+and the [published baseline](https://github.com/zerosoul13/carbon-relay-rs/blob/main/docs/scorecard/scorecard.md).
+Regenerate with `python3 docs/scorecard/vdc.py` (weekly, or on merge).
+
 ## Architecture
 
 ```text
