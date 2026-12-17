@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "suite_version": "0.1.0",
-  "generated_at": "2026-12-17T22:01:13Z",
+  "generated_at": "2026-12-17T22:14:53Z",
   "target": {
     "name": "reference-graphite",
     "description": "Pinned reference stack: go-carbon v0.19.1, Graphite-web 1.1.10, Whisper 1.1.10.",
@@ -20,8 +20,8 @@
     ]
   },
   "timebase": {
-    "base": 1797537000,
-    "base_iso": "2026-12-17T19:50:00Z",
+    "base": 1797538200,
+    "base_iso": "2026-12-17T20:10:00Z",
     "alignment_seconds": 600,
     "lookback_seconds": 7200
   },
@@ -45,7 +45,7 @@
       "tags-normalization",
       "timestamp-duplicates"
     ],
-    "duration_ms": 79292
+    "duration_ms": 76832
   },
   "summary": {
     "total": 16,
@@ -74,13 +74,13 @@
       "id": "config-invalid",
       "title": "Invalid go-carbon write strategy is rejected",
       "status": "passed",
-      "duration_ms": 140,
+      "duration_ms": 154,
       "observations": [
         {
           "id": "rejects",
           "kind": "config_check",
           "status": "passed",
-          "duration_ms": 140,
+          "duration_ms": 154,
           "diffs": [],
           "expected": {
             "accepted": false,
@@ -93,7 +93,7 @@
             "accepted": false,
             "returncode": 1,
             "stdout": "",
-            "stderr": "2026/12/17 22:00:24 go-carbon support only \"max\", \"sorted\"  or \"noop\" write-strategy\n"
+            "stderr": "2026/12/17 22:14:04 go-carbon support only \"max\", \"sorted\"  or \"noop\" write-strategy\n"
           }
         }
       ],
@@ -107,13 +107,13 @@
       "id": "config-valid",
       "title": "Reference go-carbon configuration is accepted",
       "status": "passed",
-      "duration_ms": 122,
+      "duration_ms": 130,
       "observations": [
         {
           "id": "accepts",
           "kind": "config_check",
           "status": "passed",
-          "duration_ms": 122,
+          "duration_ms": 130,
           "diffs": [],
           "expected": {
             "accepted": true
@@ -135,13 +135,13 @@
       "id": "function-combine",
       "title": "Starter combine functions",
       "status": "passed",
-      "duration_ms": 3029,
+      "duration_ms": 3030,
       "observations": [
         {
           "id": "combine",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 25,
+          "duration_ms": 26,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -350,7 +350,7 @@
       "id": "function-counter",
       "title": "Counter derivative and reset handling",
       "status": "passed",
-      "duration_ms": 3008,
+      "duration_ms": 3007,
       "observations": [
         {
           "id": "derivative",
@@ -434,7 +434,7 @@
       "id": "function-gaps",
       "title": "Starter gap-filling functions",
       "status": "passed",
-      "duration_ms": 3010,
+      "duration_ms": 3007,
       "observations": [
         {
           "id": "gaps",
@@ -572,7 +572,7 @@
       "id": "function-moving-average",
       "title": "Moving average over a two-point window",
       "status": "passed",
-      "duration_ms": 3009,
+      "duration_ms": 3010,
       "observations": [
         {
           "id": "moving",
@@ -656,13 +656,13 @@
       "id": "function-summarize",
       "title": "Summarize into aligned two-minute buckets",
       "status": "passed",
-      "duration_ms": 3009,
+      "duration_ms": 3010,
       "observations": [
         {
           "id": "summarize",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -989,7 +989,7 @@
           "id": "future-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 2,
           "diffs": [],
           "expected": {
             "series": []
@@ -1017,7 +1017,7 @@
           "id": "valid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 4,
+          "duration_ms": 5,
           "diffs": [],
           "expected": {
             "series": [
@@ -1114,13 +1114,13 @@
       "id": "out-of-retention",
       "title": "Out-of-retention writes do not replace stored samples",
       "status": "passed",
-      "duration_ms": 8014,
+      "duration_ms": 8015,
       "observations": [
         {
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 4,
+          "duration_ms": 5,
           "diffs": [],
           "expected": {
             "series": [
@@ -1194,7 +1194,7 @@
       "id": "pickle-ingest",
       "title": "Pickle protocol 2 ingestion and latest duplicate",
       "status": "passed",
-      "duration_ms": 3007,
+      "duration_ms": 3008,
       "observations": [
         {
           "id": "pickle-window",
@@ -1269,7 +1269,7 @@
       "id": "plaintext-gauge",
       "title": "Plaintext gauge ingestion and query windows",
       "status": "passed",
-      "duration_ms": 3034,
+      "duration_ms": 3035,
       "observations": [
         {
           "id": "window",
@@ -1636,7 +1636,7 @@
           "id": "direct",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 2,
           "diffs": [],
           "expected": {
             "series": [
