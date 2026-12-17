@@ -98,6 +98,8 @@ jobs:
       - name: Build contract proofs
         working-directory: proofs/lean
         run: lake build
+      - name: Verify Lean proof manifest
+        run: python3 scripts/proof_freshness.py --lean-only
 
   rust-compose:
     name: Graphite Rust stack (optional)

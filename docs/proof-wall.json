@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "standard": "README Proof Wall v1 (BRO-10)",
+  "refreshed_command": "python3 scripts/proof_freshness.py --refresh",
+  "check_command": "python3 scripts/proof_freshness.py",
+  "evidence_summary": "reports/evidence-summary.json",
+  "max_age_days": 14,
+  "oracles": {
+    "carbon-relay-ng": {
+      "version": "v1.5.22",
+      "commit": "e1c18bebf9f7c59ee2d092e34e6d8d3252fc4478"
+    },
+    "go-carbon": {
+      "version": "v0.19.1",
+      "commit": "9a857e8fb988b2ca75d15669d789f617ab014328"
+    },
+    "Graphite-web": {
+      "version": "1.1.10",
+      "commit": "6d5d845303eba9d1a2feeec58176420543374991"
+    },
+    "Whisper": {
+      "version": "1.1.10",
+      "commit": "51f798fa5645cfff1f11c47d7a8adcead9177009"
+    },
+    "graphite-api": {
+      "version": "1.1.3",
+      "commit": "00a0e5bae2c03b9b824b6e22341525ef7ee0a91c"
+    }
+  },
+  "target_oracles": [
+    {
+      "path": "targets/reference-graphite.json",
+      "oracles": {
+        "go-carbon": "go-carbon",
+        "graphite-web": "Graphite-web",
+        "whisper": "Whisper"
+      }
+    },
+    {
+      "path": "targets/legacy-graphite-api.example.json",
+      "oracles": {
+        "go-carbon": "go-carbon",
+        "graphite-api": "graphite-api",
+        "whisper": "Whisper"
+      }
+    },
+    {
+      "path": "targets/legacy-graphite-api.json",
+      "oracles": {
+        "go-carbon": "go-carbon",
+        "graphite-api": "graphite-api",
+        "whisper": "Whisper"
+      }
+    }
+  ],
+  "reports": [
+    {
+      "id": "stack",
+      "path": "reports/local/go-carbon-rs.json",
+      "kind": "conformance",
+      "components": [
+        "go-carbon-rs",
+        "graphite-api-rs"
+      ],
+      "max_age_days": 14
+    },
+    {
+      "id": "reference",
+      "path": "reports/local/reference-graphite-web.json",
+      "kind": "conformance",
+      "components": [
+        "go-carbon-rs",
+        "graphite-api-rs"
+      ],
+      "max_age_days": 14
+    },
+    {
+      "id": "api-single",
+      "path": "reports/local/bro4-local-conformance.json",
+      "kind": "conformance",
+      "components": [
+        "graphite-api-rs"
+      ],
+      "max_age_days": 14
+    },
+    {
+      "id": "api-legacy",
+      "path": "reports/local/bro4-local-legacy-conformance.json",
+      "kind": "conformance",
+      "components": [
+        "graphite-api-rs"
+      ],
+      "max_age_days": 14
+    },
+    {
+      "id": "legacy-oracle",
+      "path": "reports/local/legacy-graphite-api.json",
+      "kind": "conformance",
+      "components": [
+        "graphite-api-rs"
+      ],
+      "max_age_days": 14
+    },
+    {
+      "id": "api-graphite-web",
+      "path": "reports/local/bro4-local-graphite-web.json",
+      "kind": "golden",
+      "components": [
+        "graphite-api-rs"
+      ],
+      "max_age_days": 14
+    }
+  ],
+  "parity_reports": [
+    {
+      "component": "go-carbon-rs",
+      "path": "reports/parity-report.json",
+      "oracle": "go-carbon"
+    }
+  ],
+  "lean": {
+    "stack": {
+      "scope": "graphite-rs-stack",
+      "dir": "proofs/lean",
+      "proof_level": "model",
+      "implementation_refinement": false
+    },
+    "components": {
+      "go-carbon-rs": {
+        "scope": "go-carbon-rs",
+        "dir": "",
+        "stack_scope": "graphite-rs-stack",
+        "proof_level": "model",
+        "implementation_refinement": false
+      },
+      "graphite-api-rs": {
+        "scope": "graphite-api-rs",
+        "dir": "proofs/lean",
+        "proof_level": "model",
+        "implementation_refinement": false
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "relay",
+      "name": "carbon-relay-rs",
+      "repo": "zerosoul13/carbon-relay-rs",
+      "readme_ref": "219dd2b9fa3917cb3a02ac995e0f67ee3569583a",
+      "code_pin": {
+        "dockerfile": "docker/carbon-relay.Dockerfile",
+        "arg": "CARBON_RELAY_REF",
+        "value": "7911c981661b61afc435d70534a07199432699c9"
+      },
+      "oracle": "carbon-relay-ng",
+      "oracle_display": "carbon-relay-ng",
+      "behavior_paths": [
+        "crates/",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        "docs/contract/"
+      ],
+      "evidence_kind": "parity_tests",
+      "test_roots": [
+        "crates/parity/tests",
+        "crates/relay/src",
+        "crates/relay/tests"
+      ],
+      "lean_proof_level": "none",
+      "implementation_refinement": false,
+      "matrix_link": "https://github.com/zerosoul13/carbon-relay-rs/blob/main/README.md#compatibility-matrix",
+      "north_star": "0.0% (baseline)"
+    },
+    {
+      "id": "cache",
+      "name": "go-carbon-rs",
+      "repo": "zerosoul13/go-carbon-rs",
+      "readme_ref": "f1883ce42c5537834ea24a61eab7784794701ab8",
+      "code_pin": {
+        "dockerfile": "docker/go-carbon-rs.Dockerfile",
+        "arg": "GO_CARBON_RS_REF",
+        "value": "359b554d99fb6353908508c08f5e5fd41afc682f"
+      },
+      "oracle": "go-carbon",
+      "oracle_display": "go-carbon",
+      "behavior_paths": [
+        "crates/",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "evidence_kind": "parity_signals",
+      "parity_component": "go-carbon-rs",
+      "signal_reports": [
+        "stack"
+      ],
+      "lean_proof_level": "model",
+      "implementation_refinement": false,
+      "matrix_link": "https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v010",
+      "north_star": "0.0% (baseline)"
+    },
+    {
+      "id": "api",
+      "name": "graphite-api-rs",
+      "repo": "zerosoul13/graphite-api-rs",
+      "readme_ref": "429cdfee2404c5f95ea43ad81b7b7f5cf0775020",
+      "code_pin": {
+        "dockerfile": "docker/graphite-api.Dockerfile",
+        "arg": "GRAPHITE_API_REF",
+        "value": "6d6d829b330051f73b4758966e71ad6b199f9474"
+      },
+      "oracle": "Graphite-web",
+      "oracle_display": "Graphite-web",
+      "behavior_paths": [
+        "crates/",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "evidence_kind": "signals",
+      "signal_reports": [
+        "stack",
+        "api-single",
+        "api-legacy",
+        "reference",
+        "legacy-oracle"
+      ],
+      "lean_proof_level": "model",
+      "implementation_refinement": false,
+      "matrix_link": "https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix",
+      "north_star": "0.0% (baseline)"
+    }
+  ],
+  "behavior_paths": [
+    "conformance/",
+    "signals/",
+    "targets/",
+    "proofs/",
+    "docker/",
+    "deploy/",
+    "compose.yaml",
+    "compose.persist.yaml",
+    "scripts/seed.py",
+    "scripts/ready.py",
+    "scripts/verify.py",
+    "scripts/verify.sh",
+    "scripts/up.sh",
+    "scripts/down.sh",
+    "scripts/stacklib.py",
+    "scripts/clickhouse_smoke.py",
+    "scripts/metric_smoke.py",
+    "oracles/pins.json"
+  ],
+  "readme_markers": {
+    "start": "<!-- proof-freshness:start -->",
+    "end": "<!-- proof-freshness:end -->"
+  }
+}

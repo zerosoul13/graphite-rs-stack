@@ -1,7 +1,7 @@
 COMPOSE ?= podman compose
 COMPOSE_FILES ?= -f compose.yaml
 
-.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance legacy-conformance stack-conformance clickhouse-smoke metric-smoke oracle-pins drift-report proofs
+.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance legacy-conformance stack-conformance clickhouse-smoke metric-smoke oracle-pins drift-report proofs proof-check proof-refresh proof-test proof-lean
 
 up:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="$(COMPOSE_FILES)" ./scripts/up.sh
@@ -58,4 +58,16 @@ metric-smoke:
 
 proofs:
 	cd proofs/lean && lake build
+
+proof-check:
+	python3 scripts/proof_freshness.py
+
+proof-refresh:
+	python3 scripts/proof_freshness.py --refresh
+
+proof-test:
+	python3 -m unittest tests.test_proof_freshness -v
+
+proof-lean:
+	python3 scripts/proof_freshness.py --lean-only --require-lean-build
 
