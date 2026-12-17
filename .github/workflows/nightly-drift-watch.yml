@@ -1,0 +1,578 @@
+name: Nightly parity & conformance drift watch
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run all checks and reports without opening issues, pushing history, or failing on drift"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-drift-watch
+  cancel-in-progress: false
+
+env:
+  DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+
+jobs:
+  oracle-pins:
+    name: Oracle pins and upstream drift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out component repositories for pin scripts
+        uses: actions/checkout@v4
+        with:
+          repository: zerosoul13/carbon-relay-rs
+          path: .components/carbon-relay-rs
+          fetch-depth: 1
+      - name: Check out go-carbon-rs for pin script
+        uses: actions/checkout@v4
+        with:
+          repository: zerosoul13/go-carbon-rs
+          path: .components/go-carbon-rs
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Verify pinned oracle manifest and upstream releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports/nightly
+          python3 scripts/check_oracle_pins.py \
+            --component-dir carbon-relay-rs=.components/carbon-relay-rs \
+            --component-dir go-carbon-rs=.components/go-carbon-rs \
+            --check-upstream \
+            --json-report reports/nightly/oracle-pins.json \
+            | tee reports/nightly/oracle-pins.log
+      - name: Upload oracle pin report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-oracle-pins
+          path: reports/nightly/oracle-pins.*
+          retention-days: 90
+          if-no-files-found: warn
+
+  reference-graphite-web:
+    name: Golden-signal conformance (graphite-web oracle)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Run suite against pinned reference stack
+        run: |
+          set -euo pipefail
+          mkdir -p reports/nightly
+          python3 -m conformance run \
+            --target targets/reference-graphite.json \
+            --report reports/nightly/reference-graphite.json
+      - name: Upload conformance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-reference-graphite-web
+          path: reports/nightly/reference-graphite.json
+          retention-days: 90
+          if-no-files-found: warn
+
+  legacy-graphite-api:
+    name: Golden-signal conformance (graphite-api oracle)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Run suite against pinned legacy graphite-api oracle
+        run: |
+          set -euo pipefail
+          mkdir -p reports/nightly
+          python3 -m conformance run \
+            --target targets/legacy-graphite-api.json \
+            --report reports/nightly/legacy-graphite-api.json
+      - name: Upload conformance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-legacy-graphite-api
+          path: reports/nightly/legacy-graphite-api.json
+          retention-days: 90
+          if-no-files-found: warn
+
+  rust-stack-conformance:
+    name: Golden-signal conformance (Graphite Rust stack)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CLICKHOUSE_USER: brownfield
+      CLICKHOUSE_PASSWORD: brownfield-demo
+      CLICKHOUSE_DATABASE: graphite
+      COMPOSE_PARALLEL_LIMIT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Start Graphite stack
+        run: docker compose -f compose.yaml up -d --build
+      - name: Wait for stack readiness
+        run: python3 scripts/ready.py
+      - name: Run conformance suite
+        run: |
+          set -euo pipefail
+          mkdir -p reports/nightly
+          python3 -m conformance run \
+            --target targets/graphite-rs-stack.json \
+            --no-lifecycle \
+            --report reports/nightly/graphite-rs-stack.json
+      - name: Upload conformance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-graphite-rs-stack
+          path: reports/nightly/graphite-rs-stack.json
+          retention-days: 90
+          if-no-files-found: warn
+      - name: Stop Graphite stack
+        if: always()
+        run: docker compose -f compose.yaml down -v --remove-orphans
+
+  component-carbon-relay-parity:
+    name: carbon-relay-ng v1.5.22 oracle parity (carbon-relay-rs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out carbon-relay-rs
+        uses: actions/checkout@v4
+        with:
+          repository: zerosoul13/carbon-relay-rs
+          path: carbon-relay-rs
+          fetch-depth: 1
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: false
+      - name: Install Rust toolchain
+        run: rustup toolchain install 1.95.0 --profile minimal
+      - name: Build pinned carbon-relay-ng v1.5.22 oracle
+        working-directory: carbon-relay-rs
+        run: ./scripts/build-oracle.sh
+      - name: Build carbon-relay-rs subject
+        working-directory: carbon-relay-rs
+        run: cargo build --locked --release -p carbon-relay
+      - name: Run oracle parity tests
+        working-directory: carbon-relay-rs
+        env:
+          PARITY_SUBJECT: ${{ github.workspace }}/carbon-relay-rs/target/release/carbon-relay
+          RUST_TEST_THREADS: "1"
+        run: |
+          set -uo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/reports/nightly"
+          set +e
+          cargo test --locked 2>&1 | tee "$GITHUB_WORKSPACE/reports/nightly/carbon-relay-parity.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          oracle_commit="$(git -C upstream rev-parse HEAD 2>/dev/null || true)"
+          python3 - "$status" "$oracle_commit" <<'PY'
+          import json
+          import os
+          import sys
+
+          status = int(sys.argv[1])
+          oracle_commit = sys.argv[2]
+          report = {
+              "schema": 1,
+              "name": "carbon-relay-rs",
+              "kind": "cargo-test-log",
+              "oracle": "carbon-relay-ng v1.5.22",
+              "oracle_commit": oracle_commit,
+              "exit_code": status,
+              "log": "carbon-relay-parity.log",
+          }
+          path = os.path.join(
+              os.environ["GITHUB_WORKSPACE"], "reports", "nightly", "carbon-relay-parity.json"
+          )
+          with open(path, "w", encoding="utf-8") as handle:
+              json.dump(report, handle, indent=2)
+              handle.write("\n")
+          PY
+          exit "$status"
+      - name: Upload parity report and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-carbon-relay-parity
+          path: reports/nightly/carbon-relay-parity.*
+          retention-days: 90
+          if-no-files-found: warn
+
+  component-go-carbon-parity:
+    name: go-carbon v0.19.1 oracle parity (go-carbon-rs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      clickhouse:
+        image: clickhouse/clickhouse-server:26.3.78.119
+        ports:
+          - 8123:8123
+        env:
+          CLICKHOUSE_DB: graphite
+          CLICKHOUSE_USER: brownfield
+          CLICKHOUSE_PASSWORD: brownfield-demo
+          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+        options: >-
+          --health-cmd "clickhouse-client --user brownfield --password brownfield-demo --query 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out go-carbon-rs
+        uses: actions/checkout@v4
+        with:
+          repository: zerosoul13/go-carbon-rs
+          path: go-carbon-rs
+          fetch-depth: 1
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.x"
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          cache: true
+      - name: Build pinned go-carbon v0.19.1 oracle
+        working-directory: go-carbon-rs
+        run: scripts/build-oracle.sh
+      - name: Build go-carbon-rs subject and parity harness
+        working-directory: go-carbon-rs
+        run: cargo build --workspace --locked
+      - name: Run oracle parity
+        working-directory: go-carbon-rs
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/reports/nightly"
+          target/debug/go-carbon-parity \
+            --oracle-bin target/oracle/go-carbon \
+            --subject-bin target/debug/go-carbon-rs \
+            --whisperdump-bin target/oracle/whisperdump \
+            --clickhouse-url http://127.0.0.1:8123 \
+            --clickhouse-user brownfield \
+            --clickhouse-password brownfield-demo \
+            --report "$GITHUB_WORKSPACE/reports/nightly/go-carbon-parity.json" \
+            --work-dir target/parity-work | tee "$GITHUB_WORKSPACE/reports/nightly/go-carbon-parity.log"
+      - name: Upload parity report and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-go-carbon-parity
+          path: reports/nightly/go-carbon-parity.*
+          retention-days: 90
+          if-no-files-found: warn
+
+  component-graphite-api-conformance:
+    name: Golden-signal conformance (graphite-api-rs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CLICKHOUSE_USER: brownfield
+      CLICKHOUSE_PASSWORD: brownfield-demo
+      CLICKHOUSE_DATABASE: graphite
+    services:
+      clickhouse:
+        image: clickhouse/clickhouse-server:26.3.78.119
+        env:
+          CLICKHOUSE_DB: graphite
+          CLICKHOUSE_USER: brownfield
+          CLICKHOUSE_PASSWORD: brownfield-demo
+          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+        ports:
+          - 8123:8123
+        options: >-
+          --health-cmd "clickhouse-client --user brownfield --password brownfield-demo --query 'SELECT 1'"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out graphite-api-rs
+        uses: actions/checkout@v4
+        with:
+          repository: zerosoul13/graphite-api-rs
+          path: graphite-api-rs
+          fetch-depth: 1
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.95.0"
+      - name: Build Graphite API and stack interim ingest
+        run: |
+          cargo build --locked --release --bin graphite-api --manifest-path graphite-api-rs/Cargo.toml
+          cargo build --locked --release --bin brownfield-ingest --manifest-path Cargo.toml
+      - name: Create ClickHouse schema and start local services
+        env:
+          CLICKHOUSE_URL: http://127.0.0.1:8123
+        run: |
+          set -euo pipefail
+          curl -fsS -H "X-ClickHouse-User: $CLICKHOUSE_USER" \
+            -H "X-ClickHouse-Key: $CLICKHOUSE_PASSWORD" "$CLICKHOUSE_URL/" \
+            --data-binary "CREATE TABLE IF NOT EXISTS graphite.metrics (metric String, value Float64, timestamp DateTime('UTC'), received_at DateTime64(3, 'UTC') DEFAULT now64(3)) ENGINE = ReplacingMergeTree(received_at) PARTITION BY toYYYYMM(timestamp) ORDER BY (metric, timestamp) TTL toDateTime(timestamp) + INTERVAL 30 DAY DELETE SETTINGS ttl_only_drop_parts = 1"
+          CARBON_ADDR=127.0.0.1:2003 UDP_ADDR=127.0.0.1:2003 HTTP_ADDR=127.0.0.1:9100 \
+            RETENTION_SECONDS=86400 FUTURE_SKEW_SECONDS=300 \
+            ./target/release/brownfield-ingest > /tmp/nightly-ingest.log 2>&1 &
+          echo $! > /tmp/nightly-ingest.pid
+          HTTP_ADDR=127.0.0.1:8080 PROMETHEUS_ADDR=127.0.0.1:9112 \
+            ./graphite-api-rs/target/release/graphite-api > /tmp/nightly-graphite-api.log 2>&1 &
+          echo $! > /tmp/nightly-graphite-api.pid
+          ready=0
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:9100/readyz >/dev/null 2>&1 \
+              && curl -fsS http://127.0.0.1:8080/readyz >/dev/null 2>&1 \
+              && curl -fsS http://127.0.0.1:9112/healthz >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 0.5
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "local stack services did not become ready" >&2
+            cat /tmp/nightly-ingest.log /tmp/nightly-graphite-api.log 2>/dev/null || true
+            exit 1
+          fi
+      - name: Run golden-signal conformance
+        run: |
+          set -euo pipefail
+          mkdir -p reports/nightly
+          python3 - <<'PY'
+          import json
+          import pathlib
+
+          root = pathlib.Path.cwd()
+          target = {
+              "schema": 1,
+              "name": "graphite-api-rs-ci",
+              "description": "graphite-api-rs nightly: local API + stack interim ingest + ClickHouse",
+              "profile": "graphite-web",
+              "oracles": {
+                  "expected": "reference-graphite",
+                  "clickhouse": "26.3.78.119",
+              },
+              "capabilities": ["ingest.plaintext", "render", "tags", "storage"],
+              "root": str(root),
+              "carbon": {"plaintext": {"host": "127.0.0.1", "port": 2003}},
+              "render": {
+                  "url": "http://127.0.0.1:8080/render",
+                  "probe_url": "http://127.0.0.1:8080/readyz",
+                  "style": "graphite",
+              },
+              "storage": {
+                  "type": "clickhouse-http",
+                  "url": "http://127.0.0.1:8123",
+                  "database": "graphite",
+                  "user_env": "CLICKHOUSE_USER",
+                  "password_env": "CLICKHOUSE_PASSWORD",
+                  "queries": {
+                      "metric_points": {
+                          "sql": "SELECT toUnixTimestamp(timestamp) AS ts, value FROM graphite.metrics FINAL WHERE metric = {metric:String} AND timestamp >= toDateTime({from:UInt64}) AND timestamp <= toDateTime({until:UInt64}) ORDER BY timestamp",
+                          "timestamp_field": "ts",
+                          "value_field": "value",
+                      }
+                  },
+                  "timeout_seconds": 10,
+              },
+              "settle_seconds": 1.0,
+              "poll_timeout_seconds": 12.0,
+              "timebase": {"alignment_seconds": 600, "lookback_seconds": 7200},
+          }
+          pathlib.Path("/tmp/graphite-api-rs-nightly-target.json").write_text(
+              json.dumps(target), encoding="utf-8"
+          )
+          PY
+          python3 -m conformance run \
+            --target /tmp/graphite-api-rs-nightly-target.json \
+            --no-lifecycle \
+            --report reports/nightly/graphite-api-rs.json
+      - name: Upload conformance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-graphite-api-rs
+          path: reports/nightly/graphite-api-rs.json
+          retention-days: 90
+          if-no-files-found: warn
+      - name: Stop local services
+        if: always()
+        run: |
+          for pidfile in /tmp/nightly-ingest.pid /tmp/nightly-graphite-api.pid; do
+            if [ -f "$pidfile" ]; then
+              kill "$(cat "$pidfile")" 2>/dev/null || true
+            fi
+          done
+
+  drift-report:
+    name: Drift report, history, and alerting
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs:
+      - oracle-pins
+      - reference-graphite-web
+      - legacy-graphite-api
+      - rust-stack-conformance
+      - component-carbon-relay-parity
+      - component-go-carbon-parity
+      - component-graphite-api-conformance
+    if: always()
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download nightly reports
+        uses: actions/download-artifact@v4
+        with:
+          path: reports/nightly
+          pattern: nightly-*
+          merge-multiple: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Summarize drift reports
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports/nightly
+          run_date="$(date -u +%Y-%m-%d)"
+          python3 scripts/drift_watch.py \
+            --reports-dir reports/nightly \
+            --out-dir reports/nightly \
+            --manifest oracles/pins.json \
+            --run-url "$RUN_URL" \
+            --run-id "${{ github.run_id }}" \
+            --commit "${{ github.sha }}" \
+            --date "$run_date"
+          cat reports/nightly/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload consolidated drift summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-drift-summary
+          path: |
+            reports/nightly/summary.json
+            reports/nightly/summary.md
+            reports/nightly/issue-title.txt
+            reports/nightly/issue-body.md
+          retention-days: 90
+          if-no-files-found: warn
+      - name: Create or update drift issue
+        if: always() && github.ref == 'refs/heads/main' && github.event.inputs.dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ ! -f reports/nightly/summary.json ]; then
+            echo "drift summary missing; cannot evaluate issue" >&2
+            exit 1
+          fi
+          attention="$(python3 -c 'import json; print(str(json.load(open("reports/nightly/summary.json"))["needs_attention"]).lower())')"
+          if [ "$attention" != "true" ]; then
+            echo "no drift-watch issue needed"
+            exit 0
+          fi
+          gh label create drift-watch --color d93f0b --description "Nightly parity/conformance drift watch alert" >/dev/null 2>&1 || true
+          gh label create oracle-drift --color fbca04 --description "Pinned oracle upstream drift or pin review required" >/dev/null 2>&1 || true
+          title="$(cat reports/nightly/issue-title.txt)"
+          body="reports/nightly/issue-body.md"
+          existing="$(gh issue list --state open --label drift-watch --limit 1 --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            {
+              echo "## Nightly run $(date -u +%Y-%m-%d)"
+              echo
+              cat "$body"
+            } > /tmp/drift-issue-comment.md
+            gh issue comment "$existing" --body-file /tmp/drift-issue-comment.md
+            echo "- Updated existing drift-watch issue #$existing" >> "$GITHUB_STEP_SUMMARY"
+          else
+            labels=(--label drift-watch)
+            if python3 -c 'import json, sys; sys.exit(0 if json.load(open("reports/nightly/summary.json")).get("upstream_drift") else 1)'; then
+              labels+=(--label oracle-drift)
+            fi
+            issue_url="$(gh issue create --title "$title" --body-file "$body" "${labels[@]}")"
+            echo "- Opened drift-watch issue: $issue_url" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Retain report history on nightly-reports branch
+        if: always() && github.ref == 'refs/heads/main' && github.event.inputs.dry_run != 'true'
+        run: |
+          set -euo pipefail
+          run_date="$(date -u +%Y-%m-%d)"
+          worktree="$RUNNER_TEMP/nightly-reports"
+          rm -rf "$worktree"
+          if git ls-remote --exit-code --heads origin nightly-reports >/dev/null 2>&1; then
+            git fetch origin nightly-reports
+            git worktree add --detach "$worktree" origin/nightly-reports
+          else
+            git worktree add --detach "$worktree" HEAD
+            (
+              cd "$worktree"
+              git checkout --orphan nightly-reports
+              git rm -rf --cached . >/dev/null 2>&1 || true
+              find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+            )
+          fi
+          mkdir -p "$worktree/nightly/$run_date"
+          cp -R reports/nightly/. "$worktree/nightly/$run_date/"
+          cp reports/nightly/summary.json "$worktree/latest.json"
+          (
+            cd "$worktree"
+            git add -A
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "nightly($run_date): drift watch report (run ${{ github.run_id }})"
+            git push origin HEAD:nightly-reports
+          )
+      - name: Gate nightly run on regressions and pin mismatches
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ ! -f reports/nightly/summary.json ]; then
+            echo "drift summary missing" >&2
+            exit 1
+          fi
+          DRY_RUN="$DRY_RUN" python3 - <<'PY'
+          import json
+          import os
+          import sys
+
+          summary = json.load(open("reports/nightly/summary.json", encoding="utf-8"))
+          if os.environ.get("DRY_RUN") == "true":
+              print("dry_run=true: not failing the run")
+              sys.exit(0)
+          if summary.get("regression") or summary.get("pin_mismatch"):
+              print(
+                  "nightly drift gate failed: regression={regression} pin_mismatch={pin_mismatch}".format(
+                      regression=summary.get("regression"),
+                      pin_mismatch=summary.get("pin_mismatch"),
+                  )
+              )
+              sys.exit(1)
+          print(
+              "nightly drift gate passed: upstream_drift={upstream_drift}".format(
+                  upstream_drift=summary.get("upstream_drift")
+              )
+          )
+          PY

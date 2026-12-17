@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import socket
 import sys
 import time
 import urllib.parse
@@ -17,6 +18,7 @@ from stacklib import (
     clickhouse_query_text,
     clickhouse_table,
     decode_json,
+    env,
     grafana_auth_header,
     http_request,
     load_fixture,
@@ -290,6 +292,122 @@ def prometheus_query(prometheus_url: str, expression: str) -> list[dict[str, Any
         f"Prometheus query {expression!r} returned status {payload.get('status')!r}",
     )
     return payload.get("data", {}).get("result", [])
+
+
+def prometheus_scalar(prometheus_url: str, expression: str) -> float | None:
+    total = 0.0
+    found = False
+    for item in prometheus_query(prometheus_url, expression):
+        value = item.get("value") if isinstance(item, dict) else None
+        if not isinstance(value, list) or len(value) != 2:
+            continue
+        try:
+            number = float(value[1])
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(number):
+            continue
+        total += number
+        found = True
+    return total if found else None
+
+
+def send_carbon_points(points: list[tuple[str, float, int]]) -> None:
+    host = env("CARBON_HOST", "127.0.0.1")
+    port = int(env("CARBON_PORT", "2003"))
+    payload = "".join(
+        f"{metric} {value} {timestamp}\n" for metric, value, timestamp in points
+    )
+    with socket.create_connection((host, port), timeout=5.0) as connection:
+        connection.sendall(payload.encode("utf-8"))
+
+
+# Histogram panels use rate() over 5m/1m windows. A single traffic burst that
+# falls between two Prometheus scrapes is never observed as a counter increase,
+# so histogram_quantile returns NaN for the whole window. Prime each rate-based
+# panel with two workload waves separated by a confirmed scrape.
+GRAFANA_WORKLOAD_COUNTERS = (
+    ("graphite-web HTTP latency", "sum(graphite_web_http_request_duration_seconds_count)"),
+    ("ingest ClickHouse write latency", "sum(brownfield_ingest_clickhouse_write_duration_seconds_count)"),
+    ("relay destination flush latency", "sum(carbon_relay_destination_flush_duration_seconds_count)"),
+    ("Graphite API HTTP latency", "sum(brownfield_graphite_api_http_request_duration_seconds_count)"),
+    ("Graphite API ClickHouse latency", "sum(brownfield_graphite_api_clickhouse_query_duration_seconds_count)"),
+    ("ClickHouse insert latency", "sum(ClickHouseProfileEvents_InsertQuery)"),
+)
+
+
+def _workload_wave(
+    urls: dict[str, str], window: dict[str, Any], generation: int
+) -> None:
+    base = (int(time.time()) // 60) * 60
+    metric = f"verify.grafana.workload.{base}.{generation}"
+    points = [
+        (metric, float(generation * 10 + index), base - 120 + index * 60)
+        for index in range(3)
+    ]
+    try:
+        send_carbon_points(points)
+    except OSError:
+        pass
+    for base_url, timeout in ((urls["graphite_web"], 20.0), (urls["graphite_api"], 20.0)):
+        try:
+            http_request(
+                render_url(base_url, "sumSeries(golden.gauge.*)", window),
+                timeout=timeout,
+            )
+        except Exception:  # noqa: BLE001 - best effort priming; panels are checked next
+            pass
+    try:
+        http_request(
+            urls["graphite_web"] + "/metrics/find?format=json&query=golden.*.*",
+            timeout=10.0,
+        )
+    except Exception:  # noqa: BLE001 - best effort priming; panels are checked next
+        pass
+
+
+def _wait_for_scrape(
+    prometheus_url: str,
+    counters: dict[str, tuple[str, float | None]],
+    timeout: float = 25.0,
+) -> None:
+    pending = dict(counters)
+    deadline = time.monotonic() + timeout
+    while pending:
+        for label, (expression, before) in list(pending.items()):
+            try:
+                value = prometheus_scalar(prometheus_url, expression)
+            except Exception:  # noqa: BLE001 - retry until the next scrape
+                value = None
+            if value is not None and (before is None or value > before):
+                pending.pop(label)
+        if not pending:
+            return
+        if time.monotonic() >= deadline:
+            return
+        time.sleep(0.5)
+
+
+def prime_grafana_workload(
+    urls: dict[str, str], window: dict[str, Any]
+) -> None:
+    prometheus = urls["prometheus"]
+
+    def snapshot() -> dict[str, tuple[str, float | None]]:
+        state: dict[str, tuple[str, float | None]] = {}
+        for label, expression in GRAFANA_WORKLOAD_COUNTERS:
+            try:
+                state[label] = (expression, prometheus_scalar(prometheus, expression))
+            except Exception:  # noqa: BLE001 - optional primed counter
+                state[label] = (expression, None)
+        return state
+
+    before_first = snapshot()
+    _workload_wave(urls, window, 1)
+    _wait_for_scrape(prometheus, before_first)
+    before_second = snapshot()
+    _workload_wave(urls, window, 2)
+    _wait_for_scrape(prometheus, before_second)
 
 
 def inspect_prometheus_targets(prometheus_url: str) -> list[str]:
@@ -683,6 +801,7 @@ def check_grafana(
             raise CheckFailure("; ".join(missing_dashboards))
         time.sleep(2.0)
 
+    prime_grafana_workload(urls, window)
     pending = {item["key"]: item for item in panels}
     panel_errors: dict[str, list[str]] = {}
     deadline = time.monotonic() + 60.0

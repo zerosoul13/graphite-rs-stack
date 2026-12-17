@@ -1,0 +1,10 @@
+search_index: /var/lib/graphite/search_index
+time_zone: UTC
+finders:
+  - graphite_api.finders.whisper.WhisperFinder
+functions:
+  - graphite_api.functions.SeriesFunctions
+  - graphite_api.functions.PieFunctions
+whisper:
+  directories:
+    - /var/lib/graphite/whisper

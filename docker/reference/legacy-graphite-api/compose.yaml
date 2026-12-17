@@ -1,0 +1,45 @@
+name: brownfield-legacy-graphite-api-oracle
+
+services:
+  graphite-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: brownfield/graphite-api-oracle:1.1.3
+    ports:
+      - "127.0.0.1:18081:8000"
+    volumes:
+      - whisper:/var/lib/graphite/whisper
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/dashboard/find', timeout=2).read()"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  go-carbon:
+    build:
+      context: ../go-carbon
+      dockerfile: Dockerfile
+    image: brownfield/go-carbon-oracle:0.19.1
+    depends_on:
+      graphite-api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:2003:2003"
+      - "127.0.0.1:2004:2004"
+      - "127.0.0.1:48080:48080"
+    volumes:
+      - whisper:/var/lib/graphite/whisper
+      - tagging:/var/lib/graphite/tagging
+      - ./go-carbon.conf:/etc/go-carbon/go-carbon.conf:ro
+      - ./storage-schemas.conf:/etc/go-carbon/storage-schemas.conf:ro
+      - ./storage-aggregation.conf:/etc/go-carbon/storage-aggregation.conf:ro
+
+volumes:
+  whisper:
+  tagging:

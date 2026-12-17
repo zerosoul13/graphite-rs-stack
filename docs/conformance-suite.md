@@ -177,12 +177,13 @@ Minimal shape:
 | File | Purpose |
 | --- | --- |
 | `targets/reference-graphite.json` | Primary pinned Graphite oracle with managed Compose lifecycle |
+| `targets/legacy-graphite-api.json` | Legacy graphite-api 1.1.3 profile with managed Compose oracle lifecycle (`docker/reference/legacy-graphite-api/`); used by the nightly drift watch |
 | `targets/legacy-graphite-api.example.json` | Legacy graphite-api 1.1.3 profile against an already-running stack |
 | `targets/clickhouse-compose.json` | ClickHouse-only storage example and Compose lifecycle |
 | `targets/graphite-rs-stack.json` | Concrete Compose target for the go-carbon-rs + graphite-api-rs + ClickHouse stack, including pickle, config checks, tags, ready probes, and Prometheus metadata |
 | `targets/rust-compose.example.json` | Starter Rust/ClickHouse target; add capabilities as ports land |
 
-The concrete `graphite-rs-stack` target declares all starter capabilities: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon config checks (profile `graphite-web`). Combined local evidence for go-carbon-rs `359b554` + graphite-api-rs `6d6d829` is committed at `reports/local/go-carbon-rs.json` (16 passed, 0 failed, 0 skipped). Drop-in status remains partial until Lean implementation-refinement proofs exist. The legacy target and alternate Rust example do not include lifecycle blocks because they run outside this repository's Compose file.
+The concrete `graphite-rs-stack` target declares all starter capabilities: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon config checks (profile `graphite-web`). Combined local evidence for go-carbon-rs `359b554` + graphite-api-rs `6d6d829` is committed at `reports/local/go-carbon-rs.json` (16 passed, 0 failed, 0 skipped). Drop-in status remains partial until Lean implementation-refinement proofs exist. The `targets/legacy-graphite-api.json` target manages its own pinned Compose oracle; the alternate Rust example and the legacy example target do not include lifecycle blocks because they run outside this repository's Compose file.
 
 The reference target's `config_check.command` uses `docker run` to execute the pinned go-carbon image. On a Podman-only host, copy the target and change that command to `podman run`, or point it at a local go-carbon binary.
 
@@ -362,24 +363,30 @@ Each diff contains `observation`, `kind`, `message`, optional `path`, `expected`
 `.github/workflows/conformance.yml` is the starter workflow. It runs on pull requests, pushes to `main`, and manual dispatch:
 
 - `unit`: unit tests on Python 3.9 and 3.13.
+- `oracle-pins`: verifies `oracles/pins.json`, `docs/oracle-matrix.md`, the contract pin tables, targets, and reference Dockerfiles agree; a silent pin edit fails CI.
 - `reference-graphite`: the one-command suite against the pinned Graphite Compose stack, uploading `reports/reference-graphite.json`.
 - `clickhouse-smoke`: starts the pinned ClickHouse Compose service and exercises the ClickHouse HTTP storage adapter with `scripts/clickhouse_smoke.py`.
 - `lean-proofs`: installs elan and runs `lake build` for the contract model in `proofs/lean`.
-- `rust-compose`: optional job enabled when repository variable `RUST_STACK_READY=true`. It starts `compose.yaml`, runs `targets/graphite-rs-stack.json` with `--no-lifecycle`, and uploads `reports/graphite-rs-stack.json`. Set `RUST_STACK_COMPOSE` or `RUST_STACK_TARGET` only to override those defaults.
+- `rust-compose`: required containerized end-to-end job (no repository variable gate). It runs `make up COMPOSE="docker compose"` to build the images, wait for health, and seed the golden fixtures, then runs `./scripts/verify.sh`, the golden-signal conformance suite with `python3 -m conformance run --target targets/graphite-rs-stack.json --no-lifecycle --report reports/graphite-rs-stack.json`, and `make metric-smoke` (writing `reports/metric-smoke.json`), then tears the stack down with volumes removed. An `if: always()` diagnostics step captures `docker compose ps`/`logs` into `reports/ci/container-logs.txt`, the step logs, and readable conformance diffs via `scripts/collect_diagnostics.py` into `reports/ci/conformance-diffs.txt`; the `graphite-rs-stack-e2e` artifact uploads those files with the reports even when a step fails (inside the artifact the paths are `graphite-rs-stack.json`, `metric-smoke.json`, and `ci/...`). The job runs on every PR and main push, so PRs that bump pinned component commits in the Dockerfiles exercise the full container stack.
 
-The workflow uses Docker Compose on `ubuntu-latest`. Container images are pinned by digest, and upstream tarballs/packages are verified by SHA-256 in the Dockerfiles.
+The workflow uses Docker Compose on `ubuntu-24.04`. Container images are pinned by digest, and upstream tarballs/packages are verified by SHA-256 in the Dockerfiles.
+
+### Nightly drift watch
+
+`.github/workflows/nightly-drift-watch.yml` runs daily at 07:17 UTC and on manual dispatch. It exercises the pinned `graphite-web` and `graphite-api` oracle profiles, the Graphite Rust stack target, and component oracle parity for `carbon-relay-ng` v1.5.22, `go-carbon` v0.19.1, and `graphite-api-rs`. Reports are retained as 90-day artifacts and under `nightly/<date>/` on the `nightly-reports` branch. Regressions, unexpected parity diffs, and pin mismatches fail the run and open/update a deduplicated `drift-watch` GitHub issue with the diff; newer stable upstream tags open an `oracle-drift` issue for explicit review. Oracle pins live in `oracles/pins.json`, are documented in `docs/oracle-matrix.md` and `docs/adr/0001-nightly-parity-drift-watch-and-oracle-pins.md`, and are validated by `scripts/check_oracle_pins.py`. See `docs/nightly-drift-watch.md` for the alert path and triage steps.
 
 ## Local Verification and Current Evidence
 
 At contract/suite version `0.1.0`:
 
-- Unit tests: 39 passed with `python3 -m unittest discover -s tests -v` (including the conformance runner, adapters, ClickHouse smoke, metric smoke, and target/fixture validation).
+- Unit tests: 95 passed with `python3 -m unittest discover -s tests -v` (including the conformance runner, adapters, ClickHouse smoke, metric smoke, target/fixture validation, release-gate checks, oracle pin checks, drift-report rendering, CI diagnostics extraction, and Grafana workload priming).
 - Local primary oracle run against pinned go-carbon `v0.19.1`, Graphite-web `1.1.10`, and Whisper `1.1.10`: 15 passed, 1 storage skip, exit 0 — `reports/local/reference-graphite-web.json`.
 - Local legacy oracle run against go-carbon `v0.19.1`, `graphite-api` `1.1.3`, and Whisper `1.1.10`: 14 passed, 2 expected skips (`tags-normalization`, `clickhouse-stored-values`), exit 0 — `reports/local/legacy-graphite-api.json`.
 - Lean contract proofs: `lake build` in `proofs/lean` checks `ContractProofs.Model` and `ContractProofs.Functions` with the pinned `leanprover/lean4:v4.37.1` toolchain.
 - GitHub Actions evidence on 2026-12-17: the `reference-graphite` job passed 15 applicable signals with 1 expected storage skip and exit code `0`; the `clickhouse-smoke` job passed against the pinned ClickHouse container; unit tests passed on Python 3.9 and 3.13; and the `lean-proofs` job passed `lake build`.
+- Containerized end-to-end evidence on 2026-12-17 (`rust-compose` job, green main run: [https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)): `make up COMPOSE="docker compose"` built all Compose images, waited for health, and seeded 80/80 golden rows; `scripts/verify.sh` passed 5/5 checks; conformance against `targets/graphite-rs-stack.json` passed `16 passed, 0 failed, 0 errored, 0 skipped (16 total)`, exit `0`; and `make metric-smoke` passed `35/35` checks. The uploaded `graphite-rs-stack-e2e` artifact contains the reports and diagnostics (`graphite-rs-stack.json`, `metric-smoke.json`, `ci/container-logs.txt`, and `ci/conformance-diffs.txt`).
 
-The local runs used the pinned upstream processes directly because this implementation environment does not provide Docker or Podman. The Compose definitions are exercised by the CI jobs above.
+The local runs used the pinned upstream processes directly because the sandbox does not provide Docker or Podman. The Compose definitions are exercised by the `rust-compose` CI job on GitHub Actions for every PR and main push (including pinned component commit updates), which closes the container-execution gap.
 
 ## ClickHouse Smoke Test
 

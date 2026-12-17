@@ -12,7 +12,8 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl libcairo2 \
  && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL https://github.com/graphite-project/graphite-web/archive/refs/tags/1.2.1-pre2.tar.gz \
+RUN mkdir -p /opt/graphite \
+ && curl -fsSL https://github.com/graphite-project/graphite-web/archive/refs/tags/1.2.1-pre2.tar.gz \
       | tar -xz --strip-components=1 -C /opt/graphite
 
 RUN pip install --no-cache-dir \

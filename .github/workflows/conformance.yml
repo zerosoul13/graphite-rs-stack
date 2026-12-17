@@ -39,6 +39,18 @@ jobs:
             exit 1
           fi
 
+  oracle-pins:
+    name: Oracle pin matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Verify pinned oracle manifest, matrix, contract, targets, and Dockerfiles
+        run: python3 scripts/check_oracle_pins.py
+
   reference-graphite:
     name: Reference Graphite oracle
     runs-on: ubuntu-24.04
@@ -96,15 +108,16 @@ jobs:
       - name: Build contract proofs
         working-directory: proofs/lean
         run: lake build
+      - name: Verify Lean proof manifest
+        run: python3 scripts/proof_freshness.py --lean-only
 
   rust-compose:
-    name: Graphite Rust stack (optional)
-    if: ${{ vars.RUST_STACK_READY == 'true' }}
+    name: Graphite Rust stack (containerized end-to-end)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
-      STACK_COMPOSE: ${{ vars.RUST_STACK_COMPOSE || 'compose.yaml' }}
-      STACK_TARGET: ${{ vars.RUST_STACK_TARGET || 'targets/graphite-rs-stack.json' }}
+      STACK_COMPOSE: compose.yaml
+      STACK_TARGET: targets/graphite-rs-stack.json
       CLICKHOUSE_USER: brownfield
       CLICKHOUSE_PASSWORD: brownfield-demo
       CLICKHOUSE_DATABASE: graphite
@@ -113,40 +126,55 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.9"
-      - name: Start Graphite stack
-        run: docker compose -f "$STACK_COMPOSE" up -d --build
-      - name: Wait for stack readiness
-        run: python3 scripts/ready.py
-      - name: Run conformance suite
+      - name: Prepare diagnostic directory
+        run: mkdir -p reports/ci
+      - name: Build, start, wait for health, and seed the Compose stack
         run: |
+          set -o pipefail
+          make up COMPOSE="docker compose" 2>&1 | tee reports/ci/up.log
+      - name: Verify the Compose stack end to end
+        run: |
+          set -o pipefail
+          ./scripts/verify.sh 2>&1 | tee reports/ci/verify.log
+      - name: Run golden-signal conformance against the Compose stack
+        run: |
+          set -o pipefail
           python3 -m conformance run \
             --target "$STACK_TARGET" \
             --no-lifecycle \
-            --report reports/graphite-rs-stack.json
-      - name: Upload conformance report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: graphite-rs-stack-report
-          path: reports/graphite-rs-stack.json
-          if-no-files-found: warn
+            --report reports/graphite-rs-stack.json 2>&1 | tee reports/ci/conformance.log
       - name: Run Prometheus metric smoke check
+        run: |
+          set -o pipefail
+          make metric-smoke 2>&1 | tee reports/ci/metric-smoke.log
+      - name: Collect container logs and conformance diffs
         if: always()
         run: |
-          python3 scripts/metric_smoke.py \
-            --target "$STACK_TARGET" \
-            --wait-seconds 120 \
-            --report reports/metric-smoke.json
-      - name: Upload metric smoke report
+          mkdir -p reports/ci
+          docker compose -f "$STACK_COMPOSE" ps -a > reports/ci/compose-ps.txt 2>&1 || true
+          docker compose -f "$STACK_COMPOSE" logs --no-color --timestamps --tail=2000 > reports/ci/container-logs.txt 2>&1 || true
+          python3 scripts/collect_diagnostics.py \
+            --out reports/ci/conformance-diffs.txt \
+            reports/graphite-rs-stack.json reports/metric-smoke.json || true
+          curl -fsS "http://127.0.0.1:9113/metrics" > reports/ci/graphite-web-exporter-metrics.txt 2>&1 || true
+          curl -fsS --get \
+            --data-urlencode 'query=histogram_quantile(0.95, sum by (le, route) (rate(graphite_web_http_request_duration_seconds_bucket[5m])))' \
+            "http://127.0.0.1:9090/api/v1/query" > reports/ci/prom-graphite-web-latency.json 2>&1 || true
+          curl -fsS --get \
+            --data-urlencode 'query=graphite_web_http_request_duration_seconds_bucket' \
+            "http://127.0.0.1:9090/api/v1/query" > reports/ci/prom-graphite-web-buckets.json 2>&1 || true
+      - name: Stop the Compose stack
+        if: always()
+        run: |
+          docker compose -f "$STACK_COMPOSE" down -v --remove-orphans > reports/ci/teardown.log 2>&1 || true
+      - name: Upload stack reports and failure diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: metric-smoke-report
-          path: reports/metric-smoke.json
+          name: graphite-rs-stack-e2e
+          path: |
+            reports/graphite-rs-stack.json
+            reports/metric-smoke.json
+            reports/ci/
           if-no-files-found: warn
-      - name: Stop Graphite stack
-        if: always()
-        run: |
-          if [ -n "${STACK_COMPOSE}" ]; then
-            docker compose -f "$STACK_COMPOSE" down -v --remove-orphans
-          fi
+          retention-days: 30

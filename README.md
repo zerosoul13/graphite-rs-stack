@@ -1,5 +1,8 @@
 # Brownfield ClickHouse-backed Graphite demo stack
 
+[![Proof freshness](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/proof-freshness.yml/badge.svg)](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/proof-freshness.yml)
+[![Golden-signal conformance](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/conformance.yml/badge.svg)](https://github.com/zerosoul13/graphite-rs-stack/actions/workflows/conformance.yml)
+
 This repository is a local-first walking skeleton that proves one complete path:
 
 ```
@@ -25,12 +28,40 @@ excluded). A capability counts only when it is implemented, parity-tested,
 Lean-proven and README-visible; nothing clears the Lean-proof gate yet.
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1
-(`9a857e8fb988b2ca75d15669d789f617ab014328`), and `graphite-web` / `graphite-api`
-v1.1.3 (`0886b7a`).
+(`9a857e8fb988b2ca75d15669d789f617ab014328`), `Graphite-web` 1.1.10
+(`6d5d845303eba9d1a2feeec58176420543374991`), `graphite-api` 1.1.3
+(`00a0e5bae2c03b9b824b6e22341525ef7ee0a91c`), and `Whisper` 1.1.10
+(`51f798fa5645cfff1f11c47d7a8adcead9177009`).
 
 See the [scorecard definition and movement rules](https://github.com/zerosoul13/carbon-relay-rs/blob/main/docs/scorecard/README.md)
 and the [published baseline](https://github.com/zerosoul13/carbon-relay-rs/blob/main/docs/scorecard/scorecard.md).
 Regenerate with `python3 docs/scorecard/vdc.py` (weekly, or on merge).
+
+## Proof Wall
+
+The README Proof Wall standard ([BRO-10](https://github.com/zerosoul13/carbon-relay-rs/blob/main/docs/standard/README-proof-wall.md))
+requires every status banner and compatibility-matrix row to agree with machine-readable
+evidence. The proof-freshness gate (`BRO-11`) compares those claims against
+`reports/local/*.json`, `go-carbon-rs/reports/parity-report.json`, the Lean proof manifest,
+and the pinned oracle references below. Missing, stale, or failing evidence is a hard
+failure, and no row may be labelled **Proven drop-in** without a Lean
+implementation-refinement proof.
+
+Run the check locally with `make proof-check` (or `python3 scripts/proof_freshness.py`);
+refresh the evidence summary and this table with `make proof-refresh`. The workflow runs
+on pull requests, pushes to `main`, and weekly on a schedule.
+
+<!-- proof-freshness:start -->
+**Proof-freshness check: PASS** — verified 2026-12-17. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
+
+| Component | Status banner | Matrix link | Latest conformance/parity report | Lean proof status | North-star score |
+| --- | --- | --- | --- | --- | --- |
+| carbon-relay-rs | Partial slice | [README](https://github.com/zerosoul13/carbon-relay-rs/blob/main/README.md#compatibility-matrix) | parity tests: 26 modules (no stored report) | none | 0.0% (baseline) |
+| go-carbon-rs | Partial slice | [README](https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v010) | 16/16 passed (`reports/local/go-carbon-rs.json`); parity 9/9 in-contract pass (component `reports/parity-report.json`) | model only — implementation refinement not proved | 0.0% (baseline) |
+| graphite-api-rs | Partial slice | [README](https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix) | 16/16 passed (`reports/local/go-carbon-rs.json`); 13/16 passed (`reports/local/bro4-local-conformance.json`); 13/13 applicable | model only — implementation refinement not proved | 0.0% (baseline) |
+
+Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a857e8`), `Graphite-web` 1.1.10 (`6d5d845`), `graphite-api` 1.1.3 (`00a0e5b`), `Whisper` 1.1.10 (`51f798f`).
+<!-- proof-freshness:end -->
 
 ## Cutover kit
 
@@ -196,11 +227,17 @@ make conformance
 # Run against this repository's Compose stack (managed lifecycle)
 make stack-conformance
 
+# Run the legacy graphite-api oracle profile (managed Compose lifecycle)
+make legacy-conformance
+
 # Run with the stack already up
 python3 -m conformance run \
   --target targets/graphite-rs-stack.json \
   --no-lifecycle \
   --report reports/graphite-rs-stack.json
+
+# Check pinned oracle consistency (matrix, contract, targets, Dockerfiles)
+make oracle-pins
 
 # Check the Prometheus metric contract and workload counters (stack must be up)
 make metric-smoke
@@ -209,7 +246,9 @@ make metric-smoke
 make proofs
 ```
 
-`targets/graphite-rs-stack.json` declares the full starter capability set now: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon-rs config checks. All 16 starter signals pass against the composed `go-carbon-rs` + `graphite-api-rs` + ClickHouse path in local evidence (`reports/local/go-carbon-rs.json`: 16 passed, 0 failed, 0 skipped). Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked; the Lean model proofs pass, while implementation-refinement proofs remain future work, so the ports stay labelled partial/unproven. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details.
+`targets/graphite-rs-stack.json` declares the full starter capability set now: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon-rs config checks. All 16 starter signals pass against the composed `go-carbon-rs` + `graphite-api-rs` + ClickHouse path in local evidence (`reports/local/go-carbon-rs.json`: 16 passed, 0 failed, 0 skipped) and in the containerized CI Compose stack ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541): 16 passed, 0 failed, 0 skipped). Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked; the Lean model proofs pass, while implementation-refinement proofs remain future work, so the ports stay labelled partial/unproven. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details.
+
+Pinned oracles are tracked in `oracles/pins.json` and [docs/oracle-matrix.md](docs/oracle-matrix.md); `make oracle-pins` and the `oracle-pins` CI job fail on silent pin drift. The nightly drift watch (`.github/workflows/nightly-drift-watch.yml`) runs the `graphite-web` and `graphite-api` oracle profiles, the Rust stack target, and component oracle parity, retains reports on the `nightly-reports` branch, and opens or updates a `drift-watch` GitHub issue with diffs on regression or upstream pin drift. Oracle pin changes require contract review, an ADR, and an updated matrix; see [docs/nightly-drift-watch.md](docs/nightly-drift-watch.md) and [ADR 0001](docs/adr/0001-nightly-parity-drift-watch-and-oracle-pins.md).
 
 ## Seed and verify flow
 
@@ -402,8 +441,19 @@ processes: `80/80` ClickHouse rows, `12/12` golden function targets through the
 Rust Graphite API and graphite-web, Prometheus `7/7` scrape targets up with all
 core metrics reporting, and Grafana returning series for all 12
 `graphite-golden` and 23 `stack-health` panels; `scripts/metric_smoke.py` passed
-`35/35` checks. Only the containerized `make up && make verify` pass remains a
-Podman/Docker-host obligation (see `docs/coverage.md`).
+`35/35` checks. The containerized path is verified by the required `rust-compose`
+job in `.github/workflows/conformance.yml`: it builds the Compose images with
+`make up COMPOSE="docker compose"` (build, health wait, seed), runs
+`scripts/verify.sh` (5/5 checks), the golden-signal conformance suite against
+`targets/graphite-rs-stack.json` (16/16 passed, 0 skipped), and `make
+metric-smoke` (35/35 checks), collects container logs and conformance diffs
+before tearing down, and uploads workflow artifacts. The
+`graphite-rs-stack-e2e` artifact includes `graphite-rs-stack.json`,
+`metric-smoke.json`, `ci/container-logs.txt`, and `ci/conformance-diffs.txt`,
+plus the step logs (uploaded from `reports/ci/`). Green main run:
+[https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541). The job runs on every pull request, push to `main`, and manual
+dispatch, including PRs that update the pinned component commits in the
+Dockerfiles.
 
 Graphite-web, ClickHouse, Grafana, Prometheus, and the graphite-web exporter are pinned components, not interim pieces.
 
@@ -422,11 +472,129 @@ Key metrics used by the dashboards:
 
 The **Brownfield Stack Health** dashboard (`uid: stack-health`, 23 panels) renders scrape/target health, ingestion accepted/rejected, relay delivery and drops, queue and spool backlog, ingest/ClickHouse writes and latency, ClickHouse storage/memory, Graphite API and graphite-web HTTP traffic, latency, function requests and query errors, graphite-web liveness, and Grafana HTTP traffic/latency. The **Graphite Golden Signals** dashboard renders all 12 starter functions over the seeded data.
 
+## Performance and soak
+
+Performance claims for the Rust stack are measured by repeatable harnesses against the
+pinned oracles, with published methodology and regression gates owned by each component.
+BRO-19 combines the component evidence here; the query/render half is published from
+[graphite-api-rs#3](https://github.com/zerosoul13/graphite-api-rs/issues/3) and the ingest
+half from [go-carbon-rs#2](https://github.com/zerosoul13/go-carbon-rs/issues/2).
+
+| Component | Scope | Harness and methodology | Published evidence |
+| --- | --- | --- | --- |
+| `carbon-relay-rs` | relay steady / saturated / spooled-outage Go vs Rust | [`bench/README.md`](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/README.md) | [`bench/results/latest.md`](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/results/latest.md) |
+| `go-carbon-rs` | ingest throughput, CPU/line, RSS, ClickHouse write latency + retention/restart soak | [`bench/README.md`](https://github.com/zerosoul13/go-carbon-rs/blob/main/bench/README.md) | [`bench/results/latest.md`](https://github.com/zerosoul13/go-carbon-rs/blob/main/bench/results/latest.md), [`soak-latest.md`](https://github.com/zerosoul13/go-carbon-rs/blob/main/bench/results/soak-latest.md) |
+| `graphite-api-rs` | p50/p95 query latency, throughput per function, ClickHouse query time + soak | [`bench/README.md`](https://github.com/zerosoul13/graphite-api-rs/blob/main/bench/README.md) | [`bench/results/latest.md`](https://github.com/zerosoul13/graphite-api-rs/blob/main/bench/results/latest.md), [`soak-latest.md`](https://github.com/zerosoul13/graphite-api-rs/blob/main/bench/results/soak-latest.md) |
+
+### go-carbon-rs ingest baseline (2026-12-17)
+
+Environment: AMD Ryzen 7 5700G, 16 CPUs, kernel 6.18.58.1-microsoft-standard-WSL2,
+shared sandbox VM; pinned oracle `go-carbon` v0.19.1
+(`9a857e8fb988b2ca75d15669d789f617ab014328`); subject `go-carbon-rs` commit
+`8b3ca3d`; ClickHouse `26.3.78.119` (stack-pinned image, default `async_insert=1`);
+3 alternating repeats with both binaries pinned to 2 CPUs; deterministic `1s:4h`
+payload with full storage verification. Values are medians; see the component reports
+for min–max ranges and methodology.
+
+| Scenario | Metric | Go oracle (Whisper) | go-carbon-rs (ClickHouse) |
+| --- | --- | --- | --- |
+| steady: 50,000 lines/s × 15 s | CPU µs/line | 3.25 | 0.88 |
+| | Peak RSS | 32.6 MB | 7.2 MB |
+| | End-to-end stored lines/s | 45,966 | 49,556 |
+| | ClickHouse batch write p50 / p95 | n/a (Whisper) | 59 / 59 ms |
+| throughput: 1,000,000-line closed-loop burst | Send burst lines/s | 2,703,752 | 5,942,925 |
+| | CPU µs/line | 0.81 | 0.57 |
+| | Peak RSS | 52.4 MB | 23.3 MB |
+| | End-to-end stored lines/s | 500,971 | 127,506 |
+| | ClickHouse batch write p50 / p95 | n/a (Whisper) | 58 / 59 ms |
+
+Soak (180 s at 10,000 lines/s = 1.8M lines, then 10 s / 100k post-restart): **PASS** —
+1,900,002 unique rows (all sent lines plus in-retention probes), zero write errors,
+zero unexpected rejections, graceful restart exit 0 with row count unchanged, peak RSS
+6.1 MB (0.6 MB growth), ClickHouse write p50/p95 59/60 ms.
+
+**Caveats:** the oracle persists to Whisper and the subject to ClickHouse, so CPU and
+peak RSS are ingest-process metrics under different storage engines, and ClickHouse
+write latency is subject-only (not a Go-vs-Rust latency comparison). The stack-pinned
+ClickHouse image enables `async_insert=1` with a 50 ms minimum busy timeout, which
+accounts for the ~59 ms per-batch insert latency and limits default-configuration
+end-to-end burst throughput. Numbers are evidence for the recorded shared host, not a
+production SLA; no drop-in or performance claim beyond the measured environment is made.
+
+### graphite-api-rs query/render baseline (2026-12-17)
+
+Environment: AMD Ryzen 7 5700G, 16 CPUs, kernel 6.18.58.1-microsoft-standard-WSL2,
+shared sandbox VM; pinned oracle `graphite-web` 1.1.10
+(`6d5d845303eba9d1a2feeec58176420543374991`) reading Whisper 1.1.10; subject
+`graphite-api-rs` commit `0c5d6d0` (benchmark) / `21b3723` (soak); ClickHouse
+`27.1.1.490` with `system.query_log` enabled on the local published run (CI service
+container pins `26.3.78.119`); 3 alternating repeats with both server processes pinned to
+2 CPUs and Graphite-web caches disabled; deterministic 63-series × 360-slot / 6-hour
+dataset (22,590 points) seeded into both Whisper and ClickHouse; 18 render queries
+(raw + 17 starter functions) with exact response-parity verification before measurement;
+ClickHouse SELECT timings use `system.query_log` exact quantiles. Values are medians;
+ranges, CPU per request, loaded p95, and per-run evidence are in the component
+[`bench/results/latest.md`](https://github.com/zerosoul13/graphite-api-rs/blob/main/bench/results/latest.md).
+
+| Function | Oracle p50 / p95 ms | graphite-api-rs p50 / p95 ms | Oracle req/s | graphite-api-rs req/s | Subject CH query p50 / p95 ms |
+| --- | --- | --- | --- | --- | --- |
+| `raw` | 4.68 / 5.68 | 7.67 / 8.53 | 240.74 | 133.05 | 3.00 / 4.00 |
+| `alias` | 5.20 / 5.96 | 7.70 / 8.65 | 203.91 | 131.78 | 3.00 / 4.00 |
+| `aliasByNode` | 5.26 / 6.26 | 7.76 / 9.02 | 201.33 | 132.10 | 3.00 / 4.00 |
+| `scale` | 5.94 / 7.17 | 7.62 / 9.47 | 195.27 | 131.36 | 3.00 / 4.00 |
+| `offset` | 5.34 / 6.14 | 7.70 / 8.71 | 201.43 | 130.40 | 3.00 / 4.00 |
+| `sumSeries` | 34.67 / 36.47 | 11.08 / 14.20 | 28.84 | 89.34 | 4.00 / 5.00 |
+| `averageSeries` | 34.85 / 37.13 | 11.76 / 13.94 | 28.61 | 92.24 | 4.00 / 5.00 |
+| `maxSeries` | 35.12 / 39.62 | 11.37 / 13.04 | 27.83 | 89.80 | 4.00 / 5.00 |
+| `minSeries` | 35.07 / 36.90 | 11.05 / 13.81 | 28.41 | 91.28 | 4.00 / 5.00 |
+| `diffSeries` | 8.17 / 9.62 | 11.36 / 13.67 | 123.00 | 88.86 | 3.00 / 4.00 |
+| `keepLastValue` | 5.53 / 6.29 | 7.19 / 8.94 | 205.84 | 139.17 | 3.00 / 4.00 |
+| `transformNull` | 5.89 / 7.19 | 7.38 / 9.00 | 198.51 | 141.41 | 3.00 / 3.00 |
+| `derivative` | 5.10 / 6.41 | 7.78 / 8.89 | 213.85 | 130.77 | 3.00 / 4.00 |
+| `nonNegativeDerivative` | 5.07 / 6.22 | 7.85 / 8.55 | 210.64 | 132.57 | 3.00 / 4.00 |
+| `divideSeries` | 7.85 / 9.24 | 11.52 / 13.24 | 129.68 | 89.86 | 3.00 / 3.00 |
+| `movingAverage` | 7.92 / 8.94 | 7.76 / 9.41 | 129.49 | 131.56 | 3.00 / 3.00 |
+| `summarize` | 5.49 / 6.29 | 7.71 / 8.75 | 195.46 | 132.76 | 3.00 / 4.00 |
+| `seriesByTag` | 7.42 / 8.09 | 7.73 / 8.53 | 177.63 | 133.75 | 3.00 / 3.00 |
+
+All 18 queries matched the oracle exactly (`max_abs_diff=0.0`); baseline regression gate
+**PASS — 218/218 checks**. Peak RSS: Graphite-web oracle 58.75 MB,
+`graphite-api-rs` 5.38 MB. Wildcard 20-series aggregations are faster on the Rust subject
+(e.g. `sumSeries` p95 14.20 vs 36.47 ms; 89.34 vs 28.84 req/s); simple single-series
+queries are faster on Graphite-web (e.g. `raw` p50 4.68 vs 7.67 ms; 240.74 vs 133.05
+req/s) because each subject render issues a ClickHouse metadata SELECT plus data SELECT
+over HTTP and `tiny_http` serves one request at a time. ClickHouse SELECT p50/p95 was
+3–4 / 3–5 ms.
+
+Soak (180 s at 40 req/s = 7,200 requests + 400 post-restart, all 18 queries mixed):
+**PASS — 17/17 assertions** — zero failed requests, zero ClickHouse query errors;
+sustained p95 12.57 ms, peak RSS 4.96 MB (0.27 MB growth), 15,200 ClickHouse queries with
+zero errors; 6/6 retention/window probes before and after restart (active window, `from`
+exclusive / `until` inclusive, stale 25h-old point outside the active window, future
+clipping, `MAX_RANGE_SECONDS` rejection); SIGTERM exit `-15` left 22,594 ClickHouse rows
+unchanged, restart ready in 0.15 s with identical canonical responses, post-restart phase
+p95 12.46 ms. See the component
+[`bench/results/soak-latest.md`](https://github.com/zerosoul13/graphite-api-rs/blob/main/bench/results/soak-latest.md).
+
+**Caveats:** the oracle renders from local Whisper files inside the Python process and the
+subject from ClickHouse over HTTP, so latency/throughput/CPU compare complete render paths
+over different storage engines; ClickHouse query latency is subject-only (not a
+Python-vs-Rust storage comparison). Graphite-web's dev server is threaded while
+`graphite-api-rs` is single-threaded. Effective 24h ingest retention is owned by ingest and
+covered by the go-carbon-rs soak above; the API is read-only and its soak asserts
+query-time window/future-clipping/range bounds. `graphite-api-rs` has no custom SIGTERM
+handler, so the soak records termination by signal and verifies clean restart. The PR
+`performance-gate` job and weekly/manual full benchmark + soak workflow are configured but
+have not been executed from the local sandbox; hosted-runner calibration and legacy
+`--profile graphite-api` oracle benchmarking remain pending. Numbers are evidence for the
+recorded shared host, not a production SLA; no drop-in or performance claim beyond the
+measured environment is made.
+
 ## Known limitations
 
 - Local single-node demo only; default credentials and loopback host bindings are not production hardening.
 - `go-carbon-rs` is a slice, not a full go-carbon replacement: it writes ClickHouse instead of Whisper, does not serve `[carbonserver]`, does not apply Whisper rollups/aggregation, and lacks carbonlink/gRPC/protobuf/msgpack inputs and Whisper file migration. Implementation refinement is not Lean-proved, so the port remains partial/unproven; see the `go-carbon-rs` README compatibility matrix and deliberate-difference list.
-- `graphite-api-rs` implements the approved contract starter function/tag set and golden-fixture functions, not the full Graphite catalog. It caps requests by `MAX_RANGE_SECONDS` and 100,000 data points; legacy graphite-api YAML/Python config files are not parsed (`GRAPHITE_API_CONFIG` is rejected explicitly). Graph image rendering is not part of the verified path; JSON/msgpack/CSV API rendering is. Full containerized Compose/Grafana end-to-end remains exercised only in CI on a container host, not in this environment.
+- `graphite-api-rs` implements the approved contract starter function/tag set and golden-fixture functions, not the full Graphite catalog. It caps requests by `MAX_RANGE_SECONDS` and 100,000 data points; legacy graphite-api YAML/Python config files are not parsed (`GRAPHITE_API_CONFIG` is rejected explicitly). Graph image rendering is not part of the verified path; JSON/msgpack/CSV API rendering is. Full containerized Compose/Grafana end-to-end is exercised in CI ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)); the local sandbox has no Docker/Podman runtime, so local evidence above uses loopback processes.
 - Graphite-web has no native Prometheus endpoint. Its HTTP/function/latency metrics are measured by the `graphite-web-exporter` sidecar; requests sent directly to the internal `graphite-web:8000` address bypass instrumentation.
 - `carbon-relay-rs` listens on TCP only; UDP Carbon ingress goes directly to `ingest` and is not relayed.
 - `scripts/seed.py` intentionally replaces the four `golden.*` series each time it runs so expected `movingAverage` results remain deterministic. Do not reuse those metric names for unrelated data.
@@ -460,3 +628,13 @@ cargo fmt --all -- --check
 ```
 
 These cover the Carbon parser, ClickHouse query helpers, series alignment and discovery, the 12 function implementations, golden fixture expectations, and Prometheus metric rendering.
+
+## Releasing
+
+Releases are tag-gated by the single shared checklist in
+[docs/release-gate.md](docs/release-gate.md). The stack `.github/workflows/release.yml`
+calls the same reusable workflow as component repositories
+(`.github/workflows/component-release.yml`), enforcing version/contract/suite/
+CHANGELOG/pin consistency, conformance, Lean proofs, metric smoke and Compose
+smoke before publishing the contract bundle, reports, SBOM and release notes
+stating the proven surface and known gaps. See [CHANGELOG.md](CHANGELOG.md).

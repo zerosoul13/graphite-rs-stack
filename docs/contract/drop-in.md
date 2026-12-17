@@ -52,7 +52,7 @@ The legacy profile is supported for migrations from `graphite-api`. It does not 
 
 ### 2.3 ClickHouse storage pin
 
-The ClickHouse example stack uses `clickhouse/clickhouse-server:24.8.14.39-alpine@sha256:b002e56ed5c16e224c312527f6fcba7e77216fec5d7a88a7828f59efc614feb5` with the schema in `docker/clickhouse/init/001-schema.sql`.
+The ClickHouse example stack uses `clickhouse/clickhouse-server:26.3.78.119` (the same tag as `compose.yaml` and `targets/graphite-rs-stack.json`) with the schema in `docker/clickhouse/init/001-schema.sql`.
 
 ## 3. Conformance Model
 
@@ -225,10 +225,10 @@ The following are outside version `0.1.0` of this contract. A target is not judg
 These items were recorded at contract version `0.1.0` and must be resolved or explicitly accepted before a release claim:
 
 1. **Suite location (resolved).** The product owner selected the `zerosoul13/graphite-rs-stack` repository. The suite lives at its root in `conformance/`, `signals/`, `targets/`, `docs/contract/`, and `proofs/lean/`.
-2. **Local container execution remains unavailable.** This workspace has no Docker/Podman runtime, so local evidence was produced with the pinned go-carbon, Graphite-web, and legacy graphite-api processes and Whisper. The Compose definitions run in GitHub Actions on `.github/workflows/conformance.yml`; CI is the containerized reference path.
+2. **Container execution is verified in CI; the local sandbox has no Docker/Podman runtime.** Local evidence was produced with the pinned go-carbon, Graphite-web, and legacy graphite-api processes and Whisper. The Compose definitions run in GitHub Actions on `.github/workflows/conformance.yml` in the required `rust-compose` job (`make up`, `scripts/verify.sh`, conformance against `targets/graphite-rs-stack.json`, and `make metric-smoke`); the green main run at https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541 passes all 16 starter signals with exit code `0` plus `5/5` verify checks and `35/35` metric-smoke checks.
 3. **ClickHouse runtime smoke runs in CI.** The storage adapter passes its unit tests, and CI runs `scripts/clickhouse_smoke.py` against the pinned ClickHouse container. A local container smoke remains optional for contributors with Docker or Podman installed.
 4. **ClickHouse retention mismatch.** The example ClickHouse DDL uses a 30-day TTL while the reference retention signal requires an effective 24-hour window. See `DROP-STO-02`; implementers must enforce the configured retention policy rather than assuming the TTL removes data in time.
-5. **Rust stack coverage is partial (starter slice passes).** `targets/graphite-rs-stack.json` defines the concrete Compose target and claims plaintext/pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon config checks. `go-carbon-rs` supplies ingestion, tag normalization, effective 24-hour retention, storage writes, and go-carbon config acceptance; `graphite-api-rs` supplies the starter function set, tags/`seriesByTag`, the `(from, until]` grid (`DROP-API-02`), and future clipping. Combined local conformance passes all 16 starter signals; container execution runs in CI. Implementation-refinement proofs are not yet checked, so no release claim may say "drop-in" until the applicable suite passes in CI and the Lean proof obligations are complete.
+5. **Rust stack coverage is partial (starter slice passes).** `targets/graphite-rs-stack.json` defines the concrete Compose target and claims plaintext/pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon config checks. `go-carbon-rs` supplies ingestion, tag normalization, effective 24-hour retention, storage writes, and go-carbon config acceptance; `graphite-api-rs` supplies the starter function set, tags/`seriesByTag`, the `(from, until]` grid (`DROP-API-02`), and future clipping. Combined local conformance passes all 16 starter signals, and the containerized CI stack passes all 16 starter signals in the same suite with exit code `0` ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)). Implementation-refinement proofs are not yet checked, so no release claim may say "drop-in" until the applicable suite passes in CI and the Lean proof obligations are complete.
 6. **Coverage is intentionally small.** The starter set prioritizes a reviewable weekend milestone. Additional functions, protocols, config options, and storage paths require new fixtures and a contract revision where they add or tighten obligations.
 
 ## 8. Formal Equivalence and Lean 4 Proof Obligations
@@ -267,6 +267,7 @@ Rules:
 3. `profile_overrides` are permitted only for a documented, pinned oracle divergence and must name the affected profile and signal.
 4. A target is release-ready only when CI runs the applicable signals and produces exit code `0` with no failed or errored observations.
 5. Product-owner approval on `BRO-1` on 2026-12-17 records this version as the reviewed contract. Any later semantic change requires a new contract version and must update the referenced port and proof tasks together.
+6. An oracle pin change MUST be reviewed under this section, recorded in an ADR under `docs/adr/`, and applied together to `oracles/pins.json`, `docs/oracle-matrix.md`, the pin tables in Section 2, target `oracles` metadata, reference Dockerfiles, and component oracle build scripts. `scripts/check_oracle_pins.py` enforces this consistency in CI, and the nightly drift watch reports newer upstream releases without silently upgrading any pin.
 
 Review checklist:
 
