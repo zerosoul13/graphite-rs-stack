@@ -1,0 +1,681 @@
+#!/usr/bin/env python3
+"""Verify the end-to-end Brownfield Graphite stack."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import sys
+import time
+import urllib.parse
+from typing import Any, Callable, Iterable
+
+from stacklib import (
+    FIXTURES_DIR,
+    body_snippet,
+    clickhouse_query_text,
+    clickhouse_table,
+    decode_json,
+    grafana_auth_header,
+    http_request,
+    load_fixture,
+    load_seed_window,
+    service_urls,
+    sql_metric_list,
+)
+
+TOLERANCE = 1e-9
+EXPECTED_PROMETHEUS_JOBS = (
+    "prometheus",
+    "blackbox-exporter",
+    "clickhouse",
+    "ingest",
+    "graphite-api",
+    "graphite-web",
+    "grafana",
+)
+
+
+class CheckFailure(RuntimeError):
+    pass
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise CheckFailure(message)
+
+
+def is_number(value: Any) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(float(value))
+    )
+
+
+def value_matches(actual: Any, expected: Any) -> bool:
+    if expected is None:
+        return actual is None
+    if not is_number(actual):
+        return False
+    return abs(float(actual) - float(expected)) <= TOLERANCE
+
+
+def first_value_mismatch(
+    actual: list[Any], expected: list[Any]
+) -> tuple[int, Any, Any] | None:
+    if len(actual) != len(expected):
+        return None
+    for index, (actual_value, expected_value) in enumerate(zip(actual, expected)):
+        if not value_matches(actual_value, expected_value):
+            return index, actual_value, expected_value
+    return None
+
+
+def compare_render_series(
+    payload: Any, fixture: dict[str, Any], window: dict[str, Any], location: str
+) -> None:
+    label = f"{fixture['name']} ({fixture['target']})"
+    require(
+        isinstance(payload, list) and len(payload) == 1,
+        f"{location} {label}: expected exactly 1 series, got {type(payload).__name__}"
+        + (f" with {len(payload)} items" if isinstance(payload, list) else ""),
+    )
+    series = payload[0]
+    require(isinstance(series, dict), f"{location} {label}: series is not an object")
+    require(
+        series.get("target") == fixture["expected_name"],
+        f"{location} {label}: name {series.get('target')!r}, expected {fixture['expected_name']!r}",
+    )
+    datapoints = series.get("datapoints")
+    expected_values = fixture["expected_values"]
+    require(
+        isinstance(datapoints, list),
+        f"{location} {label}: datapoints is not a list",
+    )
+    require(
+        len(datapoints) == len(expected_values),
+        f"{location} {label}: {len(datapoints)} points, expected {len(expected_values)}",
+    )
+
+    actual_values: list[Any] = []
+    actual_times: list[int] = []
+    for index, point in enumerate(datapoints):
+        require(
+            isinstance(point, list) and len(point) == 2,
+            f"{location} {label}: point {index} is not [value, timestamp]",
+        )
+        actual_values.append(point[0])
+        actual_times.append(point[1])
+
+    mismatch = first_value_mismatch(actual_values, expected_values)
+    require(
+        mismatch is None,
+        f"{location} {label}: value mismatch at point {mismatch[0] if mismatch else '?'}"
+        + (f" ({mismatch[1]!r} vs {mismatch[2]!r})" if mismatch else ""),
+    )
+    expected_times = [
+        window["from"] + index * window["step"]
+        for index in range(len(expected_values))
+    ]
+    require(
+        actual_times == expected_times,
+        f"{location} {label}: timestamps do not align to the seeded window",
+    )
+
+
+def render_url(base_url: str, target: str, window: dict[str, Any]) -> str:
+    query = urllib.parse.urlencode(
+        {
+            "target": target,
+            "from": window["from"],
+            "until": window["until"],
+            "format": "json",
+        }
+    )
+    return f"{base_url}/render?{query}"
+
+
+def check_render_functions(
+    base_url: str,
+    functions: list[dict[str, Any]],
+    window: dict[str, Any],
+    location: str,
+) -> None:
+    failures: list[str] = []
+    for fixture in functions:
+        try:
+            response = http_request(
+                render_url(base_url, fixture["target"], window), timeout=20.0
+            )
+            payload = decode_json(response, f"{location} {fixture['name']}")
+            compare_render_series(payload, fixture, window, location)
+        except Exception as error:  # noqa: BLE001 - aggregate per-function failures
+            failures.append(f"{fixture['name']}: {error}")
+    if failures:
+        preview = "; ".join(failures[:4])
+        suffix = f"; and {len(failures) - 4} more" if len(failures) > 4 else ""
+        raise CheckFailure(
+            f"{len(functions) - len(failures)}/{len(functions)} targets passed: {preview}{suffix}"
+        )
+
+
+def check_metric_find(base_url: str, golden_names: set[str], location: str) -> None:
+    query = urllib.parse.urlencode({"format": "json", "query": "golden.*.*"})
+    response = http_request(
+        f"{base_url}/metrics/find?{query}", timeout=10.0
+    )
+    nodes = decode_json(response, f"{location} find")
+    require(isinstance(nodes, list), f"{location}: find response is not a list")
+    leaves = {
+        node.get("path")
+        for node in nodes
+        if isinstance(node, dict) and node.get("is_leaf") is True
+    }
+    missing = sorted(golden_names - leaves)
+    require(
+        not missing,
+        f"{location}: find is missing golden leaves {', '.join(missing)}",
+    )
+
+
+def check_clickhouse(
+    window: dict[str, Any], signals: dict[str, Any]
+) -> str:
+    metrics = signals["metrics"]
+    names = [metric["name"] for metric in metrics]
+    query = (
+        f"SELECT metric, toUnixTimestamp(timestamp) AS ts, value "
+        f"FROM {clickhouse_table()} FINAL "
+        f"WHERE timestamp >= toDateTime({window['from']}) "
+        f"AND timestamp < toDateTime({window['until']}) "
+        f"AND metric IN ({sql_metric_list(names)}) "
+        f"ORDER BY metric, ts FORMAT JSONEachRow"
+    )
+    text = clickhouse_query_text(query)
+    rows = [json.loads(line) for line in text.splitlines() if line.strip()]
+
+    actual: dict[tuple[str, int], float] = {}
+    for row in rows:
+        key = (str(row["metric"]), int(row["ts"]))
+        require(key not in actual, f"duplicate ClickHouse row for {key}")
+        actual[key] = float(row["value"])
+
+    expected: dict[tuple[str, int], float] = {}
+    for metric in metrics:
+        name = metric["name"]
+        for index, value in enumerate(metric["values"]):
+            expected[(name, window["from"] + index * window["step"])] = float(value)
+
+    missing = expected.keys() - actual.keys()
+    extra = actual.keys() - expected.keys()
+    require(
+        not missing,
+        f"ClickHouse is missing {len(missing)} expected golden rows",
+    )
+    require(
+        not extra,
+        f"ClickHouse has {len(extra)} unexpected rows in the seeded window",
+    )
+    for key, expected_value in expected.items():
+        require(
+            value_matches(actual[key], expected_value),
+            f"ClickHouse value mismatch for {key}: got {actual[key]!r}, expected {expected_value!r}",
+        )
+
+    return (
+        f"{len(expected)}/{len(expected)} golden rows match fixtures in "
+        f"{clickhouse_table()} for timestamps {window['from']}..{window['until']}."
+    )
+
+
+def check_rust_api(
+    urls: dict[str, str],
+    window: dict[str, Any],
+    signals: dict[str, Any],
+    functions: list[dict[str, Any]],
+) -> str:
+    base = urls["graphite_api"]
+    ready = http_request(base + "/readyz", timeout=5.0)
+    require(ready.status == 200, f"graphite-api /readyz returned HTTP {ready.status}")
+
+    golden_names = {metric["name"] for metric in signals["metrics"]}
+    index = decode_json(
+        http_request(base + "/metrics/index.json", timeout=10.0),
+        "graphite-api index",
+    )
+    require(isinstance(index, list), "graphite-api /metrics/index.json is not a list")
+    missing_index = sorted(golden_names - set(index))
+    require(
+        not missing_index,
+        f"graphite-api index is missing {', '.join(missing_index)}",
+    )
+    check_metric_find(base, golden_names, "graphite-api")
+    check_render_functions(base, functions, window, "graphite-api")
+    return (
+        f"{len(functions)}/{len(functions)} golden function targets match; "
+        f"all {len(golden_names)} golden metrics are indexed and discoverable."
+    )
+
+
+def check_graphite_web(
+    urls: dict[str, str],
+    window: dict[str, Any],
+    signals: dict[str, Any],
+    functions: list[dict[str, Any]],
+) -> str:
+    base = urls["graphite_web"]
+    golden_names = {metric["name"] for metric in signals["metrics"]}
+    check_metric_find(base, golden_names, "graphite-web")
+    check_render_functions(base, functions, window, "graphite-web")
+    return (
+        f"{len(functions)}/{len(functions)} golden function targets match "
+        f"end to end through graphite-web."
+    )
+
+
+def prometheus_query(prometheus_url: str, expression: str) -> list[dict[str, Any]]:
+    query = urllib.parse.urlencode({"query": expression})
+    response = http_request(
+        f"{prometheus_url}/api/v1/query?{query}", timeout=10.0
+    )
+    payload = decode_json(response, f"Prometheus query {expression!r}")
+    require(
+        payload.get("status") == "success",
+        f"Prometheus query {expression!r} returned status {payload.get('status')!r}",
+    )
+    return payload.get("data", {}).get("result", [])
+
+
+def inspect_prometheus_targets(prometheus_url: str) -> list[str]:
+    response = http_request(
+        f"{prometheus_url}/api/v1/targets?state=active", timeout=10.0
+    )
+    payload = decode_json(response, "Prometheus targets")
+    by_job: dict[str, list[dict[str, Any]]] = {}
+    for target in payload.get("data", {}).get("activeTargets", []):
+        job = target.get("labels", {}).get("job")
+        if job:
+            by_job.setdefault(job, []).append(target)
+
+    problems: list[str] = []
+    for job in EXPECTED_PROMETHEUS_JOBS:
+        targets = by_job.get(job, [])
+        if not targets:
+            problems.append(f"{job} (missing)")
+            continue
+        down = [
+            target
+            for target in targets
+            if target.get("health") != "up"
+        ]
+        if down:
+            detail = "; ".join(
+                (target.get("lastError") or target.get("health") or "down")
+                for target in down
+            )
+            problems.append(f"{job} (down: {detail})")
+    return problems
+
+
+def check_prometheus(urls: dict[str, str]) -> str:
+    prometheus = urls["prometheus"]
+    deadline = time.monotonic() + 60.0
+    target_problems: list[str] = []
+    while True:
+        try:
+            target_problems = inspect_prometheus_targets(prometheus)
+        except Exception as error:  # noqa: BLE001 - retry while Prometheus starts
+            target_problems = [str(error)]
+        if not target_problems:
+            break
+        if time.monotonic() >= deadline:
+            raise CheckFailure(
+                "Prometheus targets are not healthy: " + "; ".join(target_problems)
+            )
+        time.sleep(2.0)
+
+    metric_conditions = [
+        (
+            "ingested points accepted",
+            "sum(brownfield_ingest_points_accepted_total) >= 80",
+        ),
+        (
+            "ClickHouse rows written",
+            "sum(brownfield_ingest_clickhouse_rows_written_total) >= 80",
+        ),
+        (
+            "graphite-web HTTP probe",
+            'probe_success{job="graphite-web"} == 1',
+        ),
+        (
+            "Graphite API ClickHouse queries",
+            "sum(brownfield_graphite_api_clickhouse_queries_total) > 0",
+        ),
+        ("ClickHouse Prometheus endpoint", 'ClickHouse_Info{job="clickhouse"} == 1'),
+        ("ingest build info", "brownfield_ingest_build_info == 1"),
+        ("graphite-api build info", "brownfield_graphite_api_build_info == 1"),
+    ]
+    missing: list[str] = []
+    deadline = time.monotonic() + 60.0
+    while True:
+        missing = []
+        for description, expression in metric_conditions:
+            try:
+                if not prometheus_query(prometheus, expression):
+                    missing.append(description)
+            except Exception as error:  # noqa: BLE001 - retry until scraped
+                missing.append(f"{description} ({error})")
+        if not missing:
+            break
+        if time.monotonic() >= deadline:
+            raise CheckFailure(
+                "Prometheus has not scraped required metrics: " + "; ".join(missing)
+            )
+        time.sleep(2.0)
+
+    return (
+        f"{len(EXPECTED_PROMETHEUS_JOBS)}/{len(EXPECTED_PROMETHEUS_JOBS)} scrape targets "
+        f"are up; ingest, ClickHouse, graphite-web probe, and Graphite API metrics are present."
+    )
+
+
+def iter_panels(panels: Iterable[dict[str, Any]]) -> Iterable[dict[str, Any]]:
+    for panel in panels:
+        if panel.get("type") == "row":
+            yield from iter_panels(panel.get("panels", []))
+        else:
+            yield panel
+
+
+def frames_have_series(frames: list[dict[str, Any]]) -> bool:
+    for frame in frames:
+        columns = frame.get("data", {}).get("values", [])
+        if not isinstance(columns, list) or len(columns) < 2:
+            continue
+        for column in columns[1:]:
+            if not isinstance(column, list):
+                continue
+            for value in column:
+                if is_number(value):
+                    return True
+    return False
+
+
+def query_grafana_panel(
+    grafana_url: str,
+    auth: dict[str, str],
+    kind: str,
+    panel: dict[str, Any],
+    time_from: str,
+    time_to: str,
+) -> list[str]:
+    queries: list[dict[str, Any]] = []
+    for target in panel.get("targets", []):
+        ref_id = target.get("refId", "A")
+        datasource = target.get("datasource") or panel.get("datasource")
+        if kind == "graphite":
+            queries.append(
+                {
+                    "refId": ref_id,
+                    "datasource": datasource,
+                    "target": target.get("target", ""),
+                }
+            )
+        else:
+            query: dict[str, Any] = {
+                "refId": ref_id,
+                "datasource": datasource,
+                "expr": target.get("expr", ""),
+            }
+            if target.get("instant"):
+                query["instant"] = True
+            queries.append(query)
+
+    if not queries:
+        return ["panel has no query targets"]
+
+    payload = {"queries": queries, "from": time_from, "to": time_to}
+    response = http_request(
+        f"{grafana_url}/api/ds/query",
+        method="POST",
+        body=json.dumps(payload).encode("utf-8"),
+        headers={**auth, "Content-Type": "application/json"},
+        timeout=20.0,
+    )
+    if response.status != 200:
+        return [f"HTTP {response.status}: {body_snippet(response)}"]
+    try:
+        data = json.loads(response.body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        return [f"invalid JSON: {error}"]
+
+    problems: list[str] = []
+    results = data.get("results", {}) if isinstance(data, dict) else {}
+    for query in queries:
+        ref_id = query["refId"]
+        result = results.get(ref_id)
+        if not isinstance(result, dict):
+            problems.append(f"{ref_id}: missing result")
+            continue
+        if result.get("error"):
+            problems.append(f"{ref_id}: {result['error']}")
+            continue
+        if result.get("status", 200) != 200:
+            problems.append(f"{ref_id}: status {result.get('status')}")
+            continue
+        frames = result.get("frames", [])
+        if not frames:
+            problems.append(f"{ref_id}: no frames")
+        elif not frames_have_series(frames):
+            problems.append(f"{ref_id}: no numeric series values")
+    return problems
+
+
+def check_grafana(
+    urls: dict[str, str], window: dict[str, Any]
+) -> str:
+    grafana = urls["grafana"]
+    auth = grafana_auth_header()
+
+    health = decode_json(
+        http_request(grafana + "/api/health", headers=auth, timeout=10.0),
+        "Grafana health",
+    )
+    require(
+        isinstance(health, dict) and health.get("database") == "ok",
+        f"Grafana health check failed: {health!r}",
+    )
+
+    datasources: dict[str, dict[str, Any]] = {}
+    deadline = time.monotonic() + 60.0
+    while True:
+        response = http_request(
+            grafana + "/api/datasources", headers=auth, timeout=10.0
+        )
+        listed = decode_json(response, "Grafana datasources")
+        if isinstance(listed, list):
+            datasources = {
+                str(item["uid"]): item
+                for item in listed
+                if isinstance(item, dict) and "uid" in item
+            }
+        problems = [
+            f"{name} datasource missing (expected type {expected_type})"
+            for name, expected_type in (
+                ("graphite", "graphite"),
+                ("prometheus", "prometheus"),
+            )
+            if name not in datasources
+            or datasources[name].get("type") != expected_type
+        ]
+        if not problems:
+            break
+        if time.monotonic() >= deadline:
+            raise CheckFailure("; ".join(problems))
+        time.sleep(2.0)
+
+    pending_health = {"graphite", "prometheus"}
+    health_errors: dict[str, str] = {}
+    deadline = time.monotonic() + 60.0
+    while pending_health:
+        for uid in sorted(pending_health):
+            try:
+                response = http_request(
+                    f"{grafana}/api/datasources/uid/{uid}/health",
+                    headers=auth,
+                    timeout=15.0,
+                )
+                payload = decode_json(response, f"Grafana {uid} datasource health")
+                if payload.get("status") == "OK":
+                    pending_health.discard(uid)
+                    health_errors.pop(uid, None)
+                else:
+                    health_errors[uid] = str(payload.get("message") or payload)
+            except Exception as error:  # noqa: BLE001 - retry while services warm up
+                health_errors[uid] = str(error)
+        if not pending_health:
+            break
+        if time.monotonic() >= deadline:
+            raise CheckFailure(
+                "Grafana datasource health failed: "
+                + "; ".join(
+                    f"{uid}: {health_errors.get(uid, 'not healthy')}"
+                    for uid in sorted(pending_health)
+                )
+            )
+        time.sleep(2.0)
+
+    dashboard_specs = [
+        ("graphite-golden", "graphite", str(window["from"] * 1000), str(window["until"] * 1000)),
+        ("stack-health", "prometheus", "now-30m", "now"),
+    ]
+    panels: list[dict[str, Any]] = []
+    counts: dict[str, int] = {}
+    deadline = time.monotonic() + 60.0
+    while True:
+        panels = []
+        missing_dashboards: list[str] = []
+        for uid, kind, time_from, time_to in dashboard_specs:
+            try:
+                response = http_request(
+                    f"{grafana}/api/dashboards/uid/{uid}",
+                    headers=auth,
+                    timeout=10.0,
+                )
+                payload = decode_json(response, f"Grafana dashboard {uid}")
+                require(
+                    payload.get("meta", {}).get("provisioned") is True,
+                    f"dashboard {uid} is not provisioned from a file",
+                )
+                dashboard_panels = list(iter_panels(payload["dashboard"]["panels"]))
+                require(dashboard_panels, f"dashboard {uid} has no panels")
+                counts[uid] = len(dashboard_panels)
+                for panel in dashboard_panels:
+                    panels.append(
+                        {
+                            "uid": uid,
+                            "kind": kind,
+                            "panel": panel,
+                            "from": time_from,
+                            "to": time_to,
+                            "key": f"{uid}:{panel.get('title', panel.get('id'))}",
+                        }
+                    )
+            except Exception as error:  # noqa: BLE001 - wait for provisioning
+                missing_dashboards.append(f"{uid}: {error}")
+        if not missing_dashboards:
+            break
+        if time.monotonic() >= deadline:
+            raise CheckFailure("; ".join(missing_dashboards))
+        time.sleep(2.0)
+
+    pending = {item["key"]: item for item in panels}
+    panel_errors: dict[str, list[str]] = {}
+    deadline = time.monotonic() + 60.0
+    while pending:
+        for key in list(pending):
+            item = pending[key]
+            try:
+                problems = query_grafana_panel(
+                    grafana,
+                    auth,
+                    item["kind"],
+                    item["panel"],
+                    item["from"],
+                    item["to"],
+                )
+            except Exception as error:  # noqa: BLE001 - retry until scraped
+                problems = [str(error)]
+            if problems:
+                panel_errors[key] = problems
+            else:
+                panel_errors.pop(key, None)
+                pending.pop(key, None)
+        if not pending:
+            break
+        if time.monotonic() >= deadline:
+            preview = "; ".join(
+                f"{key} ({', '.join(panel_errors.get(key, ['no series']))})"
+                for key in list(pending)[:5]
+            )
+            raise CheckFailure(f"{len(pending)} panels did not return series: {preview}")
+        time.sleep(2.0)
+
+    return (
+        f"Graphite and Prometheus datasources are healthy; provisioned dashboards "
+        f"returned series for all {counts['graphite-golden']} graphite-golden and "
+        f"{counts['stack-health']} stack-health panels."
+    )
+
+
+def main() -> int:
+    window = load_seed_window()
+    if window is None:
+        print(
+            "FAIL setup: no seed window found. Run `make up` (or scripts/seed.py) first.",
+            file=sys.stderr,
+        )
+        return 1
+
+    signals_bytes = (FIXTURES_DIR / "signals.json").read_bytes()
+    fixture_hash = hashlib.sha256(signals_bytes).hexdigest()
+    if window.get("fixture_sha256") != fixture_hash:
+        print(
+            "FAIL setup: fixtures changed since the last seed. Re-run scripts/seed.py.",
+            file=sys.stderr,
+        )
+        return 1
+
+    signals = load_fixture("signals.json")
+    functions = load_fixture("functions.json")["functions"]
+    urls = service_urls()
+
+    checks: list[tuple[str, Callable[[], str]]] = [
+        ("ClickHouse", lambda: check_clickhouse(window, signals)),
+        ("Rust Graphite API", lambda: check_rust_api(urls, window, signals, functions)),
+        ("graphite-web", lambda: check_graphite_web(urls, window, signals, functions)),
+        ("Prometheus", lambda: check_prometheus(urls)),
+        ("Grafana", lambda: check_grafana(urls, window)),
+    ]
+
+    failures = 0
+    for name, check in checks:
+        try:
+            summary = check()
+        except Exception as error:  # noqa: BLE001 - report all section results
+            failures += 1
+            print(f"FAIL {name}: {error}", flush=True)
+        else:
+            print(f"PASS {name}: {summary}", flush=True)
+
+    if failures:
+        print(f"Verification failed ({failures}/{len(checks)} checks).", file=sys.stderr)
+        return 1
+    print("Verification passed.", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

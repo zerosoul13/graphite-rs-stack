@@ -1,0 +1,176 @@
+name: brownfield-graphite
+
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.3.78.119
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9363:9363"
+    environment:
+      CLICKHOUSE_DB: graphite
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-brownfield}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-brownfield-demo}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      CLICKHOUSE_ALWAYS_RUN_INITDB_SCRIPTS: "1"
+    volumes:
+      - ./deploy/clickhouse/init:/docker-entrypoint-initdb.d:ro,Z
+      - ./deploy/clickhouse/config.d/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro,Z
+      - ./deploy/clickhouse/config.d/listen.xml:/etc/clickhouse-server/config.d/listen.xml:ro,Z
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user \"$${CLICKHOUSE_USER}\" --password \"$${CLICKHOUSE_PASSWORD}\" --query 'SELECT 1' >/dev/null"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  ingest:
+    build:
+      context: .
+      dockerfile: docker/ingest.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - clickhouse
+    ports:
+      - "127.0.0.1:2003:2003/tcp"
+      - "127.0.0.1:2003:2003/udp"
+      - "127.0.0.1:9100:9100"
+    environment:
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_DATABASE: graphite
+      CLICKHOUSE_TABLE: metrics
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-brownfield}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-brownfield-demo}
+      CARBON_ADDR: 0.0.0.0:2003
+      UDP_ADDR: 0.0.0.0:2003
+      HTTP_ADDR: 0.0.0.0:9100
+      BATCH_MAX_POINTS: "500"
+      BATCH_MAX_WAIT_MS: "500"
+      RETENTION_SECONDS: "2592000"
+      FUTURE_SKEW_SECONDS: "300"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9100/readyz"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 5s
+
+  graphite-api:
+    build:
+      context: .
+      dockerfile: docker/graphite-api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - clickhouse
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_DATABASE: graphite
+      CLICKHOUSE_TABLE: metrics
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-brownfield}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-brownfield-demo}
+      HTTP_ADDR: 0.0.0.0:8080
+      DEFAULT_STEP_SECONDS: "60"
+      MAX_RANGE_SECONDS: "2678400"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/readyz"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 5s
+
+  graphite-web:
+    build:
+      context: .
+      dockerfile: docker/graphite-web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - graphite-api
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      GRAPHITE_ROOT: /opt/graphite
+      GRAPHITE_STORAGE_DIR: /var/lib/graphite
+      GRAPHITE_CONF_DIR: /opt/graphite/conf
+      GRAPHITE_SETTINGS_MODULE: graphite.local_settings
+      PYTHONPATH: /opt/graphite/webapp
+      GRAPHITE_API_URL: http://graphite-api:8080
+      GRAPHITE_SECRET_KEY: ${GRAPHITE_SECRET_KEY:-brownfield-demo-only-not-a-secret}
+    volumes:
+      - ./deploy/graphite/local_settings.py:/opt/graphite/webapp/graphite/local_settings.py:ro,Z
+      - ./deploy/graphite/graphTemplates.conf:/opt/graphite/conf/graphTemplates.conf:ro,Z
+      - ./deploy/graphite/dashboard.conf:/opt/graphite/conf/dashboard.conf:ro,Z
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/metrics/find?format=json&query=*"]
+      interval: 5s
+      timeout: 10s
+      retries: 40
+      start_period: 15s
+
+  prometheus:
+    image: prom/prometheus:v3.13.7
+    restart: unless-stopped
+    depends_on:
+      - clickhouse
+      - ingest
+      - graphite-api
+      - graphite-web
+      - grafana
+      - blackbox-exporter
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=6h
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.30.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/blackbox_exporter/config.yml
+    ports:
+      - "127.0.0.1:9115:9115"
+    volumes:
+      - ./deploy/prometheus/blackbox.yml:/etc/blackbox_exporter/config.yml:ro,Z
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:9115/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  grafana:
+    image: grafana/grafana:13.3.3
+    restart: unless-stopped
+    depends_on:
+      - graphite-web
+      - prometheus
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_METRICS_ENABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/graphite-golden.json
+      GF_SERVER_ROOT_URL: http://localhost:3000
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 15s
+

@@ -1,0 +1,10 @@
+.git
+.agents
+.aws
+.codex
+.env
+.run
+target
+**/__pycache__
+docs
+

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$ROOT"
+
+VOLUMES=0
+for arg in "$@"; do
+  case "$arg" in
+    --volumes) VOLUMES=1 ;;
+    *)
+      echo "usage: $0 [--volumes]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+COMPOSE_CMD="${COMPOSE_CMD:-${COMPOSE:-podman compose}}"
+COMPOSE_FILES="${COMPOSE_FILES:--f compose.yaml}"
+
+DOWN_ARGS=(down --remove-orphans)
+if [ "$VOLUMES" -eq 1 ]; then
+  DOWN_ARGS+=(-v)
+fi
+
+# Word splitting is intentional so COMPOSE_CMD can be "podman compose" or "docker compose".
+# shellcheck disable=SC2086
+$COMPOSE_CMD $COMPOSE_FILES "${DOWN_ARGS[@]}"

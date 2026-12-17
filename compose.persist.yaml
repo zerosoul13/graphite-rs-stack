@@ -1,0 +1,36 @@
+# Opt-in persistent storage. Use with compose.yaml:
+#   podman compose -f compose.yaml -f compose.persist.yaml up -d
+services:
+  clickhouse:
+    volumes:
+      - ./deploy/clickhouse/init:/docker-entrypoint-initdb.d:ro,Z
+      - ./deploy/clickhouse/config.d/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro,Z
+      - ./deploy/clickhouse/config.d/listen.xml:/etc/clickhouse-server/config.d/listen.xml:ro,Z
+      - clickhouse-data:/var/lib/clickhouse
+      - clickhouse-logs:/var/log/clickhouse-server
+
+  graphite-web:
+    volumes:
+      - ./deploy/graphite/local_settings.py:/opt/graphite/webapp/graphite/local_settings.py:ro,Z
+      - ./deploy/graphite/graphTemplates.conf:/opt/graphite/conf/graphTemplates.conf:ro,Z
+      - ./deploy/graphite/dashboard.conf:/opt/graphite/conf/dashboard.conf:ro,Z
+      - graphite-web-data:/var/lib/graphite
+
+  prometheus:
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+      - prometheus-data:/prometheus
+
+  grafana:
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  clickhouse-data:
+  clickhouse-logs:
+  graphite-web-data:
+  grafana-data:
+  prometheus-data:
+

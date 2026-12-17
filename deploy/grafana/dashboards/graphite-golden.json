@@ -1,0 +1,249 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "id": 1,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(golden.counter.requests,'requests')"}
+      ],
+      "title": "Golden counter — requests",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "id": 2,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(sumSeries(golden.gauge.*),'gauge sum')"}
+      ],
+      "title": "Golden gauges — summed",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "id": 3,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(scale(golden.gauge.cpu,2),'cpu x2')"}
+      ],
+      "title": "Scaled CPU (x2)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "id": 4,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(movingAverage(golden.counter.requests,3),'requests 3-pt avg')"}
+      ],
+      "title": "Requests moving average (3 points)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+      "id": 5,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(divideSeries(golden.gauge.cpu,golden.gauge.memory),'cpu / memory')"}
+      ],
+      "title": "CPU / memory ratio",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+      "id": 6,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(derivative(golden.counter.requests),'requests delta')"}
+      ],
+      "title": "Requests derivative",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24},
+      "id": 7,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(offset(golden.gauge.cpu,5),'cpu +5')"}
+      ],
+      "title": "CPU offset (+5)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24},
+      "id": 8,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(sumSeries(golden.gauge.cpu,golden.gauge.memory),'gauge sum explicit')"}
+      ],
+      "title": "CPU + memory sum",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 32},
+      "id": 9,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(averageSeries(golden.gauge.cpu,golden.gauge.memory),'average')"}
+      ],
+      "title": "CPU / memory average",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 32},
+      "id": 10,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(maxSeries(golden.gauge.cpu,golden.gauge.memory),'max')"}
+      ],
+      "title": "CPU / memory max",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 40},
+      "id": 11,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(minSeries(golden.gauge.cpu,golden.gauge.memory),'min')"}
+      ],
+      "title": "CPU / memory min",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "graphite", "uid": "graphite"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 40},
+      "id": 12,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [
+        {"datasource": {"type": "graphite", "uid": "graphite"}, "refId": "A", "target": "alias(nonNegativeDerivative(golden.counter.requests),'requests non-negative delta')"}
+      ],
+      "title": "Requests non-negative derivative",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["brownfield", "graphite", "golden"],
+  "templating": {"list": []},
+  "time": {"from": "now-2h", "to": "now"},
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "Graphite Golden Signals",
+  "uid": "graphite-golden",
+  "version": 1
+}
+

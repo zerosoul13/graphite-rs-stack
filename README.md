@@ -1,2 +1,303 @@
-# graphite-rs-stack
-Podman Compose stack, golden-signal conformance suite, shared contract, Prometheus/Grafana configs, and end-to-end validation for the Brownfield Graphite Rust stack
+# Brownfield ClickHouse-backed Graphite demo stack
+
+This repository is a local-first walking skeleton that proves one complete path:
+
+```
+golden fixtures -> Carbon plaintext -> ingest -> ClickHouse -> Graphite functions
+    -> Rust Graphite API -> graphite-web -> Grafana
+```
+
+It also provisions Prometheus and a blackbox HTTP probe so stack health is visible in Grafana. The ingest service and the Graphite query API are deliberately small Rust slices that mark the seams where the full go-carbon port (BRO-3) and Graphite query/render API port (BRO-4) will replace them.
+
+## Architecture
+
+```text
+fixtures/golden/signals.json
+          |
+          | scripts/seed.py (Carbon plaintext TCP :2003)
+          v
+  +-------------------+       JSONEachRow over HTTP       +----------------------+
+  | ingest (Rust)     | ---------------------------------> | ClickHouse           |
+  | interim Carbon    |                                    | graphite.metrics     |
+  | slice             |                                    | HTTP :8123           |
+  +-------------------+                                    | /metrics :9363       |
+          ^                                                +----------------------+
+          |                                                           ^
+          |                                                           | SQL reads
+          |                                                +----------------------+
+          |                                                | graphite-api (Rust)  |
+          |                                                | /render /metrics/*   |
+          |                                                | HTTP :8080           |
+          |                                                +----------------------+
+          |                                                           ^
+          |                                                           | remote finder/fetch
+          |                                                           | (msgpack)
+          |                                                +----------------------+
+          |                                                | graphite-web         |
+          |                                                | UI + Render API      |
+          |                                                | HTTP :8000           |
+          |                                                +----------------------+
+          |                                                           ^
+          |                                                           | Graphite datasource
+          |                                                +----------------------+
+          |                                                | Grafana :3000        |
+          |                                                | provisioned dashboards|
+          |                                                +----------------------+
+          |                                                           ^
+          |                                                           | Prometheus datasource
+          |                                                +----------------------+
+          +---------------------------- scrape ------------ | Prometheus :9090     |
+                                                           | 6h local TSDB        |
+                                                           +----------------------+
+                                                                    |
+                                                           +----------------------+
+                                                           | blackbox-exporter    |
+                                                           | HTTP probe :9115     |
+                                                           +----------------------+
+```
+
+`scripts/verify.sh` checks every arrow in that diagram.
+
+## Services and ports
+
+All published host ports bind to `127.0.0.1` by default.
+
+| Service | Image / build | Host port(s) | Role |
+| --- | --- | --- | --- |
+| `clickhouse` | `clickhouse/clickhouse-server:26.3.78.119` | `8123` HTTP, `9363` Prometheus metrics | Single-node metric store; table `graphite.metrics` |
+| `ingest` | Build from `docker/ingest.Dockerfile` | `2003/tcp`, `2003/udp`, `9100` | Interim Carbon plaintext listener, validator, batcher, and ClickHouse writer |
+| `graphite-api` | Build from `docker/graphite-api.Dockerfile` | `8080` | Interim Graphite render/find/index API backed by ClickHouse |
+| `graphite-web` | Build from `docker/graphite-web.Dockerfile` (graphite-web 1.2.1-pre2, Django 4.2, Python 3.12) | `8000` | Graphite UI and Render API; reads metrics through the Rust Graphite API |
+| `prometheus` | `prom/prometheus:v3.13.7` | `9090` | Scrapes the stack, evaluates panel queries, 6-hour local retention |
+| `blackbox-exporter` | `prom/blackbox-exporter:v0.30.0` | `9115` | HTTP probe used to check graphite-web from Prometheus |
+| `grafana` | `grafana/grafana:13.3.3` | `3000` | Provisioned Graphite and Prometheus datasources plus two dashboards |
+
+Build stages use `rust:1.100.1-bookworm` and `debian:bookworm-slim` for the Rust binaries and `python:3.12-slim-bookworm` for graphite-web.
+
+## Prerequisites
+
+- Podman with a working `podman compose` provider (Podman 5's Compose provider or `podman-compose`).
+- `python3` 3.9 or newer on the host for the readiness, seed, and verification scripts. They use only the Python standard library.
+- `make` is optional; the shell scripts work directly.
+- Network access during the first run to pull container images, build crate dependencies, and install graphite-web Python dependencies.
+- Roughly 4 GB of RAM and 5 GB of free disk space for image builds and ClickHouse/Prometheus data.
+- Linux with SELinux labels supported (the bind mounts use `:Z`). On non-SELinux hosts, remove `,Z` if your Compose provider objects to it.
+
+## Quickstart
+
+```bash
+cp .env.example .env   # optional; edit credentials if desired
+make up                # build and start everything, wait for health, then seed
+make verify            # exits 0 only when every end-to-end check passes
+make demo              # make up && make verify
+make down              # remove containers by default; no volumes are deleted
+```
+
+The equivalent raw Compose flow is:
+
+```bash
+podman compose -f compose.yaml up -d --build
+python3 scripts/ready.py
+python3 scripts/seed.py
+./scripts/verify.sh
+podman compose -f compose.yaml down --remove-orphans
+```
+
+To use a different Compose command or extra Compose files:
+
+```bash
+make up COMPOSE="podman compose" COMPOSE_FILES="-f compose.yaml"
+make down COMPOSE="podman compose" COMPOSE_FILES="-f compose.yaml"
+```
+
+### Open the stack
+
+- Grafana: <http://localhost:3000> (`admin` / `admin` by default, configurable in `.env`)
+  - Folder **Brownfield** -> **Graphite Golden Signals** (home dashboard) and **Brownfield Stack Health**
+- graphite-web: <http://localhost:8000>
+  - Example: `http://localhost:8000/render?target=sumSeries(golden.gauge.*)&from=-30min&format=json`
+- Rust Graphite API: `http://localhost:8080/render?target=sumSeries(golden.gauge.*)&from=-30min&format=json`
+- Prometheus: <http://localhost:9090>
+- ClickHouse HTTP: `curl http://localhost:8123/ping`
+- Prometheus scrapes: <http://localhost:9090/targets>
+
+## Seed and verify flow
+
+### Golden fixtures
+
+- `fixtures/golden/signals.json` contains four metrics (`golden.counter.requests`, `golden.counter.errors`, `golden.gauge.cpu`, `golden.gauge.memory`), each with 20 points at a 60-second step.
+- `fixtures/golden/functions.json` contains 12 Graphite targets with expected series names and values: `alias`, `scale`, `offset`, `sumSeries`, `averageSeries`, `maxSeries`, `minSeries`, `derivative`, `nonNegativeDerivative`, `divideSeries`, `movingAverage`, and wildcard `sumSeries`.
+
+### `scripts/seed.py`
+
+1. Aligns a 20-point window to the current minute: `base = floor(now / 60) * 60 - 19 * 60`, `until = base + 20 * 60`.
+2. Synchronously deletes any existing rows for the four `golden.*` series only. This keeps repeated seeds deterministic because Graphite's `movingAverage` intentionally prefetches points before the requested window. Other metrics are untouched.
+3. Sends 80 Carbon plaintext lines (`metric value timestamp`) to `127.0.0.1:2003`.
+4. Waits until ClickHouse reports exactly 80 rows for that window and metric set using `FINAL` (deduplicating `ReplacingMergeTree` rows).
+5. Writes the window and fixture hash to `.run/seed-window.json` for `verify.py`.
+
+Host-side overrides: `CARBON_HOST`, `CARBON_PORT`, `SEED_TIMEOUT_SECONDS`, `CARBON_TIMEOUT_SECONDS`, and `CLICKHOUSE_URL` / `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD`.
+
+### `scripts/ready.py`
+
+Polls all service health endpoints concurrently: ClickHouse `/ping`, ingest `/readyz`, Graphite API `/readyz`, graphite-web `/metrics/find`, Prometheus `/-/ready`, blackbox `/-/healthy`, and Grafana `/api/health`. It times out after `READY_TIMEOUT_SECONDS` (default 240 seconds).
+
+### `scripts/verify.sh` / `scripts/verify.py`
+
+`verify.sh` exits `0` only when all five checks pass:
+
+1. **ClickHouse**: the seeded window contains all 80 goldens rows, no extra golden rows, and every value matches the fixture.
+2. **Rust Graphite API**: `/readyz` is healthy, `/metrics/index.json` and `/metrics/find` expose all golden metrics, and all 12 function targets match expected names, timestamps, and values.
+3. **graphite-web**: metric discovery and all 12 function targets match end to end through graphite-web and the remote Rust API.
+4. **Prometheus**: all seven scrape targets are `up`, and ingest, ClickHouse, graphite-web probe, and Graphite API metrics have been scraped.
+5. **Grafana**: `/api/health` is green, both datasources report `OK` from their health endpoints, both dashboards are provisioned from files, and every panel returns at least one finite series from `/api/ds/query`. Graphite panels use the explicit seeded window; Prometheus panels use `now-30m` and are polled while rate windows fill.
+
+The verification output is one `PASS` or `FAIL` line per section followed by `Verification passed.` or `Verification failed.`
+
+## Persistence and teardown
+
+Default mode uses `compose.yaml` only. Nothing survives container removal except files in the repository; `make down` removes containers and the Compose network and does not delete volumes.
+
+Persistent mode is opt-in through `compose.persist.yaml`:
+
+```bash
+make persist-up       # same flow as make up, with named volumes
+make persist-down     # stop/remove containers, keep named volumes
+make down-volumes     # stop/remove containers AND delete named volumes (destructive)
+```
+
+Persistent mode adds named volumes for:
+
+- ClickHouse data and logs
+- graphite-web state (SQLite database and logs)
+- Grafana state
+- Prometheus TSDB
+
+`make down-volumes` is the only target that removes volumes. It is intentionally explicit because it destroys ClickHouse metrics and Grafana state.
+
+ClickHouse init scripts run on every start (`CLICKHOUSE_ALWAYS_RUN_INITDB_SCRIPTS=1`). The schema script is idempotent (`CREATE DATABASE/TABLE IF NOT EXISTS`), so this is safe with persistent volumes and after container restarts.
+
+## Configuration
+
+Copy `.env.example` to `.env` to override defaults:
+
+| Variable | Default | Used by |
+| --- | --- | --- |
+| `CLICKHOUSE_USER` | `brownfield` | ClickHouse, ingest, Graphite API, host scripts |
+| `CLICKHOUSE_PASSWORD` | `brownfield-demo` | ClickHouse, ingest, Graphite API, host scripts |
+| `GRAFANA_ADMIN_USER` | `admin` | Grafana, host verification |
+| `GRAFANA_ADMIN_PASSWORD` | `admin` | Grafana, host verification |
+
+The Compose schema is fixed to database `graphite` and table `metrics`, matching `deploy/clickhouse/init/001-schema.sql`. To change either name, update the schema script and the `CLICKHOUSE_DATABASE` / `CLICKHOUSE_TABLE` values on both the `ingest` and `graphite-api` services in `compose.yaml`. The Rust services validate these as simple SQL identifiers.
+
+Drop-in configuration files are mounted read-only from:
+
+- `deploy/clickhouse/init/001-schema.sql` - `graphite.metrics` schema, `ReplacingMergeTree(received_at)`, `ORDER BY (metric, timestamp)`, 30-day TTL
+- `deploy/clickhouse/config.d/listen.xml` - listen on all container interfaces
+- `deploy/clickhouse/config.d/prometheus.xml` - ClickHouse Prometheus endpoint on port 9363
+- `deploy/graphite/local_settings.py` - remote finder/fetch against `GRAPHITE_API_URL` with msgpack
+- `deploy/graphite/graphTemplates.conf`, `deploy/graphite/dashboard.conf` - Graphite UI configuration
+- `deploy/prometheus/prometheus.yml`, `deploy/prometheus/blackbox.yml` - scrape and probe configuration
+- `deploy/grafana/provisioning/datasources/datasources.yml` - Graphite and Prometheus datasource provisioning
+- `deploy/grafana/provisioning/dashboards/dashboards.yml` - dashboard file provider
+- `deploy/grafana/dashboards/graphite-golden.json` - 12-panel golden-signal dashboard
+- `deploy/grafana/dashboards/stack-health.json` - 10-panel stack health dashboard
+
+Rust service settings (environment variables):
+
+| Variable | Default | Service |
+| --- | --- | --- |
+| `CLICKHOUSE_URL` | `http://127.0.0.1:8123` | ingest, graphite-api |
+| `CLICKHOUSE_DATABASE` / `CLICKHOUSE_TABLE` | `graphite` / `metrics` | ingest, graphite-api |
+| `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | `brownfield` / `brownfield-demo` | ingest, graphite-api |
+| `CARBON_ADDR` / `UDP_ADDR` | `0.0.0.0:2003` | ingest |
+| `HTTP_ADDR` | `0.0.0.0:9100` (ingest), `0.0.0.0:8080` (graphite-api) | both |
+| `BATCH_MAX_POINTS` / `BATCH_MAX_WAIT_MS` | `500` / `500` | ingest |
+| `RETENTION_SECONDS` / `FUTURE_SKEW_SECONDS` | `2592000` / `300` | ingest |
+| `DEFAULT_STEP_SECONDS` / `MAX_RANGE_SECONDS` | `60` / `2678400` | graphite-api |
+
+Host scripts accept `CLICKHOUSE_URL`, `INGEST_URL`, `GRAPHITE_API_URL`, `GRAPHITE_WEB_URL`, `PROMETHEUS_URL`, `BLACKBOX_URL`, and `GRAFANA_URL` if you change host port mappings.
+
+## Interim components and swap-in seams
+
+### Ingesting metrics (BRO-3 seam)
+
+`ingest` is an interim Rust Carbon plaintext slice. It accepts TCP and UDP lines on port 2003, validates finite values and retention bounds, batches points, and writes `JSONEachRow` to ClickHouse. It exposes `/healthz`, `/readyz`, and Prometheus `/metrics` on port 9100.
+
+It is not a full go-carbon or carbon-relay-ng replacement: there is no pickle protocol, consistent hashing, spooling, aggregation, cache, or persister. To swap in the full Rust go-carbon port:
+
+1. Replace the `ingest` service image/build in `compose.yaml` with the go-carbon Rust image.
+2. Keep the Carbon listener on port 2003 and point its ClickHouse output at `http://clickhouse:8123`, database `graphite`, table `metrics` (or update both storage services together).
+3. Keep the existing `CLICKHOUSE_*` environment contract and health endpoints, or update `scripts/ready.py` and `scripts/seed.py` if the Carbon port or readiness path changes.
+
+`carbon-relay-rs` can sit in front of this ingress path as a buffering/router stage once exposed on a separate host port. It forwards Carbon points to a destination; it does not itself replace the ClickHouse writer.
+
+### Querying and rendering (BRO-4 seam)
+
+`graphite-api` is an interim Rust Graphite query/render slice. Its contract is:
+
+- `GET /render` with `target`, `from`, `until`, `format` (`json`, `msgpack`, `csv`) and optional `maxDataPoints`
+- `GET /metrics/find` with `query`, `format` (`json`, `msgpack`)
+- `GET /metrics/index.json`
+- `GET /healthz`, `GET /readyz`, `GET /metrics`
+
+It currently supports the 12 starter functions in `fixtures/golden/functions.json` plus wildcard and brace/glob matching. graphite-web is configured as a thin front end: `deploy/graphite/local_settings.py` sets `STORAGE_FINDERS = ("graphite.finders.remote.RemoteFinder",)` and `CLUSTER_SERVERS = ["$GRAPHITE_API_URL?format=msgpack"]`.
+
+To swap in the full Rust Graphite query/render port:
+
+1. Replace the `graphite-api` service image/build while keeping the service name and port 8080, or update the `GRAPHITE_API_URL` value in `compose.yaml`.
+2. Preserve the Graphite-compatible `/render`, `/metrics/find`, and `/metrics/index.json` response shapes (including msgpack fields `name`, `pathExpression`, `start`, `end`, `step`, `values`).
+3. Keep the ClickHouse table contract (`graphite.metrics` columns `metric`, `value`, `timestamp`). No graphite-web or Grafana changes are needed if the HTTP contract and service address stay the same.
+
+Graphite-web, ClickHouse, Grafana, Prometheus, and blackbox-exporter are pinned upstream components, not interim pieces.
+
+## Observability
+
+Prometheus scrapes seven jobs: itself, blackbox-exporter, ClickHouse, ingest, graphite-api, Grafana, and a blackbox HTTP probe of graphite-web.
+
+Key metrics used by the dashboards:
+
+- `brownfield_ingest_points_received_total`, `brownfield_ingest_points_accepted_total`, `brownfield_ingest_points_rejected_total{reason=...}`
+- `brownfield_ingest_clickhouse_rows_written_total`, `brownfield_ingest_clickhouse_write_errors_total`, `brownfield_ingest_queue_depth`
+- `brownfield_graphite_api_http_requests_total{route=...}`, `brownfield_graphite_api_render_function_requests_total{function=...}`
+- `brownfield_graphite_api_clickhouse_query_duration_seconds` (histogram), `brownfield_graphite_api_clickhouse_queries_total`
+- `probe_success{job="graphite-web"}` and ClickHouse's native `ClickHouse_*` / `ClickHouseProfileEvents_*` metrics
+
+The **Brownfield Stack Health** dashboard renders scrape status, the graphite-web HTTP probe, ingestion rate and queue depth, Graphite API traffic and function rates, ClickHouse query p95 latency, ClickHouse metric count, ClickHouse writes, and rejected points. The **Graphite Golden Signals** dashboard renders all 12 starter functions over the seeded data.
+
+## Known limitations
+
+- Local single-node demo only; default credentials and loopback host bindings are not production hardening.
+- Interim ingest is plaintext-only, uses integer Unix timestamps, validates retention, and does not implement pickle input, tags, cache, persister, or aggregation.
+- Interim Graphite API implements the starter function set, not the full Graphite function catalog, and caps requests by `MAX_RANGE_SECONDS` and 100,000 data points. Graph image rendering is not part of the verified path; JSON/msgpack API rendering is.
+- `scripts/seed.py` intentionally replaces the four `golden.*` series each time it runs so expected `movingAverage` results remain deterministic. Do not reuse those metric names for unrelated data.
+- The golden dashboard's default time range is `now-2h`. Re-run `scripts/seed.py` (or `make up`) to refresh the seeded window after it ages out; `verify.sh` uses the recorded window explicitly and does not depend on wall-clock drift.
+- Prometheus needs two scrapes (up to about 10 seconds) after seeding and function calls before rate and latency panels have samples. `verify.sh` polls rather than using fixed sleeps.
+- Persistent-mode volumes are kept across restarts. Schema changes to an existing ClickHouse volume require an explicit migration or `make down-volumes` (destructive).
+
+## Troubleshooting
+
+```bash
+podman compose -f compose.yaml ps
+podman compose -f compose.yaml logs -f clickhouse ingest graphite-api graphite-web grafana
+python3 scripts/ready.py
+./scripts/verify.sh
+```
+
+- **`podman compose` not found**: install a Compose provider for Podman or pass `COMPOSE="docker compose"` to `make`.
+- **A service never becomes healthy**: check its logs above. ClickHouse initialization runs `deploy/clickhouse/init/001-schema.sql`; graphite-web runs `migrate` and `collectstatic` on startup.
+- **Port already in use**: change the left side of the host port mapping in `compose.yaml` and set the matching `*_URL` host variables for `scripts/ready.py`, `seed.py`, and `verify.py`.
+- **graphite-web shows no metrics**: confirm the seed window in `.run/seed-window.json`, check ClickHouse credentials match `.env`, and inspect `graphite-web` logs for remote API errors.
+- **Grafana datasource unhealthy**: open the datasource settings or query `/api/datasources/uid/graphite/health`; check that `graphite-web` and `prometheus` are running and reachable on the Compose network.
+- **SELinux volume errors**: the bind mounts use `:Z`; adjust labels or mount options for your host. Relabeling a directory can affect other containers using the same path.
+- **Clean rebuild**: `make down-volumes` followed by `make up` gives a fresh stack, but permanently deletes any data in the named volumes.
+
+## Local Rust checks
+
+```bash
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all -- --check
+```
+
+These cover the Carbon parser, ClickHouse query helpers, series alignment and discovery, the 12 function implementations, golden fixture expectations, and Prometheus metric rendering.
