@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "suite_version": "0.1.0",
-  "generated_at": "2026-12-17T22:16:48Z",
+  "generated_at": "2026-12-17T22:32:46Z",
   "target": {
     "name": "graphite-rs-stack",
     "description": "Brownfield graphite-rs-stack Compose deployment: go-carbon-rs ingestion port (pinned commit), graphite-api-rs Graphite query/render API (pinned commit 6d6d829), ClickHouse, graphite-web, Prometheus, and Grafana. Claims plaintext and pickle ingest, render, tags/seriesByTag, ClickHouse storage, and go-carbon-rs config checks.",
@@ -21,8 +21,8 @@
     ]
   },
   "timebase": {
-    "base": 1797538200,
-    "base_iso": "2026-12-17T20:10:00Z",
+    "base": 1797539400,
+    "base_iso": "2026-12-17T20:30:00Z",
     "alignment_seconds": 600,
     "lookback_seconds": 7200
   },
@@ -46,7 +46,7 @@
       "tags-normalization",
       "timestamp-duplicates"
     ],
-    "duration_ms": 34641
+    "duration_ms": 34576
   },
   "summary": {
     "total": 16,
@@ -66,7 +66,7 @@
           "id": "stored",
           "kind": "storage",
           "status": "passed",
-          "duration_ms": 4,
+          "duration_ms": 5,
           "diffs": [],
           "expected": {
             "rows": [
@@ -106,13 +106,13 @@
       "id": "config-invalid",
       "title": "Invalid go-carbon write strategy is rejected",
       "status": "passed",
-      "duration_ms": 250,
+      "duration_ms": 233,
       "observations": [
         {
           "id": "rejects",
           "kind": "config_check",
           "status": "passed",
-          "duration_ms": 250,
+          "duration_ms": 233,
           "diffs": [],
           "expected": {
             "accepted": false,
@@ -139,13 +139,13 @@
       "id": "config-valid",
       "title": "Reference go-carbon configuration is accepted",
       "status": "passed",
-      "duration_ms": 156,
+      "duration_ms": 124,
       "observations": [
         {
           "id": "accepts",
           "kind": "config_check",
           "status": "passed",
-          "duration_ms": 156,
+          "duration_ms": 124,
           "diffs": [],
           "expected": {
             "accepted": true
@@ -167,13 +167,13 @@
       "id": "function-combine",
       "title": "Starter combine functions",
       "status": "passed",
-      "duration_ms": 2024,
+      "duration_ms": 2030,
       "observations": [
         {
           "id": "combine",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 22,
+          "duration_ms": 27,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -370,13 +370,13 @@
       "id": "function-counter",
       "title": "Counter derivative and reset handling",
       "status": "passed",
-      "duration_ms": 2033,
+      "duration_ms": 2010,
       "observations": [
         {
           "id": "derivative",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 31,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -939,7 +939,7 @@
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -1004,13 +1004,13 @@
       "id": "malformed-lines",
       "title": "Malformed plaintext lines are dropped individually",
       "status": "passed",
-      "duration_ms": 2022,
+      "duration_ms": 2018,
       "observations": [
         {
           "id": "valid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 13,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1069,7 +1069,7 @@
           "id": "bad-value-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 4,
           "diffs": [],
           "expected": {
             "series": []
@@ -1083,7 +1083,7 @@
           "id": "bad-timestamp-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 4,
+          "duration_ms": 3,
           "diffs": [],
           "expected": {
             "series": []
@@ -1105,13 +1105,13 @@
       "id": "out-of-retention",
       "title": "Out-of-retention writes do not replace stored samples",
       "status": "passed",
-      "duration_ms": 6014,
+      "duration_ms": 6017,
       "observations": [
         {
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -1256,7 +1256,7 @@
       "id": "plaintext-gauge",
       "title": "Plaintext gauge ingestion and query windows",
       "status": "passed",
-      "duration_ms": 2021,
+      "duration_ms": 2022,
       "observations": [
         {
           "id": "window",
@@ -1471,7 +1471,7 @@
       "id": "tags-normalization",
       "title": "Tagged series canonicalization and seriesByTag",
       "status": "passed",
-      "duration_ms": 2023,
+      "duration_ms": 2025,
       "observations": [
         {
           "id": "by-tag",
@@ -1529,7 +1529,7 @@
           "id": "all-tagged",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": [
@@ -1669,7 +1669,7 @@
           "id": "invalid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 2,
+          "duration_ms": 3,
           "diffs": [],
           "expected": {
             "series": []
@@ -1694,13 +1694,13 @@
       "id": "timestamp-duplicates",
       "title": "Out-of-order and duplicate timestamps",
       "status": "passed",
-      "duration_ms": 2010,
+      "duration_ms": 2011,
       "observations": [
         {
           "id": "duplicates-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [

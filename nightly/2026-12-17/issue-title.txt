@@ -1,1 +1,1 @@
-[drift-watch] Nightly regression on 2026-12-17: go-carbon-parity
+[drift-watch] Nightly drift watch passed on 2026-12-17
