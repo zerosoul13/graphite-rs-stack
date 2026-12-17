@@ -45,7 +45,7 @@ clickhouse-smoke:
 	python3 scripts/clickhouse_smoke.py --wait-seconds 60
 
 metric-smoke:
-	python3 scripts/metric_smoke.py --target targets/graphite-rs-stack.json
+	python3 scripts/metric_smoke.py --target targets/graphite-rs-stack.json --wait-seconds 120 --report reports/metric-smoke.json
 
 proofs:
 	cd proofs/lean && lake build
