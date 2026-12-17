@@ -287,8 +287,13 @@ impl EvalContext<'_> {
 
     fn eval_call(&mut self, name: &str, args: &[Expr]) -> Result<Value, String> {
         let lower = name.to_ascii_lowercase();
-        let canonical = canonical_function(&lower)
-            .ok_or_else(|| format!("unsupported Graphite function `{name}`"))?;
+        let canonical = match canonical_function(&lower) {
+            Some(canonical) => canonical,
+            None => {
+                self.metrics.inc_function("other");
+                return Err(format!("unsupported Graphite function `{name}`"));
+            }
+        };
         self.metrics.inc_function(canonical);
 
         match lower.as_str() {

@@ -51,10 +51,16 @@ def service_urls() -> dict[str, str]:
     return {
         "clickhouse": env("CLICKHOUSE_URL", "http://127.0.0.1:8123").rstrip("/"),
         "ingest": env("INGEST_URL", "http://127.0.0.1:9100").rstrip("/"),
+        "carbon_relay": env("CARBON_RELAY_URL", "http://127.0.0.1:9110").rstrip("/"),
         "graphite_api": env("GRAPHITE_API_URL", "http://127.0.0.1:8080").rstrip("/"),
+        "graphite_api_metrics": env(
+            "GRAPHITE_API_METRICS_URL", "http://127.0.0.1:9112"
+        ).rstrip("/"),
         "graphite_web": env("GRAPHITE_WEB_URL", "http://127.0.0.1:8000").rstrip("/"),
+        "graphite_web_metrics": env(
+            "GRAPHITE_WEB_METRICS_URL", "http://127.0.0.1:9113"
+        ).rstrip("/"),
         "prometheus": env("PROMETHEUS_URL", "http://127.0.0.1:9090").rstrip("/"),
-        "blackbox": env("BLACKBOX_URL", "http://127.0.0.1:9115").rstrip("/"),
         "grafana": env("GRAFANA_URL", "http://127.0.0.1:3000").rstrip("/"),
     }
 

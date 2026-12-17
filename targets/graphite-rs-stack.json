@@ -40,10 +40,10 @@
     "url": "http://127.0.0.1:9090",
     "expected_jobs": [
       "prometheus",
-      "blackbox-exporter",
+      "carbon-relay-rs",
+      "go-carbon-rs",
+      "graphite-api-rs",
       "clickhouse",
-      "ingest",
-      "graphite-api",
       "graphite-web",
       "grafana"
     ],

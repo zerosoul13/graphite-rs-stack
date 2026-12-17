@@ -11,6 +11,6 @@ RUN apt-get update \
  && useradd --system --uid 10001 --no-create-home graphite-api
 COPY --from=builder /src/target/release/brownfield-graphite-api /usr/local/bin/brownfield-graphite-api
 USER graphite-api
-EXPOSE 8080/tcp
+EXPOSE 8080/tcp 9112/tcp
 ENTRYPOINT ["/usr/local/bin/brownfield-graphite-api"]
 

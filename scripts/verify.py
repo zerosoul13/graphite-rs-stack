@@ -28,10 +28,10 @@ from stacklib import (
 TOLERANCE = 1e-9
 EXPECTED_PROMETHEUS_JOBS = (
     "prometheus",
-    "blackbox-exporter",
+    "carbon-relay-rs",
+    "go-carbon-rs",
+    "graphite-api-rs",
     "clickhouse",
-    "ingest",
-    "graphite-api",
     "graphite-web",
     "grafana",
 )
@@ -337,25 +337,112 @@ def check_prometheus(urls: dict[str, str]) -> str:
         time.sleep(2.0)
 
     metric_conditions = [
+        ("Prometheus self metrics", "prometheus_build_info"),
+        ("Prometheus head series", "prometheus_tsdb_head_series"),
+        ("relay build info", "carbon_relay_build_info"),
+        ("relay accepted points", "carbon_relay_points_accepted_total"),
+        ("relay rejected points", "carbon_relay_points_rejected_total"),
+        ("relay sent points", "carbon_relay_points_sent_total"),
+        ("relay dropped points", "carbon_relay_points_dropped_total"),
+        ("relay destination queue depth", "carbon_relay_destination_queue_depth"),
+        ("relay spool depth", "carbon_relay_spool_live_depth"),
+        ("relay flush latency", "carbon_relay_destination_flush_duration_seconds_count"),
         (
             "ingested points accepted",
             "sum(brownfield_ingest_points_accepted_total) >= 80",
         ),
         (
+            "ingest rejected points",
+            "brownfield_ingest_points_rejected_total",
+        ),
+        ("ingest queue depth", "brownfield_ingest_queue_depth"),
+        (
             "ClickHouse rows written",
             "sum(brownfield_ingest_clickhouse_rows_written_total) >= 80",
         ),
         (
-            "graphite-web HTTP probe",
-            'probe_success{job="graphite-web"} == 1',
+            "ingest ClickHouse write errors",
+            "brownfield_ingest_clickhouse_write_errors_total",
+        ),
+        (
+            "ingest ClickHouse write latency",
+            "brownfield_ingest_clickhouse_write_duration_seconds_count",
+        ),
+        ("ingest build info", "brownfield_ingest_build_info"),
+        ("graphite-api build info", "brownfield_graphite_api_build_info"),
+        (
+            "Graphite API HTTP requests",
+            "brownfield_graphite_api_http_requests_total",
+        ),
+        (
+            "Graphite API HTTP latency",
+            "brownfield_graphite_api_http_request_duration_seconds_count",
+        ),
+        (
+            "Graphite API query errors",
+            "brownfield_graphite_api_query_errors_total",
+        ),
+        (
+            "Graphite function requests",
+            "brownfield_graphite_api_render_function_requests_total",
         ),
         (
             "Graphite API ClickHouse queries",
             "sum(brownfield_graphite_api_clickhouse_queries_total) > 0",
         ),
+        (
+            "Graphite API ClickHouse query errors",
+            "brownfield_graphite_api_clickhouse_query_errors_total",
+        ),
+        (
+            "Graphite API ClickHouse query latency",
+            "brownfield_graphite_api_clickhouse_query_duration_seconds_count",
+        ),
         ("ClickHouse Prometheus endpoint", 'ClickHouse_Info{job="clickhouse"} == 1'),
-        ("ingest build info", "brownfield_ingest_build_info == 1"),
-        ("graphite-api build info", "brownfield_graphite_api_build_info == 1"),
+        (
+            "ClickHouse inserted rows",
+            "sum(ClickHouseProfileEvents_InsertedRows) > 0",
+        ),
+        ("ClickHouse insert queries", "ClickHouseProfileEvents_InsertQuery"),
+        ("ClickHouse failed inserts", "ClickHouseProfileEvents_FailedInsertQuery"),
+        (
+            "ClickHouse insert latency",
+            "ClickHouseProfileEvents_InsertQueryTimeMicroseconds",
+        ),
+        ("ClickHouse memory tracking", "ClickHouseMetrics_MemoryTracking"),
+        ("ClickHouse resident memory", "ClickHouseAsyncMetrics_MemoryResident"),
+        ("ClickHouse disk used", "ClickHouseAsyncMetrics_DiskUsed_default"),
+        ("ClickHouse disk total", "ClickHouseAsyncMetrics_DiskTotal_default"),
+        (
+            "graphite-web HTTP probe",
+            'graphite_web_up{job="graphite-web"} == 1',
+        ),
+        (
+            "graphite-web HTTP requests",
+            "sum(graphite_web_http_requests_total) > 0",
+        ),
+        (
+            "graphite-web HTTP latency",
+            "graphite_web_http_request_duration_seconds_count",
+        ),
+        (
+            "graphite-web function requests",
+            "sum(graphite_web_function_requests_total) > 0",
+        ),
+        ("graphite-web query errors", "graphite_web_query_errors_total"),
+        ("grafana build info", "grafana_build_info"),
+        (
+            "grafana HTTP latency",
+            "grafana_http_request_duration_seconds_count",
+        ),
+        (
+            "relay accepted 80 golden points",
+            "sum(carbon_relay_points_accepted_total) >= 80",
+        ),
+        (
+            "relay delivered 80 golden points",
+            "sum(carbon_relay_points_sent_total) >= 80",
+        ),
     ]
     missing: list[str] = []
     deadline = time.monotonic() + 60.0
@@ -377,7 +464,8 @@ def check_prometheus(urls: dict[str, str]) -> str:
 
     return (
         f"{len(EXPECTED_PROMETHEUS_JOBS)}/{len(EXPECTED_PROMETHEUS_JOBS)} scrape targets "
-        f"are up; ingest, ClickHouse, graphite-web probe, and Graphite API metrics are present."
+        f"are up; all core ingestion, relay, ClickHouse, Graphite API, graphite-web, and "
+        f"Grafana metrics are reporting."
     )
 
 

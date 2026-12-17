@@ -5,7 +5,7 @@ datasources:
     uid: graphite
     type: graphite
     access: proxy
-    url: http://graphite-web:8000
+    url: http://graphite-web-exporter:8000
     isDefault: true
     editable: false
     jsonData:
@@ -21,4 +21,3 @@ datasources:
     jsonData:
       httpMethod: POST
       timeInterval: 5s
-

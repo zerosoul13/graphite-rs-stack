@@ -13,6 +13,7 @@ pub struct Config {
     pub user: String,
     pub password: String,
     pub http_addr: String,
+    pub prometheus_addr: String,
     pub default_step_seconds: u64,
     pub max_range_seconds: i64,
 }
@@ -26,6 +27,7 @@ impl Config {
             user: env_or("CLICKHOUSE_USER", "brownfield"),
             password: env_or("CLICKHOUSE_PASSWORD", "brownfield-demo"),
             http_addr: env_or("HTTP_ADDR", "0.0.0.0:8080"),
+            prometheus_addr: env_or("PROMETHEUS_ADDR", ""),
             default_step_seconds: env_parse("DEFAULT_STEP_SECONDS", 60)?,
             max_range_seconds: env_parse("MAX_RANGE_SECONDS", 31 * 24 * 60 * 60)?,
         };

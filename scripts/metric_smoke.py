@@ -27,19 +27,30 @@ ROOT = Path(__file__).resolve().parents[1]
 
 DEFAULT_EXPECTED_JOBS: Tuple[str, ...] = (
     "prometheus",
-    "blackbox-exporter",
+    "carbon-relay-rs",
+    "go-carbon-rs",
+    "graphite-api-rs",
     "clickhouse",
-    "ingest",
-    "graphite-api",
     "graphite-web",
     "grafana",
 )
 
 PRESENCE_QUERIES: Tuple[Tuple[str, str], ...] = (
+    ("relay-build-info", "carbon_relay_build_info == 1"),
+    ("relay-points-accepted", "carbon_relay_points_accepted_total"),
+    ("relay-points-rejected", "carbon_relay_points_rejected_total"),
+    ("relay-points-sent", "carbon_relay_points_sent_total"),
+    ("relay-points-dropped", "carbon_relay_points_dropped_total"),
+    ("relay-destination-queue-depth", "carbon_relay_destination_queue_depth"),
+    ("relay-spool-depth", "carbon_relay_spool_live_depth"),
     ("ingest-build-info", "brownfield_ingest_build_info == 1"),
     ("graphite-api-build-info", "brownfield_graphite_api_build_info == 1"),
     ("clickhouse-info", 'ClickHouse_Info{job="clickhouse"} == 1'),
-    ("graphite-web-probe", 'probe_success{job="graphite-web"} == 1'),
+    ("clickhouse-inserted-rows", "ClickHouseProfileEvents_InsertedRows"),
+    ("clickhouse-insert-query", "ClickHouseProfileEvents_InsertQuery"),
+    ("graphite-web-probe", 'graphite_web_up{job="graphite-web"} == 1'),
+    ("graphite-web-query-errors", "graphite_web_query_errors_total"),
+    ("grafana-build-info", "grafana_build_info == 1"),
     ("ingest-points-accepted", "brownfield_ingest_points_accepted_total"),
     ("ingest-points-rejected", "brownfield_ingest_points_rejected_total"),
     (

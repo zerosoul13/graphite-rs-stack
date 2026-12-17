@@ -3,11 +3,17 @@
 This repository is a local-first walking skeleton that proves one complete path:
 
 ```
-golden fixtures -> Carbon plaintext -> ingest -> ClickHouse -> Graphite functions
-    -> Rust Graphite API -> graphite-web -> Grafana
+golden fixtures -> carbon-relay -> ingest -> ClickHouse -> Graphite functions
+    -> Rust Graphite API -> graphite-web -> graphite-web-exporter -> Grafana
 ```
 
-It also provisions Prometheus and a blackbox HTTP probe so stack health is visible in Grafana. The ingest service and the Graphite query API are deliberately small Rust slices that mark the seams where the full go-carbon port (BRO-3) and Graphite query/render API port (BRO-4) will replace them.
+It also provisions Prometheus and a Grafana stack-health dashboard covering every
+component in the pipeline. The `ingest` and `graphite-api` services are
+deliberately small Rust slices that mark the seams where the full go-carbon port
+(BRO-3) and Graphite query/render API port (BRO-4) will replace them. The shared
+metric contract, scrape configuration, dashboard, and verification rules live in
+[`docs/metrics-contract.md`](docs/metrics-contract.md) and
+[`docs/coverage.md`](docs/coverage.md).
 
 ## Architecture
 
@@ -16,44 +22,51 @@ fixtures/golden/signals.json
           |
           | scripts/seed.py (Carbon plaintext TCP :2003)
           v
-  +-------------------+       JSONEachRow over HTTP       +----------------------+
-  | ingest (Rust)     | ---------------------------------> | ClickHouse           |
-  | interim Carbon    |                                    | graphite.metrics     |
-  | slice             |                                    | HTTP :8123           |
-  +-------------------+                                    | /metrics :9363       |
-          ^                                                +----------------------+
-          |                                                           ^
-          |                                                           | SQL reads
-          |                                                +----------------------+
-          |                                                | graphite-api (Rust)  |
-          |                                                | /render /metrics/*   |
-          |                                                | HTTP :8080           |
-          |                                                +----------------------+
-          |                                                           ^
-          |                                                           | remote finder/fetch
-          |                                                           | (msgpack)
-          |                                                +----------------------+
-          |                                                | graphite-web         |
-          |                                                | UI + Render API      |
-          |                                                | HTTP :8000           |
-          |                                                +----------------------+
-          |                                                           ^
-          |                                                           | Graphite datasource
-          |                                                +----------------------+
-          |                                                | Grafana :3000        |
-          |                                                | provisioned dashboards|
-          |                                                +----------------------+
-          |                                                           ^
-          |                                                           | Prometheus datasource
-          |                                                +----------------------+
-          +---------------------------- scrape ------------ | Prometheus :9090     |
-                                                           | 6h local TSDB        |
-                                                           +----------------------+
-                                                                    |
-                                                           +----------------------+
-                                                           | blackbox-exporter    |
-                                                           | HTTP probe :9115     |
-                                                           +----------------------+
+  +-------------------+       plaintext TCP         +----------------------+
+  | carbon-relay      | ------------------------->  | ingest (Rust)        |
+  | :2003 /metrics    |                             | interim go-carbon    |
+  | :9110             |                             | :2003 /metrics :9100 |
+  +-------------------+                             +----------+-----------+
+                                                               | JSONEachRow
+                                                               v
+                                                  +----------------------+
+                                                  | ClickHouse           |
+                                                  | graphite.metrics     |
+                                                  | HTTP :8123           |
+                                                  | /metrics :9363       |
+                                                  +----------------------+
+                                                               ^
+                                                               | SQL reads
+                                                  +----------------------+
+                                                  | graphite-api (Rust)  |
+                                                  | /render /metrics/*   |
+                                                  | HTTP :8080           |
+                                                  | Prometheus :9112     |
+                                                  +----------------------+
+                                                               ^
+                                                               | remote finder/fetch
+                                                               | (msgpack)
+                                                  +----------------------+
+                                                  | graphite-web         |
+                                                  | UI + Render API      |
+                                                  | HTTP :8000 (internal)|
+                                                  +----------------------+
+                                                               ^
+                                                  +----------------------+
+                  Grafana Graphite datasource --- | graphite-web-exporter|
+                                                  | proxy :8000          |
+                                                  | /metrics :9113       |
+                                                  +----------------------+
+                                                               ^
+                                                  +----------------------+
+                                                  | Grafana :3000        |
+                                                  | provisioned dashboards|
+                                                  +----------------------+
+                                                               ^
+                                                  +----------------------+
+  all seven targets ---- scrape ----------------->| Prometheus :9090     |
+                                                  | 6h local TSDB        |
+                                                  +----------------------+
 ```
 
 `scripts/verify.sh` checks every arrow in that diagram.
@@ -65,11 +78,12 @@ All published host ports bind to `127.0.0.1` by default.
 | Service | Image / build | Host port(s) | Role |
 | --- | --- | --- | --- |
 | `clickhouse` | `clickhouse/clickhouse-server:26.3.78.119` | `8123` HTTP, `9363` Prometheus metrics | Single-node metric store; table `graphite.metrics` |
-| `ingest` | Build from `docker/ingest.Dockerfile` | `2003/tcp`, `2003/udp`, `9100` | Interim Carbon plaintext listener, validator, batcher, and ClickHouse writer |
-| `graphite-api` | Build from `docker/graphite-api.Dockerfile` | `8080` | Interim Graphite render/find/index API backed by ClickHouse |
-| `graphite-web` | Build from `docker/graphite-web.Dockerfile` (graphite-web 1.2.1-pre2, Django 4.2, Python 3.12) | `8000` | Graphite UI and Render API; reads metrics through the Rust Graphite API |
-| `prometheus` | `prom/prometheus:v3.13.7` | `9090` | Scrapes the stack, evaluates panel queries, 6-hour local retention |
-| `blackbox-exporter` | `prom/blackbox-exporter:v0.30.0` | `9115` | HTTP probe used to check graphite-web from Prometheus |
+| `ingest` | Build from `docker/ingest.Dockerfile` | `2003/udp`, `9100` | Interim Carbon plaintext listener, validator, batcher, and ClickHouse writer; TCP ingress is internal behind the relay |
+| `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; Prometheus `/metrics` and `/health` on `9110` |
+| `graphite-api` | Build from `docker/graphite-api.Dockerfile` | `8080`, `9112` | Interim Graphite render/find/index API backed by ClickHouse; Prometheus `/metrics` on `9112` |
+| `graphite-web` | Build from `docker/graphite-web.Dockerfile` (graphite-web 1.2.1-pre2, Django 4.2, Python 3.12) | internal `8000` | Graphite UI and Render API; reads metrics through the Rust Graphite API |
+| `graphite-web-exporter` | Build from `deploy/graphite-web-exporter/Dockerfile` | `8000`, `9113` | Reverse proxy for graphite-web plus HTTP/function/latency/query-error Prometheus metrics and liveness probe |
+| `prometheus` | `prom/prometheus:v3.13.7` | `9090` | Scrapes the seven stack targets, evaluates panel queries, 6-hour local retention |
 | `grafana` | `grafana/grafana:13.3.3` | `3000` | Provisioned Graphite and Prometheus datasources plus two dashboards |
 
 Build stages use `rust:1.100.1-bookworm` and `debian:bookworm-slim` for the Rust binaries and `python:3.12-slim-bookworm` for graphite-web.
@@ -114,12 +128,15 @@ make down COMPOSE="podman compose" COMPOSE_FILES="-f compose.yaml"
 
 - Grafana: <http://localhost:3000> (`admin` / `admin` by default, configurable in `.env`)
   - Folder **Brownfield** -> **Graphite Golden Signals** (home dashboard) and **Brownfield Stack Health**
-- graphite-web: <http://localhost:8000>
+- graphite-web (through the exporter proxy): <http://localhost:8000>
   - Example: `http://localhost:8000/render?target=sumSeries(golden.gauge.*)&from=-30min&format=json`
 - Rust Graphite API: `http://localhost:8080/render?target=sumSeries(golden.gauge.*)&from=-30min&format=json`
 - Prometheus: <http://localhost:9090>
+- Prometheus targets: <http://localhost:9090/targets>
+- graphite-web exporter metrics: <http://localhost:9113/metrics>
+- Relay metrics: <http://localhost:9110/metrics>
+- Graphite API metrics: <http://localhost:9112/metrics>
 - ClickHouse HTTP: `curl http://localhost:8123/ping`
-- Prometheus scrapes: <http://localhost:9090/targets>
 
 ## Golden-signal suite and drop-in contract
 
@@ -169,7 +186,7 @@ Host-side overrides: `CARBON_HOST`, `CARBON_PORT`, `SEED_TIMEOUT_SECONDS`, `CARB
 
 ### `scripts/ready.py`
 
-Polls all service health endpoints concurrently: ClickHouse `/ping`, ingest `/readyz`, Graphite API `/readyz`, graphite-web `/metrics/find`, Prometheus `/-/ready`, blackbox `/-/healthy`, and Grafana `/api/health`. It times out after `READY_TIMEOUT_SECONDS` (default 240 seconds).
+Polls all service health endpoints concurrently: ClickHouse `/ping`, ingest `/readyz`, carbon-relay `/health`, Graphite API `/readyz`, graphite-web `/metrics/find` through the exporter proxy, exporter `/healthz`, Prometheus `/-/ready`, and Grafana `/api/health`. It times out after `READY_TIMEOUT_SECONDS` (default 240 seconds).
 
 ### `scripts/verify.sh` / `scripts/verify.py`
 
@@ -178,7 +195,7 @@ Polls all service health endpoints concurrently: ClickHouse `/ping`, ingest `/re
 1. **ClickHouse**: the seeded window contains all 80 goldens rows, no extra golden rows, and every value matches the fixture.
 2. **Rust Graphite API**: `/readyz` is healthy, `/metrics/index.json` and `/metrics/find` expose all golden metrics, and all 12 function targets match expected names, timestamps, and values.
 3. **graphite-web**: metric discovery and all 12 function targets match end to end through graphite-web and the remote Rust API.
-4. **Prometheus**: all seven scrape targets are `up`, and ingest, ClickHouse, graphite-web probe, and Graphite API metrics have been scraped.
+4. **Prometheus**: all seven expected targets (`prometheus`, `carbon-relay-rs`, `go-carbon-rs`, `graphite-api-rs`, `clickhouse`, `graphite-web`, `grafana`) are `up`, and the core ingestion, relay, ClickHouse write, Graphite function, HTTP traffic/latency, query-error, and `graphite_web_up` metrics are reporting with the expected pipeline counters.
 5. **Grafana**: `/api/health` is green, both datasources report `OK` from their health endpoints, both dashboards are provisioned from files, and every panel returns at least one finite series from `/api/ds/query`. Graphite panels use the explicit seeded window; Prometheus panels use `now-30m` and are polled while rate windows fill.
 
 The verification output is one `PASS` or `FAIL` line per section followed by `Verification passed.` or `Verification failed.`
@@ -226,11 +243,14 @@ Drop-in configuration files are mounted read-only from:
 - `deploy/clickhouse/config.d/prometheus.xml` - ClickHouse Prometheus endpoint on port 9363
 - `deploy/graphite/local_settings.py` - remote finder/fetch against `GRAPHITE_API_URL` with msgpack
 - `deploy/graphite/graphTemplates.conf`, `deploy/graphite/dashboard.conf` - Graphite UI configuration
-- `deploy/prometheus/prometheus.yml`, `deploy/prometheus/blackbox.yml` - scrape and probe configuration
+- `deploy/prometheus/prometheus.yml` - seven-target scrape configuration
+- `deploy/carbon-relay/relay.ini` - relay listeners, destination route, and Prometheus address
+- `deploy/graphite-web-exporter/` - graphite-web reverse proxy, Prometheus exporter, and unit tests
 - `deploy/grafana/provisioning/datasources/datasources.yml` - Graphite and Prometheus datasource provisioning
 - `deploy/grafana/provisioning/dashboards/dashboards.yml` - dashboard file provider
 - `deploy/grafana/dashboards/graphite-golden.json` - 12-panel golden-signal dashboard
-- `deploy/grafana/dashboards/stack-health.json` - 10-panel stack health dashboard
+- `deploy/grafana/dashboards/stack-health.json` - 23-panel Prometheus stack health dashboard
+- `docs/metrics-contract.md`, `docs/coverage.md` - shared metric contract and coverage/proof notes
 
 Rust service settings (environment variables):
 
@@ -241,17 +261,18 @@ Rust service settings (environment variables):
 | `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | `brownfield` / `brownfield-demo` | ingest, graphite-api |
 | `CARBON_ADDR` / `UDP_ADDR` | `0.0.0.0:2003` | ingest |
 | `HTTP_ADDR` | `0.0.0.0:9100` (ingest), `0.0.0.0:8080` (graphite-api) | both |
+| `PROMETHEUS_ADDR` | `0.0.0.0:9112` (compose) | graphite-api |
 | `BATCH_MAX_POINTS` / `BATCH_MAX_WAIT_MS` | `500` / `500` | ingest |
 | `RETENTION_SECONDS` / `FUTURE_SKEW_SECONDS` | `2592000` / `300` | ingest |
 | `DEFAULT_STEP_SECONDS` / `MAX_RANGE_SECONDS` | `60` / `2678400` | graphite-api |
 
-Host scripts accept `CLICKHOUSE_URL`, `INGEST_URL`, `GRAPHITE_API_URL`, `GRAPHITE_WEB_URL`, `PROMETHEUS_URL`, `BLACKBOX_URL`, and `GRAFANA_URL` if you change host port mappings.
+Host scripts accept `CLICKHOUSE_URL`, `INGEST_URL`, `CARBON_RELAY_URL`, `GRAPHITE_API_URL`, `GRAPHITE_API_METRICS_URL`, `GRAPHITE_WEB_URL`, `GRAPHITE_WEB_METRICS_URL`, `PROMETHEUS_URL`, and `GRAFANA_URL` if you change host port mappings.
 
 ## Interim components and swap-in seams
 
 ### Ingesting metrics (BRO-3 seam)
 
-`ingest` is an interim Rust Carbon plaintext slice. It accepts TCP and UDP lines on port 2003, validates finite values and retention bounds, batches points, and writes `JSONEachRow` to ClickHouse. It exposes `/healthz`, `/readyz`, and Prometheus `/metrics` on port 9100.
+`ingest` is an interim Rust Carbon plaintext slice. It accepts TCP lines forwarded by `carbon-relay` and UDP lines published directly on host port 2003, validates finite values and retention bounds, batches points, and writes `JSONEachRow` to ClickHouse. It exposes `/healthz`, `/readyz`, and Prometheus `/metrics` on port 9100. Its metrics use the stable `brownfield_ingest_*` contract defined in `docs/metrics-contract.md`; the BRO-3 port must preserve those names.
 
 It is not a full go-carbon or carbon-relay-ng replacement: there is no pickle protocol, consistent hashing, spooling, aggregation, cache, or persister. To swap in the full Rust go-carbon port:
 
@@ -259,7 +280,7 @@ It is not a full go-carbon or carbon-relay-ng replacement: there is no pickle pr
 2. Keep the Carbon listener on port 2003 and point its ClickHouse output at `http://clickhouse:8123`, database `graphite`, table `metrics` (or update both storage services together).
 3. Keep the existing `CLICKHOUSE_*` environment contract and health endpoints, or update `scripts/ready.py` and `scripts/seed.py` if the Carbon port or readiness path changes.
 
-`carbon-relay-rs` can sit in front of this ingress path as a buffering/router stage once exposed on a separate host port. It forwards Carbon points to a destination; it does not itself replace the ClickHouse writer.
+`carbon-relay` runs the native `carbon-relay-rs` binary in front of TCP ingestion: it accepts plaintext points on host port 2003, forwards them to `ingest:2003`, and exposes native Prometheus metrics and `/health` on port 9110. It does not replace the ClickHouse writer. UDP ingress bypasses the relay so the existing UDP path remains available.
 
 ### Querying and rendering (BRO-4 seam)
 
@@ -268,7 +289,7 @@ It is not a full go-carbon or carbon-relay-ng replacement: there is no pickle pr
 - `GET /render` with `target`, `from`, `until`, `format` (`json`, `msgpack`, `csv`) and optional `maxDataPoints`
 - `GET /metrics/find` with `query`, `format` (`json`, `msgpack`)
 - `GET /metrics/index.json`
-- `GET /healthz`, `GET /readyz`, `GET /metrics`
+- `GET /healthz`, `GET /readyz` on `8080`; `GET /metrics`, `GET /health` on `9112`
 
 It currently supports the 12 starter functions in `fixtures/golden/functions.json` plus wildcard and brace/glob matching. graphite-web is configured as a thin front end: `deploy/graphite/local_settings.py` sets `STORAGE_FINDERS = ("graphite.finders.remote.RemoteFinder",)` and `CLUSTER_SERVERS = ["$GRAPHITE_API_URL?format=msgpack"]`.
 
@@ -278,27 +299,30 @@ To swap in the full Rust Graphite query/render port:
 2. Preserve the Graphite-compatible `/render`, `/metrics/find`, and `/metrics/index.json` response shapes (including msgpack fields `name`, `pathExpression`, `start`, `end`, `step`, `values`).
 3. Keep the ClickHouse table contract (`graphite.metrics` columns `metric`, `value`, `timestamp`). No graphite-web or Grafana changes are needed if the HTTP contract and service address stay the same.
 
-Graphite-web, ClickHouse, Grafana, Prometheus, and blackbox-exporter are pinned upstream components, not interim pieces.
+Graphite-web, ClickHouse, Grafana, Prometheus, and the graphite-web exporter are pinned components, not interim pieces.
 
 ## Observability
 
-Prometheus scrapes seven jobs: itself, blackbox-exporter, ClickHouse, ingest, graphite-api, Grafana, and a blackbox HTTP probe of graphite-web.
+Prometheus scrapes seven jobs: `prometheus`, `carbon-relay-rs`, `go-carbon-rs` (interim `ingest`), `graphite-api-rs`, `clickhouse`, `graphite-web` (the exporter on 9113, whose `graphite_web_up` gauge probes upstream), and `grafana`. The full contract is in [`docs/metrics-contract.md`](docs/metrics-contract.md); coverage and live verification results are in [`docs/coverage.md`](docs/coverage.md).
 
 Key metrics used by the dashboards:
 
-- `brownfield_ingest_points_received_total`, `brownfield_ingest_points_accepted_total`, `brownfield_ingest_points_rejected_total{reason=...}`
-- `brownfield_ingest_clickhouse_rows_written_total`, `brownfield_ingest_clickhouse_write_errors_total`, `brownfield_ingest_queue_depth`
-- `brownfield_graphite_api_http_requests_total{route=...}`, `brownfield_graphite_api_render_function_requests_total{function=...}`
-- `brownfield_graphite_api_clickhouse_query_duration_seconds` (histogram), `brownfield_graphite_api_clickhouse_queries_total`
-- `probe_success{job="graphite-web"}` and ClickHouse's native `ClickHouse_*` / `ClickHouseProfileEvents_*` metrics
+- Relay: `carbon_relay_points_received_total`, `carbon_relay_points_accepted_total`, `carbon_relay_points_rejected_total`, `carbon_relay_points_sent_total`, `carbon_relay_points_dropped_total`, `carbon_relay_destination_queue_depth`, `carbon_relay_spool_live_depth`, and the flush-duration histogram.
+- Ingest: `brownfield_ingest_points_received_total`, `brownfield_ingest_points_accepted_total`, `brownfield_ingest_points_rejected_total{reason=...}`, `brownfield_ingest_queue_depth`, `brownfield_ingest_clickhouse_rows_written_total`, `brownfield_ingest_clickhouse_write_errors_total`, and `brownfield_ingest_clickhouse_write_duration_seconds`.
+- Graphite API: `brownfield_graphite_api_http_requests_total{method,route,status}`, `brownfield_graphite_api_http_request_duration_seconds`, `brownfield_graphite_api_query_errors_total{route}`, `brownfield_graphite_api_render_function_requests_total{function}`, `brownfield_graphite_api_clickhouse_queries_total`, `brownfield_graphite_api_clickhouse_query_errors_total`, and the ClickHouse query-duration histogram.
+- graphite-web exporter: `graphite_web_up`, `graphite_web_http_requests_total{method,route,status}`, `graphite_web_http_request_duration_seconds`, `graphite_web_function_requests_total{function}`, and `graphite_web_query_errors_total{route}`.
+- ClickHouse built-ins: `ClickHouse_Info`, `ClickHouseProfileEvents_*`, `ClickHouseMetrics_*`, and `ClickHouseAsyncMetrics_*`.
+- Grafana built-ins: `grafana_build_info`, `grafana_http_request_duration_seconds`, and `grafana_database_*`.
 
-The **Brownfield Stack Health** dashboard renders scrape status, the graphite-web HTTP probe, ingestion rate and queue depth, Graphite API traffic and function rates, ClickHouse query p95 latency, ClickHouse metric count, ClickHouse writes, and rejected points. The **Graphite Golden Signals** dashboard renders all 12 starter functions over the seeded data.
+The **Brownfield Stack Health** dashboard (`uid: stack-health`, 23 panels) renders scrape/target health, ingestion accepted/rejected, relay delivery and drops, queue and spool backlog, ingest/ClickHouse writes and latency, ClickHouse storage/memory, Graphite API and graphite-web HTTP traffic, latency, function requests and query errors, graphite-web liveness, and Grafana HTTP traffic/latency. The **Graphite Golden Signals** dashboard renders all 12 starter functions over the seeded data.
 
 ## Known limitations
 
 - Local single-node demo only; default credentials and loopback host bindings are not production hardening.
 - Interim ingest is plaintext-only, uses integer Unix timestamps, validates retention, and does not implement pickle input, tags, cache, persister, or aggregation.
 - Interim Graphite API implements the 12 functions in `fixtures/golden/functions.json`, not the full Graphite catalog or the complete approved contract starter set. It does not yet implement `diffSeries`, `aliasByNode`, `keepLastValue`, `transformNull`, `summarize`, tag selection, or `seriesByTag`, and its render grid starts at the requested `from` rather than the first in-window sample. It also caps requests by `MAX_RANGE_SECONDS` and 100,000 data points. Graph image rendering is not part of the verified path; JSON/msgpack API rendering is.
+- Graphite-web has no native Prometheus endpoint. Its HTTP/function/latency metrics are measured by the `graphite-web-exporter` sidecar; requests sent directly to the internal `graphite-web:8000` address bypass instrumentation.
+- `carbon-relay-rs` listens on TCP only; UDP Carbon ingress goes directly to `ingest` and is not relayed.
 - `scripts/seed.py` intentionally replaces the four `golden.*` series each time it runs so expected `movingAverage` results remain deterministic. Do not reuse those metric names for unrelated data.
 - The golden dashboard's default time range is `now-2h`. Re-run `scripts/seed.py` (or `make up`) to refresh the seeded window after it ages out; `verify.sh` uses the recorded window explicitly and does not depend on wall-clock drift.
 - Prometheus needs two scrapes (up to about 10 seconds) after seeding and function calls before rate and latency panels have samples. `verify.sh` polls rather than using fixed sleeps.
@@ -314,10 +338,10 @@ python3 scripts/ready.py
 ```
 
 - **`podman compose` not found**: install a Compose provider for Podman or pass `COMPOSE="docker compose"` to `make`.
-- **A service never becomes healthy**: check its logs above. ClickHouse initialization runs `deploy/clickhouse/init/001-schema.sql`; graphite-web runs `migrate` and `collectstatic` on startup.
+- **A service never becomes healthy**: check its logs above. ClickHouse initialization runs `deploy/clickhouse/init/001-schema.sql`; graphite-web runs `migrate` and `collectstatic` on startup; the relay image builds `carbon-relay-rs` from GitHub at a pinned commit.
 - **Port already in use**: change the left side of the host port mapping in `compose.yaml` and set the matching `*_URL` host variables for `scripts/ready.py`, `seed.py`, and `verify.py`.
 - **graphite-web shows no metrics**: confirm the seed window in `.run/seed-window.json`, check ClickHouse credentials match `.env`, and inspect `graphite-web` logs for remote API errors.
-- **Grafana datasource unhealthy**: open the datasource settings or query `/api/datasources/uid/graphite/health`; check that `graphite-web` and `prometheus` are running and reachable on the Compose network.
+- **Grafana datasource unhealthy**: open the datasource settings or query `/api/datasources/uid/graphite/health`; check that `graphite-web-exporter`, `graphite-web`, and `prometheus` are running and reachable on the Compose network.
 - **SELinux volume errors**: the bind mounts use `:Z`; adjust labels or mount options for your host. Relabeling a directory can affect other containers using the same path.
 - **Clean rebuild**: `make down-volumes` followed by `make up` gives a fresh stack, but permanently deletes any data in the named volumes.
 

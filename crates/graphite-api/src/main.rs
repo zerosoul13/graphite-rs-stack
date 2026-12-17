@@ -10,6 +10,7 @@ use crate::series::{align_window, find_nodes, now_unix, resolve_time, FindNode, 
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::thread;
 use std::time::Instant;
 use tiny_http::{Header, Method, Request, Response, Server};
 use url::form_urlencoded;
@@ -143,6 +144,24 @@ fn main() {
         source,
         metrics,
     });
+    if !config.prometheus_addr.is_empty() {
+        let prometheus_server = match Server::http(&config.prometheus_addr) {
+            Ok(server) => server,
+            Err(error) => {
+                eprintln!(
+                    "graphite-api: failed to bind Prometheus server on {}: {error}",
+                    config.prometheus_addr
+                );
+                std::process::exit(1);
+            }
+        };
+        eprintln!(
+            "graphite-api: Prometheus metrics on http://{}",
+            config.prometheus_addr
+        );
+        let prometheus_metrics = state.metrics.clone();
+        thread::spawn(move || serve_prometheus(prometheus_server, prometheus_metrics));
+    }
     let server = match Server::http(&config.http_addr) {
         Ok(server) => server,
         Err(error) => {
@@ -159,6 +178,45 @@ fn main() {
     }
 }
 
+fn serve_prometheus(server: Server, metrics: Arc<ApiMetrics>) {
+    for request in server.incoming_requests() {
+        let method = request.method().clone();
+        let path = request.url().split('?').next().unwrap_or("/");
+        let (status, content_type, body) = if matches!(method, Method::Get | Method::Head) {
+            match path {
+                "/metrics" => (
+                    200,
+                    "text/plain; version=0.0.4; charset=utf-8",
+                    metrics.render(),
+                ),
+                "/health" | "/healthz" => (200, "text/plain; charset=utf-8", "ok\n".to_string()),
+                _ => (404, "text/plain; charset=utf-8", "not found\n".to_string()),
+            }
+        } else {
+            (
+                405,
+                "text/plain; charset=utf-8",
+                "method not allowed\n".to_string(),
+            )
+        };
+        let header = Header::from_bytes("Content-Type", content_type).unwrap();
+        let response = Response::from_string(body)
+            .with_status_code(status)
+            .with_header(header);
+        let _ = request.respond(response);
+    }
+}
+
+fn method_name(method: &Method) -> &'static str {
+    match method {
+        Method::Get => "GET",
+        Method::Head => "HEAD",
+        Method::Post => "POST",
+        Method::Options => "OPTIONS",
+        _ => "other",
+    }
+}
+
 fn handle_request(mut request: Request, state: &AppState) {
     let started = Instant::now();
     let method = request.method().clone();
@@ -168,7 +226,7 @@ fn handle_request(mut request: Request, state: &AppState) {
         None => (full_url.as_str(), ""),
     };
     let path = normalized_path(raw_path);
-    state.metrics.inc_route(route_name(path));
+    let route = route_name(path);
 
     let mut params = QueryParams::parse(query);
     let reply = if method == Method::Post {
@@ -189,9 +247,6 @@ fn handle_request(mut request: Request, state: &AppState) {
         dispatch(path, &params, state)
     };
 
-    if reply.status >= 400 {
-        state.metrics.inc_http_error();
-    }
     let header = Header::from_bytes("Content-Type", reply.content_type)
         .unwrap_or_else(|_| Header::from_bytes("Content-Type", "text/plain").unwrap());
     let response = Response::from_data(reply.body)
@@ -200,9 +255,12 @@ fn handle_request(mut request: Request, state: &AppState) {
     if let Err(error) = request.respond(response) {
         eprintln!("graphite-api: failed to send response: {error}");
     }
-    state
-        .metrics
-        .observe_request(started.elapsed().as_secs_f64());
+    state.metrics.observe_http(
+        method_name(&method),
+        route,
+        reply.status,
+        started.elapsed().as_secs_f64(),
+    );
 }
 
 fn header_value(request: &Request, name: &str) -> Option<String> {
@@ -231,8 +289,12 @@ fn normalized_path(raw_path: &str) -> &str {
 fn route_name(path: &str) -> &'static str {
     match path {
         "/render" => "render",
-        "/metrics/find" => "metrics_find",
-        "/metrics/index.json" => "metrics_index",
+        "/metrics" => "find",
+        "/metrics/find" => "find",
+        "/metrics/expand" => "expand",
+        "/metrics/index.json" => "index",
+        "/version" => "version",
+        "/" => "root",
         _ => "other",
     }
 }
@@ -247,11 +309,12 @@ fn dispatch(path: &str, params: &QueryParams, state: &AppState) -> Reply {
                 Reply::text(503, "text/plain; charset=utf-8", "clickhouse unavailable\n")
             }
         }
-        "/metrics" => Reply::text(
+        "/metrics" if state.config.prometheus_addr.is_empty() => Reply::text(
             200,
             "text/plain; version=0.0.4; charset=utf-8",
             state.metrics.render(),
         ),
+        "/metrics" => handle_find(params, state),
         "/metrics/find" => handle_find(params, state),
         "/metrics/index.json" => handle_index(state),
         "/render" => handle_render(params, state),

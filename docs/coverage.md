@@ -1,0 +1,302 @@
+# Prometheus Monitoring Coverage
+
+This document records what is native, what is a built-in endpoint, what is an
+exporter/probe, what was verified live, and what remains open for the Brownfield
+Graphite stack. Metric names, labels, units and histogram buckets are defined in
+[metrics-contract.md](metrics-contract.md).
+
+Verification evidence below was captured on **2026-12-17 (UTC)** against local
+native processes; container execution is listed under
+[Known gaps and deviations](#known-gaps-and-deviations).
+
+## Coverage matrix
+
+| Component | Upstream baseline | Native Prometheus endpoint? | How this stack covers it | Status |
+| --- | --- | --- | --- | --- |
+| **Prometheus** | Self-monitoring built in | Yes (built-in) | Self-scrape job `prometheus` on `prometheus:9090` | Live verified |
+| **carbon-relay-rs** | carbon-relay-ng v1.5.22 reports Graphite counters only; no native Prometheus endpoint | **Added** (additive, optional `prometheus_addr`) | Native `/metrics` + `/health` on `9110`; job `carbon-relay-rs`; image built from pinned commit `7911c98` | Implemented, merged (PR #45), live verified |
+| **go-carbon-rs** | Upstream go-carbon has an optional `[prometheus]` endpoint; metric names vary and include Go runtime/client metrics | **Contract-defined native** (not upstream name parity) | Interim `ingest` slice in this repo serves `/metrics` on `9100`; job `go-carbon-rs` points at `ingest:9100` | Live verified against interim slice; real BRO-3 port pending |
+| **graphite-api-rs** | Upstream graphite-api has no Prometheus endpoint; `/metrics` is Graphite metric discovery | **Contract-defined native** on a dedicated port | Interim `graphite-api` slice serves Prometheus on `9112` and keeps Graphite discovery on `8080`; job `graphite-api-rs` | Live verified against interim slice; real BRO-4 port pending |
+| **ClickHouse** | Built-in Prometheus endpoint on `9363` | Yes (built-in) | `deploy/clickhouse/config.d/prometheus.xml` enables `/metrics` with metrics, events, asynchronous metrics and errors; job `clickhouse` | Live verified on 26.3.78.119 |
+| **graphite-web** | graphite-web has no native Prometheus endpoint | **No** | `deploy/graphite-web-exporter/` sidecar: reverse proxy on `8000`, Prometheus `/metrics` and `/healthz` on `9113`, periodic upstream probe (`/version`); job `graphite-web` | Implemented, 7 unit tests pass, live verified |
+| **Grafana** | Built-in `/metrics` endpoint on `3000` | Yes (built-in) | Scrape job `grafana` on `grafana:3000`; `GF_METRICS_ENABLED=true` in Compose | Live verified on 13.3.3 |
+
+## Component notes and deliberate decisions
+
+### carbon-relay-rs
+
+- The native endpoint is additive and disabled unless `prometheus_addr` is set;
+  `deploy/carbon-relay/relay.ini` sets it to `0.0.0.0:9110`. Legacy
+  carbon-relay-ng Graphite counters are unchanged.
+- Metric names use the `carbon_relay_` prefix. No upstream Prometheus parity
+  exists to preserve because carbon-relay-ng reports Graphite counters only.
+- `destination` label values follow the relay's existing destination key
+  (`<route>_<address with dots and colons replaced by underscores>`), bounding
+  cardinality by the configured route set.
+- Histograms cover destination flushes; point receive/accept/reject counters are
+  per protocol; queue/spool depth and connection state are gauges.
+- Implementation was merged through
+  [carbon-relay-rs PR #45](https://github.com/zerosoul13/carbon-relay-rs/pull/45)
+  as commit `7911c981661b61afc435d70534a07199432699c9`. The stack's
+  `docker/carbon-relay.Dockerfile` builds from that pinned commit.
+- CI `gates` job passed on the PR (fmt, clippy, Go-oracle parity suite, release
+  build, container smoke, benchmark, cargo-deny), along with GitGuardian.
+
+### go-carbon-rs (BRO-3 seam)
+
+- The contract deliberately does **not** promise upstream go-carbon metric
+  names. Upstream Go metrics vary by version and include Go runtime/client
+  collectors; the Brownfield contract is smaller and stable.
+- Required coverage: accepted/rejected points, protocol framing errors,
+  queue/backlog, ClickHouse batches/rows/errors/latency, build info and process
+  memory. The stack's interim `ingest` slice currently implements the
+  `brownfield_ingest_*` series on port `9100`.
+- The scrape job `go-carbon-rs` targets `ingest:9100`. When BRO-3 lands, it must
+  preserve these exact metric names/labels so verification and dashboards keep
+  working after the image swap.
+
+### graphite-api-rs (BRO-4 seam)
+
+- Upstream graphite-api keeps Graphite discovery at `/metrics` (equivalent to
+  `/metrics/find`; without `query` it returns a 400). Serving Prometheus on the
+  Graphite port would break compatibility, so Prometheus is on dedicated port
+  `9112` (`PROMETHEUS_ADDR`), while `8080` keeps `/render`, `/metrics/find`,
+  `/metrics/index.json`, `/readyz` and Graphite `/metrics` discovery.
+- Required coverage: HTTP requests by method/route/status, HTTP latency,
+  Graphite function requests, query errors, ClickHouse queries/errors/rows/
+  latency, build info and process memory. The interim slice implements the
+  `brownfield_graphite_api_*` series; BRO-4 must preserve these names/labels.
+- Function counting uses the starter function set plus `other` to bound
+  cardinality, matching the graphite-web exporter approach.
+- Verified behavior: `GET /metrics` on `8080` returns
+  `{"error":"missing required query parameter"}` (HTTP 400) without `query`,
+  Graphite discovery JSON with `query`, while `GET /metrics` on `9112` returns
+  Prometheus text format.
+
+### ClickHouse
+
+- Built-in `/metrics` is enabled on port `9363` by
+  `deploy/clickhouse/config.d/prometheus.xml` (mounted into
+  `/etc/clickhouse-server/config.d/prometheus.xml`) with `metrics`, `events`,
+  `asynchronous_metrics` and `errors` enabled.
+- Verified metric names on ClickHouse 26.3.78.119 include
+  `ClickHouse_Info`, `ClickHouseProfileEvents_InsertedRows`,
+  `ClickHouseProfileEvents_InsertedBytes`, `ClickHouseProfileEvents_InsertQuery`,
+  `ClickHouseProfileEvents_FailedInsertQuery`,
+  `ClickHouseProfileEvents_InsertQueryTimeMicroseconds`,
+  `ClickHouseProfileEvents_Query`, `ClickHouseProfileEvents_FailedQuery`,
+  `ClickHouseMetrics_Query`, `ClickHouseMetrics_MemoryTracking`,
+  `ClickHouseAsyncMetrics_MemoryResident`, `ClickHouseAsyncMetrics_DiskUsed_default`,
+  `ClickHouseAsyncMetrics_DiskTotal_default`,
+  `ClickHouseAsyncMetrics_DiskAvailable_default`,
+  `ClickHouseAsyncMetrics_Uptime` and `ClickHouseAsyncMetrics_NumberOfTables`.
+- Built-in metrics are process-wide: no per-table/per-signal labels and no
+  native insert-latency histogram. Insert latency is derived from
+  `rate(ClickHouseProfileEvents_InsertQueryTimeMicroseconds[1m]) /
+  clamp_min(rate(ClickHouseProfileEvents_InsertQuery[1m]), 1e-9) / 1e6`.
+  Per-table breakdown remains deferred; application-level write rows/errors/
+  latency come from the ingest service.
+- The `_default` disk suffix reflects the default disk name in the Compose
+  config. Renaming the disk requires updating dashboards and verification.
+
+### graphite-web exporter
+
+- graphite-web has no native `/metrics` endpoint and its `/info` route is not
+  present in 1.2.x, so the liveness probe defaults to `/version` (configurable
+  with `PROBE_PATH`; `/metrics/find?query=*` can be used for a deeper probe).
+- `deploy/graphite-web-exporter/exporter.py` runs two listeners: a transparent
+  Graphite proxy on `8000` and a Prometheus/health listener on `9113`. Keeping
+  them separate avoids shadowing Graphite's own `/metrics` discovery path.
+- The proxy counts HTTP requests/status/latency and extracts Graphite functions
+  from `target` parameters on `GET`/`POST` `/render`. Unknown functions collapse
+  to `other`; quoted metric names are ignored.
+- The proxy deliberately does **not** forward the client's `Accept-Encoding`
+  header to graphite-web. It forwards response bodies verbatim and does not
+  propagate upstream `Content-Encoding`; requesting identity encoding keeps
+  responses plain JSON for Grafana (regression covered by
+  `test_proxy_does_not_forward_gzip_accept_encoding`).
+- Limits: instrumentation is at the proxy layer, so direct requests to internal
+  `graphite-web:8000` bypass it. Internal graphite-web background work is not
+  counted. Function counts reflect expressions seen by the proxy, not
+  necessarily every function evaluated internally.
+- Grafana's Graphite datasource points at `http://graphite-web-exporter:8000`
+  so UI queries are measured.
+
+### Grafana
+
+- Grafana 13.3.3 exposes built-in `/metrics` on port `3000` (enabled through
+  `GF_METRICS_ENABLED=true`). Verified series include `grafana_build_info`,
+  `grafana_http_request_duration_seconds` (histogram with `handler`, `method`,
+  `status_code`, `slo_group`, `status_source`), `grafana_http_request_in_flight`,
+  `grafana_http_response_size_bytes` and `grafana_database_*`.
+- Grafana 13.3.3 does **not** emit `grafana_http_requests_total`; request rate is
+  derived from `grafana_http_request_duration_seconds_count`. Dashboards and
+  verification use the actual exposed names.
+- The Prometheus datasource (`uid: prometheus`) is provisioned with
+  `isDefault: false`, sitting alongside the default Graphite datasource
+  (`uid: graphite`).
+
+## Deferred and out of scope
+
+- Alert rules, Alertmanager, notification routing and on-call paging.
+- Prometheus HA, remote write and long-term retention (Compose uses a 6-hour
+  local TSDB retention).
+- Distributed tracing, log aggregation and profiling endpoints.
+- Per-tenant, per-user or per-metric-name labels in Prometheus (cardinality
+  risk; use Graphite/ClickHouse queries for per-series analysis).
+- ClickHouse per-table/per-signal write breakdown and native insert-latency
+  histograms (built-in limitations; ingest metrics cover aggregate write
+  rows/errors/latency).
+- Additional dashboards beyond stack health; the Graphite Golden Signals
+  dashboard remains alongside it.
+- SLOs, error budgets and synthetic end-to-end probes beyond the verification
+  script.
+- Lean 4: no drop-in compatibility claim is made for Prometheus metric names of
+  go-carbon or graphite-api, and no Lean 4 proof is claimed by this workstream.
+
+## Verification evidence
+
+### Static, unit and syntax checks
+
+Run in the stack repository unless noted:
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all -- --check` | Passed |
+| `cargo clippy --workspace --all-targets -- -D warnings` | Passed |
+| `cargo test --workspace` | Passed: 12 graphite-api tests, 4 ingest tests |
+| `cargo build --release --bins` | Passed: `brownfield-ingest`, `brownfield-graphite-api` |
+| `cd deploy/graphite-web-exporter && python3 -m unittest -v test_exporter.py` | Passed: 7/7 |
+| `/tmp/tools/prometheus/promtool check config deploy/prometheus/prometheus.yml` | `SUCCESS: ... is valid prometheus config file syntax` |
+| `python3 -m py_compile scripts/*.py deploy/graphite-web-exporter/*.py` | Passed |
+| `bash -n scripts/up.sh scripts/down.sh scripts/verify.sh` | Passed |
+| JSON parse of `deploy/grafana/dashboards/stack-health.json` and `graphite-golden.json` | Passed |
+| YAML parse of `compose.yaml`, `compose.persist.yaml`, Prometheus and Grafana provisioning YAML | Passed |
+| carbon-relay-rs PR #45 CI (`gates` + GitGuardian) | Passed; PR squash-merged as `7911c98` |
+| `cargo test -p carbon-relay` and `cargo clippy -p carbon-relay --all-targets -- -D warnings` in `carbon-relay-rs` | Passed: 33 unit + 1 Prometheus integration test |
+| `python3 -m unittest discover -s tests` (conformance suite) | Passed: 39 tests |
+| `python3 scripts/metric_smoke.py --prometheus ... --carbon-port ... --render-url ...` against the live stack | Passed: 35/35 checks (7/7 jobs up, required metrics present, workload counters moved) |
+
+### Live integration proof (native processes, remapped ports)
+
+Podman/Docker are not installed in the verification environment, so the stack
+was run as native processes on loopback using the repository's configs and
+binaries. Prometheus and Grafana configs were copied from the repo with only
+service hostnames/ports remapped to `127.0.0.1:<port>`; application code and
+filtering/query logic were unchanged.
+
+| Component | Version / commit | Local port(s) |
+| --- | --- | --- |
+| ClickHouse | 26.3.78.119 | HTTP 28123, native 29000, Prometheus 29363 |
+| carbon-relay-rs | `7911c98` | TCP 22003, Prometheus 29110 |
+| ingest (interim) | local release build | TCP 22100, UDP 22101, HTTP/Prometheus 29100 |
+| graphite-api (interim) | local release build | HTTP 28080, Prometheus 29112 |
+| graphite-web | 1.2.0-dev local source | HTTP 28000 |
+| graphite-web-exporter | repo `exporter.py` | proxy 28001, metrics 29113 |
+| Prometheus | v3.13.7 | 29090 |
+| Grafana | 13.3.3 | 23000 |
+
+Commands (host URL overrides abbreviated in the block; full set is
+`CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`,
+`CLICKHOUSE_DATABASE`, `CLICKHOUSE_TABLE`, `INGEST_URL`, `CARBON_RELAY_URL`,
+`GRAPHITE_API_URL`, `GRAPHITE_WEB_URL`, `GRAPHITE_WEB_METRICS_URL`,
+`PROMETHEUS_URL`, `GRAFANA_URL`, `GRAFANA_ADMIN_USER`,
+`GRAFANA_ADMIN_PASSWORD`, `CARBON_HOST`, `CARBON_PORT`):
+
+```bash
+python3 scripts/ready.py
+python3 scripts/seed.py
+bash scripts/verify.sh
+```
+
+Results:
+
+```text
+Waiting for stack services to become ready...
+  ready: graphite-web-exporter
+  ready: carbon-relay
+  ready: prometheus
+  ready: ClickHouse
+  ready: grafana
+  ready: ingest
+  ready: graphite-api
+  ready: graphite-web
+All stack services are ready.
+Seeded 80 golden points (4 metrics x 20) into `graphite`.`metrics` for 2026-12-17 20:19:00 UTC .. 2026-12-17 20:39:00 UTC.
+
+PASS ClickHouse: 80/80 golden rows match fixtures in `graphite`.`metrics` for timestamps 1797538740..1797539940.
+PASS Rust Graphite API: 12/12 golden function targets match; all 4 golden metrics are indexed and discoverable.
+PASS graphite-web: 12/12 golden function targets match end to end through graphite-web.
+PASS Prometheus: 7/7 scrape targets are up; all core ingestion, relay, ClickHouse, Graphite API, graphite-web, and Grafana metrics are reporting.
+PASS Grafana: Graphite and Prometheus datasources are healthy; provisioned dashboards returned series for all 12 graphite-golden and 23 stack-health panels.
+Verification passed.
+```
+
+Prometheus live values sampled during/after that run (queries via
+`/api/v1/query`):
+
+| Metric / check | Observed |
+| --- | --- |
+| `up` for all 7 jobs | `1` for `prometheus`, `carbon-relay-rs`, `go-carbon-rs`, `graphite-api-rs`, `clickhouse`, `graphite-web`, `grafana` |
+| `sum(carbon_relay_points_accepted_total)` / `_sent_total` / `_rejected_total` | `80` / `80` / `0` |
+| `carbon_relay_destination_queue_depth` / `carbon_relay_spool_live_depth` | `0` / `0` (destination `storage_127_0_0_1_22100`) |
+| `sum(brownfield_ingest_points_accepted_total)` / `_rejected_total` | `80` / `0` |
+| `brownfield_ingest_queue_depth` / `sum(brownfield_ingest_clickhouse_rows_written_total)` | `0` / `80` |
+| `sum(brownfield_ingest_clickhouse_write_errors_total)` | `0` |
+| `sum(brownfield_graphite_api_http_requests_total)` / `_render_function_requests_total` | `131` / `36` |
+| `sum(brownfield_graphite_api_clickhouse_queries_total)` / `_query_rows_total` | `315` / `3980` |
+| `sum(ClickHouseProfileEvents_InsertedRows)` / `InsertQuery` / `FailedInsertQuery` | `80` / `1` / `0` |
+| `graphite_web_up` | `1` |
+| `sum(graphite_web_http_requests_total)` / `_function_requests_total` | `80` / `108` |
+| `grafana_build_info` / `sum(grafana_http_request_duration_seconds_count)` | version `13.3.3` / `253` |
+| Grafana dashboards | `graphite-golden` 12 panels, `stack-health` 23 panels; both provisioned and all panels returned finite series |
+| Grafana datasources | `graphite` (`isDefault: true`, via exporter proxy) and `prometheus` (`isDefault: false`) both healthy |
+
+The sample showed `sum(brownfield_graphite_api_query_errors_total) = 1` because a
+manual compatibility probe requested `/metrics` on `8080` without `query`,
+which correctly returned HTTP 400 and incremented the error counter; the
+counter series is present from startup for all routes.
+
+### Negative verification tests
+
+Both tests ran `scripts/verify.sh` against a throwaway Prometheus instance while
+the rest of the stack remained healthy:
+
+1. **Target down:** copied the scrape config with the `graphite-web` target
+   changed to a closed port (`127.0.0.1:29999`). Result: exit code `1`, with
+   `FAIL Prometheus: Prometheus targets are not healthy: graphite-web (down:
+   Get "http://127.0.0.1:29999/metrics": dial tcp 127.0.0.1:29999: connect:
+   connection refused)`.
+2. **Core metric missing:** pointed the `carbon-relay-rs` job at a stub HTTP
+   server that returned only `dummy_metric 1`. Result: exit code `1`, with
+   `FAIL Prometheus: Prometheus has not scraped required metrics: relay build
+   info; relay accepted points; relay rejected points; relay sent points; relay
+   dropped points; relay destination queue depth; relay spool depth; relay flush
+   latency; relay accepted 80 golden points; relay delivered 80 golden points`.
+
+## Known gaps and deviations
+
+1. **BRO-3 and BRO-4 endpoints are not yet the real ports.** The scrape jobs
+   `go-carbon-rs` and `graphite-api-rs` are live against the interim Rust slices
+   in this repository. The shared contract, scrape targets, dashboards and
+   verification are ready, but milestone acceptance for the real go-carbon-rs
+   and graphite-api-rs repositories still depends on their native `/metrics`
+   implementations landing and preserving the `brownfield_*` names/labels.
+2. **Full `podman compose up --build` was not executed in this environment.**
+   Podman/Docker are unavailable here, so Compose DNS/service names, image builds
+   (including `docker/carbon-relay.Dockerfile`, the graphite-web 1.2.1-pre2
+   image, and the exporter image), ClickHouse init-script mounting, and SELinux
+   `:Z` mounts have not been exercised as containers. Re-run `make up` and
+   `make verify` on a Podman host before marking the Compose acceptance
+   criterion done.
+3. **Slight version differences in local proof:** live tests used ClickHouse
+   26.3.78.119, Grafana 13.3.3, Prometheus v3.13.7, carbon-relay-rs `7911c98`,
+   and graphite-web 1.2.0-dev from local source; Compose pins graphite-web
+   `1.2.1-pre2`. Re-verify metric names after container image pulls if versions
+   change.
+4. **graphite-web instrumentation is proxy-only** (direct access to the
+   internal service bypasses the exporter) and **ClickHouse built-ins are
+   process-wide** (no per-table breakdown).
+5. **No drop-in claim / Lean 4:** this monitoring work is an additive
+   observability contract, not a drop-in behavior or metric-name parity claim
+   for upstream go-carbon or graphite-api. No Lean 4 proof is claimed here.

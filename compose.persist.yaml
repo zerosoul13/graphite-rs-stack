@@ -9,6 +9,11 @@ services:
       - clickhouse-data:/var/lib/clickhouse
       - clickhouse-logs:/var/log/clickhouse-server
 
+  carbon-relay:
+    volumes:
+      - ./deploy/carbon-relay/relay.ini:/etc/carbon-relay-ng.ini:ro,Z
+      - carbon-relay-spool:/var/spool/carbon-relay-ng
+
   graphite-web:
     volumes:
       - ./deploy/graphite/local_settings.py:/opt/graphite/webapp/graphite/local_settings.py:ro,Z
@@ -30,7 +35,7 @@ services:
 volumes:
   clickhouse-data:
   clickhouse-logs:
+  carbon-relay-spool:
   graphite-web-data:
   grafana-data:
   prometheus-data:
-
