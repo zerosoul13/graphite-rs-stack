@@ -310,7 +310,7 @@ the rest of the stack remained healthy:
 
 1. **BRO-3 endpoint is still the interim slice; BRO-4 is swapped in.** The
    `graphite-api-rs` job now targets the BRO-4 port built from pinned commit
-   `7e73b6a`, which preserves the `brownfield_graphite_api_*` names/labels on
+   `6d6d829`, which preserves the `brownfield_graphite_api_*` names/labels on
    `9112`. The `go-carbon-rs` job still targets the interim `ingest` slice in
    this repository; milestone acceptance for the real go-carbon-rs repository
    depends on its native `/metrics` implementation landing and preserving the
