@@ -450,15 +450,15 @@ The **Brownfield Stack Health** dashboard (`uid: stack-health`, 23 panels) rende
 
 Performance claims for the Rust stack are measured by repeatable harnesses against the
 pinned oracles, with published methodology and regression gates owned by each component.
-BRO-19 combines the component evidence here; the query/render half is tracked in
+BRO-19 combines the component evidence here; the query/render half is published from
 [graphite-api-rs#3](https://github.com/zerosoul13/graphite-api-rs/issues/3) and the ingest
-half in [go-carbon-rs#2](https://github.com/zerosoul13/go-carbon-rs/issues/2).
+half from [go-carbon-rs#2](https://github.com/zerosoul13/go-carbon-rs/issues/2).
 
 | Component | Scope | Harness and methodology | Published evidence |
 | --- | --- | --- | --- |
 | `carbon-relay-rs` | relay steady / saturated / spooled-outage Go vs Rust | [`bench/README.md`](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/README.md) | [`bench/results/latest.md`](https://github.com/zerosoul13/carbon-relay-rs/blob/main/bench/results/latest.md) |
 | `go-carbon-rs` | ingest throughput, CPU/line, RSS, ClickHouse write latency + retention/restart soak | [`bench/README.md`](https://github.com/zerosoul13/go-carbon-rs/blob/main/bench/README.md) | [`bench/results/latest.md`](https://github.com/zerosoul13/go-carbon-rs/blob/main/bench/results/latest.md), [`soak-latest.md`](https://github.com/zerosoul13/go-carbon-rs/blob/main/bench/results/soak-latest.md) |
-| `graphite-api-rs` | p50/p95 query latency, throughput per function, ClickHouse query time + soak | tracked in [graphite-api-rs#3](https://github.com/zerosoul13/graphite-api-rs/issues/3) | pending |
+| `graphite-api-rs` | p50/p95 query latency, throughput per function, ClickHouse query time + soak | [`bench/README.md`](https://github.com/zerosoul13/graphite-api-rs/blob/main/bench/README.md) | [`bench/results/latest.md`](https://github.com/zerosoul13/graphite-api-rs/blob/main/bench/results/latest.md), [`soak-latest.md`](https://github.com/zerosoul13/graphite-api-rs/blob/main/bench/results/soak-latest.md) |
 
 ### go-carbon-rs ingest baseline (2026-12-17)
 
@@ -494,6 +494,75 @@ ClickHouse image enables `async_insert=1` with a 50 ms minimum busy timeout, whi
 accounts for the ~59 ms per-batch insert latency and limits default-configuration
 end-to-end burst throughput. Numbers are evidence for the recorded shared host, not a
 production SLA; no drop-in or performance claim beyond the measured environment is made.
+
+### graphite-api-rs query/render baseline (2026-12-17)
+
+Environment: AMD Ryzen 7 5700G, 16 CPUs, kernel 6.18.58.1-microsoft-standard-WSL2,
+shared sandbox VM; pinned oracle `graphite-web` 1.1.10
+(`6d5d845303eba9d1a2feeec58176420543374991`) reading Whisper 1.1.10; subject
+`graphite-api-rs` commit `0c5d6d0` (benchmark) / `21b3723` (soak); ClickHouse
+`27.1.1.490` with `system.query_log` enabled on the local published run (CI service
+container pins `26.3.78.119`); 3 alternating repeats with both server processes pinned to
+2 CPUs and Graphite-web caches disabled; deterministic 63-series × 360-slot / 6-hour
+dataset (22,590 points) seeded into both Whisper and ClickHouse; 18 render queries
+(raw + 17 starter functions) with exact response-parity verification before measurement;
+ClickHouse SELECT timings use `system.query_log` exact quantiles. Values are medians;
+ranges, CPU per request, loaded p95, and per-run evidence are in the component
+[`bench/results/latest.md`](https://github.com/zerosoul13/graphite-api-rs/blob/main/bench/results/latest.md).
+
+| Function | Oracle p50 / p95 ms | graphite-api-rs p50 / p95 ms | Oracle req/s | graphite-api-rs req/s | Subject CH query p50 / p95 ms |
+| --- | --- | --- | --- | --- | --- |
+| `raw` | 4.68 / 5.68 | 7.67 / 8.53 | 240.74 | 133.05 | 3.00 / 4.00 |
+| `alias` | 5.20 / 5.96 | 7.70 / 8.65 | 203.91 | 131.78 | 3.00 / 4.00 |
+| `aliasByNode` | 5.26 / 6.26 | 7.76 / 9.02 | 201.33 | 132.10 | 3.00 / 4.00 |
+| `scale` | 5.94 / 7.17 | 7.62 / 9.47 | 195.27 | 131.36 | 3.00 / 4.00 |
+| `offset` | 5.34 / 6.14 | 7.70 / 8.71 | 201.43 | 130.40 | 3.00 / 4.00 |
+| `sumSeries` | 34.67 / 36.47 | 11.08 / 14.20 | 28.84 | 89.34 | 4.00 / 5.00 |
+| `averageSeries` | 34.85 / 37.13 | 11.76 / 13.94 | 28.61 | 92.24 | 4.00 / 5.00 |
+| `maxSeries` | 35.12 / 39.62 | 11.37 / 13.04 | 27.83 | 89.80 | 4.00 / 5.00 |
+| `minSeries` | 35.07 / 36.90 | 11.05 / 13.81 | 28.41 | 91.28 | 4.00 / 5.00 |
+| `diffSeries` | 8.17 / 9.62 | 11.36 / 13.67 | 123.00 | 88.86 | 3.00 / 4.00 |
+| `keepLastValue` | 5.53 / 6.29 | 7.19 / 8.94 | 205.84 | 139.17 | 3.00 / 4.00 |
+| `transformNull` | 5.89 / 7.19 | 7.38 / 9.00 | 198.51 | 141.41 | 3.00 / 3.00 |
+| `derivative` | 5.10 / 6.41 | 7.78 / 8.89 | 213.85 | 130.77 | 3.00 / 4.00 |
+| `nonNegativeDerivative` | 5.07 / 6.22 | 7.85 / 8.55 | 210.64 | 132.57 | 3.00 / 4.00 |
+| `divideSeries` | 7.85 / 9.24 | 11.52 / 13.24 | 129.68 | 89.86 | 3.00 / 3.00 |
+| `movingAverage` | 7.92 / 8.94 | 7.76 / 9.41 | 129.49 | 131.56 | 3.00 / 3.00 |
+| `summarize` | 5.49 / 6.29 | 7.71 / 8.75 | 195.46 | 132.76 | 3.00 / 4.00 |
+| `seriesByTag` | 7.42 / 8.09 | 7.73 / 8.53 | 177.63 | 133.75 | 3.00 / 3.00 |
+
+All 18 queries matched the oracle exactly (`max_abs_diff=0.0`); baseline regression gate
+**PASS — 218/218 checks**. Peak RSS: Graphite-web oracle 58.75 MB,
+`graphite-api-rs` 5.38 MB. Wildcard 20-series aggregations are faster on the Rust subject
+(e.g. `sumSeries` p95 14.20 vs 36.47 ms; 89.34 vs 28.84 req/s); simple single-series
+queries are faster on Graphite-web (e.g. `raw` p50 4.68 vs 7.67 ms; 240.74 vs 133.05
+req/s) because each subject render issues a ClickHouse metadata SELECT plus data SELECT
+over HTTP and `tiny_http` serves one request at a time. ClickHouse SELECT p50/p95 was
+3–4 / 3–5 ms.
+
+Soak (180 s at 40 req/s = 7,200 requests + 400 post-restart, all 18 queries mixed):
+**PASS — 17/17 assertions** — zero failed requests, zero ClickHouse query errors;
+sustained p95 12.57 ms, peak RSS 4.96 MB (0.27 MB growth), 15,200 ClickHouse queries with
+zero errors; 6/6 retention/window probes before and after restart (active window, `from`
+exclusive / `until` inclusive, stale 25h-old point outside the active window, future
+clipping, `MAX_RANGE_SECONDS` rejection); SIGTERM exit `-15` left 22,594 ClickHouse rows
+unchanged, restart ready in 0.15 s with identical canonical responses, post-restart phase
+p95 12.46 ms. See the component
+[`bench/results/soak-latest.md`](https://github.com/zerosoul13/graphite-api-rs/blob/main/bench/results/soak-latest.md).
+
+**Caveats:** the oracle renders from local Whisper files inside the Python process and the
+subject from ClickHouse over HTTP, so latency/throughput/CPU compare complete render paths
+over different storage engines; ClickHouse query latency is subject-only (not a
+Python-vs-Rust storage comparison). Graphite-web's dev server is threaded while
+`graphite-api-rs` is single-threaded. Effective 24h ingest retention is owned by ingest and
+covered by the go-carbon-rs soak above; the API is read-only and its soak asserts
+query-time window/future-clipping/range bounds. `graphite-api-rs` has no custom SIGTERM
+handler, so the soak records termination by signal and verifies clean restart. The PR
+`performance-gate` job and weekly/manual full benchmark + soak workflow are configured but
+have not been executed from the local sandbox; hosted-runner calibration and legacy
+`--profile graphite-api` oracle benchmarking remain pending. Numbers are evidence for the
+recorded shared host, not a production SLA; no drop-in or performance claim beyond the
+measured environment is made.
 
 ## Known limitations
 
