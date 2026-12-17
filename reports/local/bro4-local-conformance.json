@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "suite_version": "0.1.0",
-  "generated_at": "2026-12-17T21:19:40Z",
+  "generated_at": "2026-12-17T21:23:29Z",
   "target": {
     "name": "bro4-local",
     "description": "Local BRO-4 graphite-api-rs + stack interim ingest + ClickHouse on alternate ports",
@@ -18,8 +18,8 @@
     ]
   },
   "timebase": {
-    "base": 1797534600,
-    "base_iso": "2026-12-17T19:10:00Z",
+    "base": 1797535200,
+    "base_iso": "2026-12-17T19:20:00Z",
     "alignment_seconds": 600,
     "lookback_seconds": 7200
   },
@@ -43,7 +43,7 @@
       "tags-normalization",
       "timestamp-duplicates"
     ],
-    "duration_ms": 17204
+    "duration_ms": 17223
   },
   "summary": {
     "total": 16,
@@ -128,13 +128,13 @@
       "id": "function-combine",
       "title": "Starter combine functions",
       "status": "passed",
-      "duration_ms": 1027,
+      "duration_ms": 1034,
       "observations": [
         {
           "id": "combine",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 27,
+          "duration_ms": 34,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -331,13 +331,13 @@
       "id": "function-counter",
       "title": "Counter derivative and reset handling",
       "status": "passed",
-      "duration_ms": 1008,
+      "duration_ms": 1007,
       "observations": [
         {
           "id": "derivative",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": [
@@ -412,13 +412,13 @@
       "id": "function-gaps",
       "title": "Starter gap-filling functions",
       "status": "passed",
-      "duration_ms": 1011,
+      "duration_ms": 1013,
       "observations": [
         {
           "id": "gaps",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 11,
+          "duration_ms": 13,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -551,7 +551,7 @@
           "id": "moving",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -691,13 +691,13 @@
       "id": "function-transforms",
       "title": "Starter value and alias transforms",
       "status": "passed",
-      "duration_ms": 1015,
+      "duration_ms": 1022,
       "observations": [
         {
           "id": "transforms",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 15,
+          "duration_ms": 22,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -965,7 +965,7 @@
       "id": "malformed-lines",
       "title": "Malformed plaintext lines are dropped individually",
       "status": "passed",
-      "duration_ms": 1017,
+      "duration_ms": 1016,
       "observations": [
         {
           "id": "valid-series",
@@ -1030,7 +1030,7 @@
           "id": "bad-value-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 4,
+          "duration_ms": 3,
           "diffs": [],
           "expected": {
             "series": []
@@ -1158,13 +1158,13 @@
       "id": "plaintext-gauge",
       "title": "Plaintext gauge ingestion and query windows",
       "status": "passed",
-      "duration_ms": 1027,
+      "duration_ms": 1025,
       "observations": [
         {
           "id": "window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1290,7 +1290,7 @@
           "id": "trailing-gap",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -1373,13 +1373,13 @@
       "id": "tags-normalization",
       "title": "Tagged series canonicalization and seriesByTag",
       "status": "passed",
-      "duration_ms": 1024,
+      "duration_ms": 1032,
       "observations": [
         {
           "id": "by-tag",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -1431,7 +1431,7 @@
           "id": "all-tagged",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1519,7 +1519,7 @@
           "id": "direct",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -1571,7 +1571,7 @@
           "id": "invalid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 2,
+          "duration_ms": 4,
           "diffs": [],
           "expected": {
             "series": []

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-17T21:25:00Z",
+  "component": "graphite-api-rs",
+  "commit": "6d6d829b330051f73b4758966e71ad6b199f9474",
+  "environment": "native loopback processes (no Podman/Docker)",
+  "clickhouse": "27.1.1.490 at http://127.0.0.1:18123 (graphite.metrics)",
+  "ingest": "graphite-rs-stack interim brownfield-ingest, RETENTION_SECONDS=86400, Carbon 127.0.0.1:12003",
+  "graphite_api": "http://127.0.0.1:18080 (Prometheus http://127.0.0.1:19112)",
+  "graphite_web": "graphite-web 1.2.1-pre2 local source at http://127.0.0.1:18000",
+  "commands": [
+    "python3 scripts/seed.py (CARBON_PORT=12003, CLICKHOUSE_URL=http://127.0.0.1:18123)",
+    "PYTHONPATH=scripts python3 -c 'import verify; ... check_clickhouse(window, signals); check_rust_api(...); check_graphite_web(...)'"
+  ],
+  "results": {
+    "check_clickhouse": "80/80 golden rows match fixtures in `graphite`.`metrics` for timestamps 1797541260..1797542460.",
+    "check_rust_api": "12/12 golden function targets match; all 4 golden metrics are indexed and discoverable.",
+    "check_graphite_web": "12/12 golden function targets match end to end through graphite-web."
+  }
+}

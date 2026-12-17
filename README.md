@@ -9,7 +9,7 @@ golden fixtures -> carbon-relay -> ingest -> ClickHouse -> Graphite functions
 
 It also provisions Prometheus and a Grafana stack-health dashboard covering every
 component in the pipeline. The `graphite-api` service is the BRO-4 Rust
-query/render port (`graphite-api-rs`, pinned commit `7e73b6a`). The `ingest`
+query/render port (`graphite-api-rs`, pinned commit `6d6d829`). The `ingest`
 service remains a deliberately small interim Rust slice marking the seam where
 the full go-carbon port (BRO-3) will replace it. The shared metric contract,
 scrape configuration, dashboard, and verification rules live in
@@ -287,7 +287,7 @@ It is not a full go-carbon or carbon-relay-ng replacement: there is no pickle pr
 
 `graphite-api` is built from `docker/graphite-api.Dockerfile`, which clones and
 compiles `zerosoul13/graphite-api-rs` at pinned commit
-`7e73b6a7c779e49c20321c8bf55bff5a9be2ad18`. It implements the approved
+`6d6d829b330051f73b4758966e71ad6b199f9474`. It implements the approved
 drop-in contract v0.1.0 query/render/tag surface:
 
 - `GET /render` with repeated `target`, `from`, `until`, `format` (`json`,
@@ -317,9 +317,14 @@ Verification on 2026-12-17 used native processes on loopback (no Podman/Docker
 runtime available here): the full conformance suite against this stack's interim
 ingest + `graphite-api-rs` + ClickHouse passed **13/13 applicable signals**
 (skips: `pickle-ingest`, `config-valid`, `config-invalid` require ingest/config
-capabilities not yet claimed), and the golden `scripts/verify.py` ClickHouse and
-Rust Graphite API checks passed (`80/80` stored rows; `12/12` golden function
-targets and discovery). Reports are recorded in `reports/local/bro4-local-*.json`.
+capabilities not yet claimed), and the golden `scripts/verify.py` checks passed
+for ClickHouse (`80/80` stored rows), the Rust Graphite API (`12/12` golden
+function targets and discovery), and graphite-web 1.2.1-pre2 using the Rust
+backend (`12/12` golden function targets end to end). `graphite-api-rs` returns
+leading-null grid alignment only for graphite-web `RemoteReader` fetches
+(`local=1`/`noCache=1`) so functions graphite-web evaluates locally match the
+reference; direct API and conformance clients keep the contract grid. Reports
+are recorded in `reports/local/bro4-local-*.json`.
 
 Graphite-web, ClickHouse, Grafana, Prometheus, and the graphite-web exporter are pinned components, not interim pieces.
 

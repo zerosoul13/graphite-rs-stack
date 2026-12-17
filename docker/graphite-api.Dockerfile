@@ -2,7 +2,7 @@
 # stack repository stays self-contained. Update GRAPHITE_API_REF when the
 # graphite-api-rs repository publishes a newer reviewed revision.
 FROM rust:1.100.1-bookworm AS builder
-ARG GRAPHITE_API_REF=7e73b6a7c779e49c20321c8bf55bff5a9be2ad18
+ARG GRAPHITE_API_REF=6d6d829b330051f73b4758966e71ad6b199f9474
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates git \
  && rm -rf /var/lib/apt/lists/*

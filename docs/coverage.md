@@ -36,7 +36,7 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
   image until BRO-3 wires the port; its go-carbon config must set
   `[prometheus] enabled = true` and `listen = "0.0.0.0:9100"` (or another port
   reflected in the scrape config).
-- **graphite-api-rs (BRO-4):** `main` at `7e73b6a` implements the shared
+- **graphite-api-rs (BRO-4):** `main` at `6d6d829` implements the shared
   contract on the dedicated `PROMETHEUS_ADDR` listener `9112`:
   `brownfield_graphite_api_http_requests_total{method,route,status}`,
   `brownfield_graphite_api_http_request_duration_seconds{method,route}`,
@@ -343,7 +343,7 @@ this environment:
   `deploy/clickhouse/init/001-schema.sql`.
 - Stack interim `brownfield-ingest` with `RETENTION_SECONDS=86400`,
   `FUTURE_SKEW_SECONDS=300` on Carbon `127.0.0.1:12003` / HTTP `127.0.0.1:19100`.
-- `graphite-api-rs` commit `7e73b6a` on `127.0.0.1:18080` (Graphite API) and
+- `graphite-api-rs` commit `6d6d829` on `127.0.0.1:18080` (Graphite API) and
   `127.0.0.1:19112` (Prometheus); legacy profile instance on
   `127.0.0.1:18081` / `19113` with `GRAPHITE_API_PROFILE=graphite-api`.
 
@@ -354,8 +354,18 @@ Commands and results:
 | `python3 -m conformance run --target /tmp/bro4-local/target.json --no-lifecycle` (profile `graphite-web`, capabilities `ingest.plaintext`, `render`, `tags`, `storage`) | `13 passed, 0 failed, 0 errored, 3 skipped (16 total)`, exit `0` — report at `reports/local/bro4-local-conformance.json` |
 | Same suite with legacy target (`profile: graphite-api`, capabilities `ingest.plaintext`, `render`) | `11 passed, 0 failed, 0 errored, 5 skipped (16 total)`, exit `0` — report at `reports/local/bro4-local-legacy-conformance.json` |
 | `python3 scripts/verify_live.py` (from `graphite-api-rs`) | 16 `PASS` lines, `Live verification passed.` including dedicated Prometheus listener and Graphite `/metrics` discovery |
-| `scripts/seed.py` + `verify.check_clickhouse` / `verify.check_rust_api` (with host URL overrides) | `80/80` stored golden rows; `12/12` golden function targets match and all 4 golden metrics indexed/discoverable using the contract `(from, until]` render window |
+| `scripts/seed.py` + `verify.check_clickhouse` / `verify.check_rust_api` / `verify.check_graphite_web` (with host URL overrides) | `80/80` stored golden rows; `12/12` golden function targets match and all 4 golden metrics indexed/discoverable using the contract `(from, until]` render window; `12/12` golden function targets match end to end through local graphite-web 1.2.1-pre2 |
+| `promtool check metrics` on `graphite-api-rs` `/metrics` | exit `0` (valid Prometheus text exposition) |
+
+A local graphite-web 1.2.1-pre2 process (`/tmp/native/gw-src`, `gw-venv`, port
+18000) used the Rust API as its remote finder/fetcher. Its `RemoteReader`
+expects grid-aligned raw series with leading nulls and evaluates functions
+locally, so `graphite-api-rs` pads leading nulls only for requests carrying
+`local=1`/`noCache=1`; direct API and conformance requests keep the
+`DROP-API-02` first-in-window-sample start. Evidence is in
+`reports/local/bro4-local-graphite-web.json`.
 
 Remaining non-BRO-4 skips and caveats: `pickle-ingest` (interim ingest has no
 pickle), `config-valid`/`config-invalid` (go-carbon config check), and full
-Compose + graphite-web + Grafana container execution (CI only).
+Compose + Grafana container execution (CI only; local native graphite-web path
+is verified, Grafana was not run here).
