@@ -19,7 +19,7 @@ golden fixtures -> carbon-relay -> ingest -> ClickHouse -> Graphite functions
 It also provisions Prometheus and a Grafana stack-health dashboard covering every
 component in the pipeline. Both Rust services are native ports now: `ingest`
 runs `go-carbon-rs` (BRO-3, pinned commit `ef52b30`), and `graphite-api` runs
-`graphite-api-rs` (BRO-4, pinned commit `6d6d829`). The shared metric contract,
+`graphite-api-rs` (BRO-4, pinned commit `7935366`). The shared metric contract,
 scrape configuration, dashboard, and verification rules live in
 [`docs/metrics-contract.md`](docs/metrics-contract.md) and
 [`docs/coverage.md`](docs/coverage.md).
@@ -224,7 +224,8 @@ All published host ports bind to `127.0.0.1` by default.
 | `clickhouse` | `clickhouse/clickhouse-server:26.3.78.119` | `8123` HTTP, `9363` Prometheus metrics | Single-node metric store; table `graphite.metrics` |
 | `ingest` | Build from `docker/go-carbon-rs.Dockerfile` (pinned `zerosoul13/go-carbon-rs` commit `ef52b30`) | `2003/udp`, `2004`, `9100` | Native `go-carbon-rs` ingestion port (plaintext TCP/UDP + pickle, tag normalization, effective 24h retention, ClickHouse writer); write-aware `/readyz` gates container health; TCP ingress is internal behind the relay |
 | `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; starts after ingest is healthy; Prometheus `/metrics`, liveness `/health`, and destination-aware readiness `/readyz` on `9110`; `/readyz` gates container health and turns 503 when `ingest` is unreachable |
-| `graphite-api` | Build from `docker/graphite-api.Dockerfile` (pinned `zerosoul13/graphite-api-rs` commit `6d6d829`) | `8080`, `9112` | Rust Graphite query/render API backed by ClickHouse; starter contract functions, tags/`seriesByTag`, discovery; Prometheus `/metrics` on `9112` |
+| `graphite-api` | Build from `docker/graphite-api.Dockerfile` (pinned `zerosoul13/graphite-api-rs` commit `7935366`) | `8080`, `9112` | Rust Graphite query/render API backed by ClickHouse; starter contract functions, tags/`seriesByTag`, discovery; Prometheus `/metrics` on `9112` |
+
 | `graphite-web` | Build from `docker/graphite-web.Dockerfile` (graphite-web 1.2.1-pre2, Django 4.2, Python 3.12) | internal `8000` | Graphite UI and Render API; reads metrics through the Rust Graphite API |
 | `graphite-web-exporter` | Build from `deploy/graphite-web-exporter/Dockerfile` | `8000`, `9113` | Reverse proxy for graphite-web plus HTTP/function/latency/query-error Prometheus metrics and liveness probe |
 | `prometheus` | `prom/prometheus:v3.13.7` | `9090` | Scrapes the seven stack targets, evaluates panel queries, 6-hour local retention |
@@ -488,7 +489,7 @@ historical reference; `compose.yaml` no longer builds or runs them.
 
 `graphite-api` is built from `docker/graphite-api.Dockerfile`, which clones and
 compiles `zerosoul13/graphite-api-rs` at pinned commit
-`6d6d829b330051f73b4758966e71ad6b199f9474`. It implements the approved
+`79353668d0b1381453808d8d9e6bbcac7062846e`. It implements the approved
 drop-in contract v0.1.0 query/render/tag surface:
 
 - `GET /render` with repeated `target`, `from`, `until`, `format` (`json`,
@@ -528,7 +529,15 @@ fetches (`local=1`/`noCache=1`) and direct API/conformance clients share the
 same grid; the former padding-only-for-`RemoteReader` shim was removed under
 BRO-49. Reports are recorded in `reports/local/bro4-local-*.json`.
 
-With the real `go-carbon-rs` (`4c77347`) and `graphite-api-rs` (`6d6d829`) ports
+The `graphite-api` image pin is refreshed to `7935366` (BRO-54 / DEF-001).
+`make render-regression` (`scripts/render_regression.py`) proves through the
+running Compose stack that a stored `+Inf` sample renders HTTP 200 with the
+point normalized to `null` instead of HTTP 503, an empty-data window for an
+existing series returns the DROP-API-02 aligned null grid instead of `[]`, and
+render JSON includes `tags.name`; the regression runs in both containerized CI
+jobs.
+
+With the real `go-carbon-rs` (`4c77347`) and `graphite-api-rs` (`7935366`) ports
 wired in, the full `scripts/verify.py` pass was re-confirmed against native
 processes: `80/80` ClickHouse rows, `12/12` golden function targets through the
 Rust Graphite API and graphite-web, Prometheus `7/7` scrape targets up with all

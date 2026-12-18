@@ -255,7 +255,7 @@
       "code_pin": {
         "dockerfile": "docker/graphite-api.Dockerfile",
         "arg": "GRAPHITE_API_REF",
-        "value": "6d6d829b330051f73b4758966e71ad6b199f9474"
+        "value": "79353668d0b1381453808d8d9e6bbcac7062846e"
       },
       "oracle": "Graphite-web",
       "oracle_display": "Graphite-web",

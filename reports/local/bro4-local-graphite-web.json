@@ -1,20 +1,21 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-17T21:25:20Z",
+  "generated_at": "2026-12-18T19:17:00Z",
   "component": "graphite-api-rs",
-  "commit": "6d6d829b330051f73b4758966e71ad6b199f9474",
-  "environment": "native loopback processes (no Podman/Docker)",
-  "clickhouse": "27.1.1.490 at http://127.0.0.1:18123 (graphite.metrics)",
-  "ingest": "graphite-rs-stack interim brownfield-ingest, RETENTION_SECONDS=86400, Carbon 127.0.0.1:12003",
-  "graphite_api": "http://127.0.0.1:18080 (Prometheus http://127.0.0.1:19112)",
-  "graphite_web": "graphite-web 1.2.1-pre2 local source at http://127.0.0.1:18000",
+  "commit": "79353668d0b1381453808d8d9e6bbcac7062846e",
+  "environment": "native loopback processes (no Podman/Docker runtime on this host)",
+  "clickhouse": "26.3.78.119 at http://127.0.0.1:18130 (fresh per-run database, table `metrics`)",
+  "ingest": "go-carbon-rs 4c77347 (ClickHouse auto-migrate, schema 60s:24h), plaintext Carbon TCP",
+  "graphite_api": "native debug binary built from graphite-api-rs 7935366",
+  "graphite_web": "not re-run for this pin refresh; the prior 2026-12-17 BRO-4 check used graphite-web 1.2.1-pre2 at 127.0.0.1:18000",
   "commands": [
-    "python3 scripts/seed.py (CARBON_PORT=12003, CLICKHOUSE_URL=http://127.0.0.1:18123)",
-    "PYTHONPATH=scripts python3 -c 'import verify; ... check_clickhouse(window, signals); check_rust_api(...); check_graphite_web(...)'"
+    "python3 scripts/seed.py (CARBON_PORT=<local>, CLICKHOUSE_URL=http://127.0.0.1:18130, database=<fresh>)",
+    "PYTHONPATH=scripts python3 -c 'import verify, stacklib; ... check_clickhouse(window, signals); check_rust_api(urls, window, signals, functions)'"
   ],
   "results": {
-    "check_clickhouse": "80/80 golden rows match fixtures in `graphite`.`metrics` for timestamps 1797541560..1797542760.",
+    "check_clickhouse": "80/80 golden rows match fixtures in a fresh ClickHouse 26.3.78.119 database for 4 golden metrics x 20 steps at 60s.",
     "check_rust_api": "12/12 golden function targets match; all 4 golden metrics are indexed and discoverable.",
-    "check_graphite_web": "12/12 golden function targets match end to end through graphite-web."
-  }
+    "check_graphite_web": "Unverified for 7935366 in this refresh (not re-run); the historical 12/12 through graphite-web 1.2.1-pre2 was measured at the previous pin on 2026-12-17."
+  },
+  "notes": "BRO-54/DEF-001 refreshed the stack pin to 7935366 and re-ran the ClickHouse and Rust Graphite API golden checks natively on 2026-12-18. BRO-49 aligned direct and RemoteReader render grids, so the golden expectations are unchanged; the graphite-web process was not re-run because no local Python 3.9/Django runtime remained available."
 }

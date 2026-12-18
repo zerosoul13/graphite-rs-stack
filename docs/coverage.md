@@ -17,7 +17,7 @@ for the remaining local sandbox limitation.
 | **Prometheus** | Self-monitoring built in | Yes (built-in) | Self-scrape job `prometheus` on `prometheus:9090` | Live verified |
 | **carbon-relay-rs** | carbon-relay-ng v1.5.22 reports Graphite counters only; no native Prometheus endpoint | **Added** (additive, optional `prometheus_addr`) | Native `/metrics`, liveness `/health` and destination-aware readiness `/readyz` on `9110`; `/readyz` gates container health; job `carbon-relay-rs`; image built from pinned commit `4330fa6` | Implemented; `/readyz` added in BRO-61 (PR #60), live container verification runs in stack CI |
 | **go-carbon-rs** | Upstream go-carbon has an optional `[prometheus]` endpoint; metric names vary and include Go runtime/client metrics | **Contract-defined native** (not upstream name parity) | `ingest` runs the go-carbon-rs port (pinned `4c77347`) and serves `/metrics` on `9100`; job `go-carbon-rs` points at `ingest:9100` | Wired (BRO-3); metric smoke and 16/16 combined conformance verified locally and in containerized CI ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)) |
-| **graphite-api-rs** | Upstream graphite-api has no Prometheus endpoint; `/metrics` is Graphite metric discovery | **Contract-defined native** on a dedicated port | `graphite-api-rs` port (pinned `6d6d829`) serves Prometheus on `9112` and keeps Graphite discovery on `8080`; job `graphite-api-rs` | Wired (BRO-4); 13/13 and combined 16/16 conformance verified locally and in containerized CI ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)) |
+| **graphite-api-rs** | Upstream graphite-api has no Prometheus endpoint; `/metrics` is Graphite metric discovery | **Contract-defined native** on a dedicated port | `graphite-api-rs` port (pinned `7935366`) serves Prometheus on `9112` and keeps Graphite discovery on `8080`; job `graphite-api-rs` | Wired (BRO-4); 13/13 and combined 16/16 conformance verified locally and in containerized CI ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)) |
 | **ClickHouse** | Built-in Prometheus endpoint on `9363` | Yes (built-in) | `deploy/clickhouse/config.d/prometheus.xml` enables `/metrics` with metrics, events, asynchronous metrics and errors; job `clickhouse` | Live verified on 26.3.78.119 |
 | **graphite-web** | graphite-web has no native Prometheus endpoint | **No** | `deploy/graphite-web-exporter/` sidecar: reverse proxy on `8000`, Prometheus `/metrics` and `/healthz` on `9113`, periodic upstream probe (`/version`); job `graphite-web` | Implemented, 7 unit tests pass, live verified |
 | **Grafana** | Built-in `/metrics` endpoint on `3000` | Yes (built-in) | Scrape job `grafana` on `grafana:3000`; `GF_METRICS_ENABLED=true` in Compose | Live verified on 13.3.3 |
@@ -43,7 +43,7 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
   `deploy/go-carbon/go-carbon.conf` (`[prometheus] enabled = true`,
   `listen = "0.0.0.0:9100"`), pickle on `2004`, and UDP on `2003`. Combined
   local conformance with graphite-api-rs passed 16/16 starter signals.
-- **graphite-api-rs (BRO-4):** `main` at `6d6d829` implements the shared
+- **graphite-api-rs (BRO-4):** `main` at `7935366` implements the shared
   contract on the dedicated `PROMETHEUS_ADDR` listener `9112`:
   `brownfield_graphite_api_http_requests_total{method,route,status}`,
   `brownfield_graphite_api_http_request_duration_seconds{method,route}`,
@@ -324,7 +324,7 @@ the rest of the stack remained healthy:
 
 After BRO-3 and BRO-4 landed, the end-to-end monitoring checks were re-run
 against the real ports (not the interim slices): `go-carbon-rs` at `4c77347`
-(ingest, Prometheus `9100`), `graphite-api-rs` at `6d6d829` (Graphite API
+(ingest, Prometheus `9100`), `graphite-api-rs` at `7935366` (Graphite API
 `8080`, Prometheus `9112`), `carbon-relay-rs` `7911c98` (`9110`), the
 graphite-web exporter (`8000`/`9113`), ClickHouse `26.3.78.119`
 (`8123`-equivalent/`9363`), Prometheus `v3.13.7`, and Grafana `13.3.3`, all as
@@ -377,7 +377,7 @@ seeded burst.
 ## Known gaps and deviations
 
 1. **BRO-3 and BRO-4 ports are wired and verified in containerized CI.**
-   `graphite-api-rs` runs from pinned commit `6d6d829` and preserves the
+   `graphite-api-rs` runs from pinned commit `7935366` and preserves the
    `brownfield_graphite_api_*` names/labels on `9112`; `go-carbon-rs` runs from
    pinned commit `4c77347` and preserves the `brownfield_ingest_*`
    names/labels on `9100`. Both Compose images and the full container/Grafana
@@ -395,7 +395,7 @@ seeded burst.
 3. **Version alignment:** the containerized run exercises the pinned Compose
    versions (ClickHouse 26.3.78.119, Grafana 13.3.3, Prometheus v3.13.7,
    graphite-web 1.2.1-pre2, carbon-relay-rs `7911c98`, go-carbon-rs `4c77347`,
-   graphite-api-rs `6d6d829`) and passes the metric contract; the local native
+   graphite-api-rs `7935366`) and passes the metric contract; the local native
    proof used graphite-web 1.2.0-dev from local source.
 4. **graphite-web instrumentation is proxy-only** (direct access to the
    internal service bypasses the exporter) and **ClickHouse built-ins are
@@ -413,7 +413,7 @@ this environment:
   `deploy/clickhouse/init/001-schema.sql`.
 - Stack interim `brownfield-ingest` with `RETENTION_SECONDS=86400`,
   `FUTURE_SKEW_SECONDS=300` on Carbon `127.0.0.1:12003` / HTTP `127.0.0.1:19100`.
-- `graphite-api-rs` commit `6d6d829` on `127.0.0.1:18080` (Graphite API) and
+- `graphite-api-rs` commit `7935366` on `127.0.0.1:18080` (Graphite API) and
   `127.0.0.1:19112` (Prometheus); legacy profile instance on
   `127.0.0.1:18081` / `19113` with `GRAPHITE_API_PROFILE=graphite-api`.
 
@@ -448,7 +448,7 @@ Native loopback processes were used because Podman/Docker are unavailable in
 this environment. The combined stack ran `go-carbon-rs` at `4c77347`
 (`deploy/go-carbon/go-carbon.conf` schema `60s:24h`, ClickHouse `graphite.metrics`,
 plaintext TCP/UDP and pickle listeners, Prometheus `9100`), `graphite-api-rs` at
-`6d6d829` (`8080`/`9112`, default `graphite-web` profile), ClickHouse
+`7935366` (`8080`/`9112`, default `graphite-web` profile), ClickHouse
 `27.1.1.490`, and the conformance suite from this repository.
 
 | Command | Result |

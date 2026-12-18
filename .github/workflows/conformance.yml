@@ -162,6 +162,10 @@ jobs:
         run: |
           set -o pipefail
           make ingest-smoke 2>&1 | tee reports/ci/ingest-smoke.log
+      - name: Prove stored +Inf renders 200 and empty windows return the aligned null grid (DEF-001)
+        run: |
+          set -o pipefail
+          make render-regression 2>&1 | tee reports/ci/render-regression.log
       - name: Prove readiness healthcheck fails on ClickHouse outage and table loss, then recovers
         run: |
           set -o pipefail
@@ -198,6 +202,7 @@ jobs:
             reports/graphite-rs-stack.json
             reports/metric-smoke.json
             reports/ingestion-smoke.json
+            reports/render-regression.json
             reports/ci/
           if-no-files-found: warn
           retention-days: 30

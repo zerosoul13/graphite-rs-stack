@@ -57,6 +57,18 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   `compose stop ingest` must turn carbon-relay `/readyz` and container health
   unhealthy while `/health` stays 200, and `compose start ingest` must restore
   200/healthy and reconnect the relay destination.
+- Refreshed the stale `graphite-api` image pin in `docker/graphite-api.Dockerfile`
+  to `graphite-api-rs` main `7935366` (BRO-54 / DEF-001),
+  picking up the BRO-48/49 render fixes. Stored `+Inf` samples now render HTTP
+  200 with the point normalized to JSON `null` instead of HTTP 503, an
+  empty-data window for an existing series returns the DROP-API-02 aligned null
+  grid instead of `[]`, and render JSON includes `tags.name`. Updated the
+  stale pin references in `README.md`, `docs/coverage.md`,
+  `docs/cutover/README.md`, `docs/conformance-suite.md`,
+  `targets/graphite-rs-stack.json`, and `docs/proof-wall.json`, and added
+  `scripts/render_regression.py` (`make render-regression`) with unit tests
+  wired into the containerized `rust-compose` and rootless Podman CI jobs.
+
 - Docker Compose false-green ingestion (BRO-52): `ingest` now starts only after
   the ClickHouse container healthcheck is healthy (`depends_on:
   condition: service_healthy`), and `carbon-relay` starts only after ingest is
