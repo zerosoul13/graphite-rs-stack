@@ -70,6 +70,9 @@ class Fixture:
             "standard": "README Proof Wall v1 (fixture)",
             "evidence_summary": "reports/evidence-summary.json",
             "max_age_days": 14,
+            "component_pin_timestamps": {
+                "demo-relay": {DEMO_CODE_PIN: "2026-12-17T06:00:00Z"},
+            },
             "oracles": {
                 "carbon-relay-ng": {"version": "v1.5.22", "commit": RELAY_COMMIT},
                 "go-carbon": {"version": "v0.19.1", "commit": GO_CARBON_COMMIT},
@@ -839,6 +842,89 @@ class ProofFreshnessTests(unittest.TestCase):
         self.assertIn("[refinement-manifest]", output)
         self.assertIn("model theorem", output)
 
+    def _sample_report_path(self) -> Path:
+        return self.fx.stack / "reports" / "local" / "sample.json"
+
+    def _claim_demo_pin(self, **extra: object) -> None:
+        path = self._sample_report_path()
+        data = json.loads(path.read_text())
+        data.setdefault("target", {}).setdefault("oracles", {})["graphite-api"] = DEMO_CODE_PIN
+        data.update(extra)
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+    def test_report_generated_before_claimed_pin_commit_fails(self) -> None:
+        path = self._sample_report_path()
+        data = json.loads(path.read_text())
+        data["generated_at"] = "2026-12-17T05:00:00Z"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self._claim_demo_pin()
+        code, output = self.fx.refresh()
+        self.assertEqual(code, 1)
+        self.assertIn("[provenance]", output)
+        self.assertIn("predates it", output)
+
+    def test_report_generated_after_claimed_pin_commit_passes(self) -> None:
+        self._claim_demo_pin()
+        code, output = self.fx.refresh()
+        self.assertEqual(code, 0, output)
+        code, output = self.fx.check()
+        self.assertEqual(code, 0, output)
+
+    def test_not_rerun_report_claiming_current_pin_fails(self) -> None:
+        self._claim_demo_pin(
+            pin_refresh={"current_pin": DEMO_CODE_PIN, "status": "not-rerun"}
+        )
+        code, output = self.fx.refresh()
+        self.assertEqual(code, 1)
+        self.assertIn("[provenance]", output)
+        self.assertIn("not-rerun", output)
+
+    def test_rerun_report_must_cite_current_pin(self) -> None:
+        path = self._sample_report_path()
+        data = json.loads(path.read_text())
+        data["pin_refresh"] = {"current_pin": DEMO_CODE_PIN, "status": "rerun"}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        code, output = self.fx.refresh()
+        self.assertEqual(code, 1)
+        self.assertIn("[provenance]", output)
+        self.assertIn("does not cite that commit", output)
+
+    def test_rerun_report_not_rerun_check_cannot_claim_pass(self) -> None:
+        self._claim_demo_pin(
+            pin_refresh={
+                "current_pin": DEMO_CODE_PIN,
+                "status": "rerun",
+                "rerun_checks": ["clickhouse"],
+                "not_rerun_checks": ["graphite_web"],
+            },
+            results={
+                "check_clickhouse": "80/80 golden rows match",
+                "check_graphite_web": "12/12 golden targets match",
+            },
+        )
+        code, output = self.fx.refresh()
+        self.assertEqual(code, 1)
+        self.assertIn("[provenance]", output)
+        self.assertIn("graphite_web", output)
+
+    def test_rerun_report_with_unverified_marker_passes(self) -> None:
+        self._claim_demo_pin(
+            pin_refresh={
+                "current_pin": DEMO_CODE_PIN,
+                "status": "rerun",
+                "rerun_checks": ["clickhouse"],
+                "not_rerun_checks": ["graphite_web"],
+            },
+            results={
+                "check_clickhouse": "80/80 golden rows match",
+                "check_graphite_web": "Unverified for this pin (not re-run)",
+            },
+        )
+        code, output = self.fx.refresh()
+        self.assertEqual(code, 0, output)
+        code, output = self.fx.check()
+        self.assertEqual(code, 0, output)
+
     def test_repository_stack_metadata_is_consistent(self) -> None:
         manifest = gate.load_json(ROOT / "docs" / "proof-wall.json")
         verified_at = TODAY
@@ -852,6 +938,7 @@ class ProofFreshnessTests(unittest.TestCase):
         gate.validate_target_pins(ctx)
         gate.validate_dockerfile_pins(ctx)
         gate.load_reports(ctx)
+        gate.validate_report_provenance(ctx, {})
         gate.load_lean(ctx, {})
         self.assertEqual(ctx.errors, [])
 

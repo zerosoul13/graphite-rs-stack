@@ -3,6 +3,12 @@
   "generated_at": "2026-12-18T19:17:00Z",
   "component": "graphite-api-rs",
   "commit": "79353668d0b1381453808d8d9e6bbcac7062846e",
+  "pin_refresh": {
+    "current_pin": "79353668d0b1381453808d8d9e6bbcac7062846e",
+    "status": "rerun",
+    "rerun_checks": ["clickhouse", "rust_api"],
+    "not_rerun_checks": ["graphite_web", "prometheus", "grafana", "metric_smoke"]
+  },
   "environment": "native loopback processes (no Podman/Docker runtime on this host)",
   "clickhouse": "26.3.78.119 at http://127.0.0.1:18130 (fresh per-run database, table `metrics`)",
   "ingest": "go-carbon-rs 4c77347 (ClickHouse auto-migrate, schema 60s:24h), plaintext Carbon TCP",

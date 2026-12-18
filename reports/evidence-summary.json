@@ -169,7 +169,7 @@
       "lean_theorem_count": 78,
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
-      "pinned_code_commit": "6d6d829b330051f73b4758966e71ad6b199f9474",
+      "pinned_code_commit": "79353668d0b1381453808d8d9e6bbcac7062846e",
       "readme_ref": "79353668d0b1381453808d8d9e6bbcac7062846e",
       "readme_sha256": "5ae0ac33df2fa2ed9c0390f66f235aef0c0b57118787a016ba773522ab2ace56",
       "repo": "zerosoul13/graphite-api-rs",
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "59064ba69e375b73905794c98707651408559f5a7137e038eac830fabf183f72",
+    "behavior": "736e2400b4d6e3283b8ac7282e95a99c839239afb2e676785fdf811c8150cab6",
     "lean": "77e3eb0d3e3a6fe3f8a41d4bcc8723e4731c50bf9ceae13c54e37ef84f5baf9b",
-    "reports": "a7a58ca5aba26243cc82828509245e64bc3df552f5b530b74c2983cacfae3b45"
+    "reports": "0bf74b4e214bda3433df6cc2788bee71b9b5d1638d6c9371457a29bd9e53f1f3"
   },
-  "generated_at": "2026-12-18T19:45:27Z",
+  "generated_at": "2026-12-18T19:59:46Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -546,7 +546,7 @@
     "graphite-api-rs": {
       "arg": "GRAPHITE_API_REF",
       "dockerfile": "docker/graphite-api.Dockerfile",
-      "value": "6d6d829b330051f73b4758966e71ad6b199f9474"
+      "value": "79353668d0b1381453808d8d9e6bbcac7062846e"
     }
   },
   "reports": [
@@ -554,11 +554,11 @@
       "components": [
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-17T21:25:20Z",
+      "generated_at": "2026-12-18T19:17:00Z",
       "id": "api-graphite-web",
       "kind": "golden",
       "path": "reports/local/bro4-local-graphite-web.json",
-      "sha256": "0c862339b377a5a23b98599341bf9ff06fb01b9ec8bf9f8a3ccbf81709ba19f1",
+      "sha256": "503317d650f1b807d14907cee8738710c79f67e9ccf3b908f99ac985f94846c3",
       "signals": {},
       "summary": null,
       "target_oracles": {}
@@ -571,7 +571,7 @@
       "id": "api-legacy",
       "kind": "conformance",
       "path": "reports/local/bro4-local-legacy-conformance.json",
-      "sha256": "bcb463a2fff5f8459f34df166c3e965620d271b453f2f4005bba67d9b2cb4353",
+      "sha256": "1d1de05dc1301f84e5c6fd4746b70833da44a13a2d577069a895c712fb78c6aa",
       "signals": {
         "clickhouse-stored-values": "skipped",
         "config-invalid": "skipped",
@@ -610,7 +610,7 @@
       "id": "api-single",
       "kind": "conformance",
       "path": "reports/local/bro4-local-conformance.json",
-      "sha256": "ee8f6a144596260cbf5e81f332bf533b5419f9f6666d15b2b7705cbad84f469f",
+      "sha256": "642ec2540a38c85d6f937fbfd90ef8c3977de6f3d551a6b2f3d6f77805326e24",
       "signals": {
         "clickhouse-stored-values": "passed",
         "config-invalid": "skipped",
@@ -731,7 +731,7 @@
       "id": "stack",
       "kind": "conformance",
       "path": "reports/local/go-carbon-rs.json",
-      "sha256": "5d48348d156ec4c0a3bd4fce533cd77c94c1e2ba84d694d4efaa5056730e947d",
+      "sha256": "e4d1b86638046ec4a46f8571e49baf936bc5a80d82ecb1acc9b0298bf7957ee6",
       "signals": {
         "clickhouse-stored-values": "passed",
         "config-invalid": "passed",

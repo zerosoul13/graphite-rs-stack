@@ -119,6 +119,21 @@ def parse_iso_date(value: str) -> Optional[_dt.date]:
         return None
 
 
+def parse_iso_datetime(value: Any) -> Optional[_dt.datetime]:
+    if not value:
+        return None
+    text = str(value).strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = _dt.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=_timezone.utc)
+    return parsed.astimezone(_timezone.utc)
+
+
 def short_commit(commit: str) -> str:
     return commit[:7]
 
@@ -409,12 +424,41 @@ def _oracle_lookup(ctx: Context) -> Dict[str, str]:
     return lookup
 
 
+def _report_claimed_commits(data: Dict[str, Any]) -> List[Tuple[str, str]]:
+    """Return (source, full_commit) pairs a report explicitly claims to have measured."""
+    claims: List[Tuple[str, str]] = []
+    commit = data.get("commit")
+    if isinstance(commit, str) and HEX40_RE.fullmatch(commit.strip()):
+        claims.append(("commit", commit.strip()))
+    target = data.get("target")
+    if isinstance(target, dict) and isinstance(target.get("oracles"), dict):
+        for key, raw in target["oracles"].items():
+            if not isinstance(raw, str):
+                continue
+            for match in HEX40_RE.finditer(raw):
+                claims.append((f"target.oracles.{key}", match.group(0)))
+    return claims
+
+
+def _component_pin_commits(ctx: Context) -> Dict[str, str]:
+    commits: Dict[str, str] = {}
+    for comp in ctx.manifest.get("components", []):
+        pin = comp.get("code_pin", {}) or {}
+        value = pin.get("value")
+        if value:
+            commits[value] = comp["name"]
+    timestamps = ctx.manifest.get("component_pin_timestamps") or {}
+    if isinstance(timestamps, dict):
+        for comp_name, entries in timestamps.items():
+            if isinstance(entries, dict):
+                for sha in entries:
+                    commits.setdefault(sha, comp_name)
+    return commits
+
+
 def validate_report_oracles(ctx: Context, report_id: str, oracles: Dict[str, Any]) -> None:
     lookup = _oracle_lookup(ctx)
-    component_commits = {
-        comp.get("code_pin", {}).get("value"): comp["name"]
-        for comp in ctx.manifest.get("components", [])
-    }
+    component_commits = _component_pin_commits(ctx)
     for key, raw in oracles.items():
         if not isinstance(raw, str):
             continue
@@ -500,6 +544,9 @@ def load_reports(ctx: Context) -> None:
             "target_oracles": {},
             "summary": None,
             "signals": {},
+            "claimed_commits": _report_claimed_commits(data),
+            "pin_refresh": data.get("pin_refresh"),
+            "raw_results": data.get("results") if isinstance(data.get("results"), dict) else {},
         }
         if info["kind"] == "conformance":
             summary = data.get("summary")
@@ -572,6 +619,176 @@ def load_reports(ctx: Context) -> None:
         else:
             ctx.error("report", f"report {report_id} has unknown kind {info['kind']!r}")
         ctx.reports[report_id] = info
+
+
+def _lookup_pin_timestamp(
+    ctx: Context, sha: str, component_dirs: Dict[str, Path]
+) -> Optional[str]:
+    timestamps = ctx.manifest.get("component_pin_timestamps") or {}
+    if isinstance(timestamps, dict):
+        for entries in timestamps.values():
+            if isinstance(entries, dict) and isinstance(entries.get(sha), str):
+                return entries[sha]
+    lowered = sha.lower()
+    if lowered != sha and isinstance(timestamps, dict):
+        for entries in timestamps.values():
+            if isinstance(entries, dict) and isinstance(entries.get(lowered), str):
+                return entries[lowered]
+    for directory in component_dirs.values():
+        if not directory.is_dir():
+            continue
+        if not ((directory / ".git").exists() or (directory / ".git").is_file()):
+            continue
+        out = git_output(["show", "-s", "--format=%cI", sha], directory)
+        if out:
+            return out
+    return None
+
+
+_UNVERIFIED_RE = re.compile(r"\bunverified\b|\bnot\s+re-?run\b", re.IGNORECASE)
+
+
+def _result_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        parts = [str(item) for item in value.values()]
+        if value.get("status") is not None:
+            parts.append(str(value.get("status")))
+        return " ".join(parts)
+    return str(value)
+
+
+def _check_result(results: Dict[str, Any], name: str) -> Tuple[Optional[str], Any]:
+    for key in (f"check_{name}", name):
+        if key in results:
+            return key, results[key]
+    return None, None
+
+
+def validate_report_provenance(
+    ctx: Context, component_dirs: Dict[str, Path]
+) -> None:
+    """Guard report provenance against silent pin reattribution.
+
+    * A report that claims a pinned component commit must have a ``generated_at``
+      at or after that commit's timestamp.
+    * A report declaring ``pin_refresh.status`` must agree with the commit it
+      claims and with the recorded check results: ``not-rerun`` reports must not
+      cite the current pin, while ``rerun`` reports must cite it and must not
+      label declared re-run checks unverified (or not-rerun checks as passing).
+    """
+    raw_timestamps = ctx.manifest.get("component_pin_timestamps")
+    if raw_timestamps is not None and not isinstance(raw_timestamps, dict):
+        ctx.error(
+            "provenance",
+            "docs/proof-wall.json component_pin_timestamps must be an object",
+        )
+    for report_id, info in ctx.reports.items():
+        generated_at = info.get("generated_at")
+        generated_dt = parse_iso_datetime(generated_at)
+        claims = info.get("claimed_commits") or []
+        for source, sha in claims:
+            timestamp_raw = _lookup_pin_timestamp(ctx, sha, component_dirs)
+            if timestamp_raw is None:
+                continue
+            timestamp = parse_iso_datetime(timestamp_raw)
+            if timestamp is None:
+                ctx.error(
+                    "provenance",
+                    f"report {report_id}: cannot parse pin timestamp {timestamp_raw!r} "
+                    f"for claimed commit {sha}",
+                )
+                continue
+            if generated_dt is not None and generated_dt < timestamp:
+                ctx.error(
+                    "provenance",
+                    f"report {report_id} ({info['path']}) claims {source} commit {sha} "
+                    f"(committed {timestamp_raw}) but generated_at {generated_at} "
+                    "predates it; keep the historical pin or re-run at that commit",
+                )
+        pin_refresh = info.get("pin_refresh")
+        if pin_refresh is None:
+            continue
+        if not isinstance(pin_refresh, dict):
+            ctx.error(
+                "provenance",
+                f"report {report_id}: pin_refresh must be an object, got "
+                f"{type(pin_refresh).__name__}",
+            )
+            continue
+        current_pin = pin_refresh.get("current_pin")
+        status = pin_refresh.get("status")
+        if not isinstance(current_pin, str) or not HEX40_RE.fullmatch(current_pin):
+            ctx.error(
+                "provenance",
+                f"report {report_id}: pin_refresh.current_pin must be a full 40-char commit",
+            )
+            continue
+        if status not in ("rerun", "not-rerun"):
+            ctx.error(
+                "provenance",
+                f"report {report_id}: pin_refresh.status must be 'rerun' or 'not-rerun', "
+                f"got {status!r}",
+            )
+            continue
+        for field in ("rerun_checks", "not_rerun_checks"):
+            value = pin_refresh.get(field)
+            if value is not None and (
+                not isinstance(value, list) or not all(isinstance(item, str) for item in value)
+            ):
+                ctx.error(
+                    "provenance",
+                    f"report {report_id}: pin_refresh.{field} must be a list of check names",
+                )
+        claimed_shas = {sha for _source, sha in claims}
+        if status == "not-rerun":
+            if current_pin in claimed_shas:
+                ctx.error(
+                    "provenance",
+                    f"report {report_id} claims current pin {current_pin} but "
+                    "pin_refresh.status is 'not-rerun'",
+                )
+            continue
+        if current_pin not in claimed_shas:
+            ctx.error(
+                "provenance",
+                f"report {report_id} declares pin_refresh.status='rerun' for "
+                f"{current_pin} but its commit/oracle metadata does not cite that commit",
+            )
+        timestamp_raw = _lookup_pin_timestamp(ctx, current_pin, component_dirs)
+        if timestamp_raw is not None:
+            timestamp = parse_iso_datetime(timestamp_raw)
+            if (
+                timestamp is not None
+                and generated_dt is not None
+                and generated_dt < timestamp
+            ):
+                ctx.error(
+                    "provenance",
+                    f"report {report_id} declares a re-run at {current_pin} "
+                    f"(committed {timestamp_raw}) but generated_at {generated_at} "
+                    "predates the commit",
+                )
+        results = info.get("raw_results") or {}
+        for name in pin_refresh.get("rerun_checks") or []:
+            key, value = _check_result(results, name)
+            if key and _UNVERIFIED_RE.search(_result_text(value)):
+                ctx.error(
+                    "provenance",
+                    f"report {report_id} lists {name!r} as re-run but {key} says "
+                    "it is unverified/not re-run",
+                )
+        for name in pin_refresh.get("not_rerun_checks") or []:
+            key, value = _check_result(results, name)
+            if key is None:
+                continue
+            if not _UNVERIFIED_RE.search(_result_text(value)):
+                ctx.error(
+                    "provenance",
+                    f"report {report_id} lists {name!r} as not re-run but {key} "
+                    "records a result without an unverified/not-rerun marker",
+                )
 
 
 def load_parity(ctx: Context, component_dirs: Dict[str, Path]) -> None:
@@ -2310,6 +2527,7 @@ def prepare_context(
     pins = validate_dockerfile_pins(ctx)
     load_reports(ctx)
     dirs = resolve_component_dirs(ctx, component_dirs, selectors, offline)
+    validate_report_provenance(ctx, dirs)
     load_parity(ctx, dirs)
     load_lean(ctx, dirs)
     # Signal status across reports.
