@@ -9,6 +9,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Metrics contract §3.3 now defines ingest accepted-vs-rejected accounting
+  precisely (DEF-011): `brownfield_ingest_points_accepted_total` counts only
+  points that passed receiver parse and pipeline validation and were queued
+  for ClickHouse. Parse failures and pre-queue drops (`invalid_name`,
+  `tags_normalize`, `cache_overflow`) increment only
+  `brownfield_ingest_points_rejected_total{reason=...}`, while points queued
+  and later dropped during rollup alignment or shutdown stay counted as
+  accepted and also increment `rejected_total` by reason. Stored rows remain
+  `brownfield_ingest_clickhouse_rows_written_total`; the stack-health dashboard
+  annotates the accepted and rejected ingest panels accordingly.
 - Contract §6 explicit exclusions now record metric names containing invalid
   UTF-8 bytes as out of domain (DEF-007): ClickHouse `String` columns and the
   Graphite HTTP/JSON query API are UTF-8, so go-carbon-rs rejects/drops them

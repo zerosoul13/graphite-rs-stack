@@ -159,13 +159,30 @@ a promise of upstream go-carbon metric-name parity.
 | --- | --- | --- | --- | --- |
 | `brownfield_ingest_build_info` | gauge | `component`, `version` | `1` | Always `1`. |
 | `brownfield_ingest_points_received_total` | counter | `protocol` | points | `tcp` and `udp` initialized to 0. |
-| `brownfield_ingest_points_accepted_total` | counter | — | points | Validated and queued for ClickHouse. |
-| `brownfield_ingest_points_rejected_total` | counter | `reason` | points | `parse`, `invalid`, `invalid_name`, `retention`, `queue_full`. `invalid_name` counts dropped metric names, including invalid UTF-8 bytes and names the oracle store refuses (NUL byte, over-long path/component). |
+| `brownfield_ingest_points_accepted_total` | counter | — | points | Validated and queued for ClickHouse: incremented after receiver parse and pipeline validation succeed and the point is inserted into the cache/write queue. Parse failures and pre-queue drops do not increment it. |
+| `brownfield_ingest_points_rejected_total` | counter | `reason` | points | `parse`, `invalid`, `invalid_name`, `retention`, `queue_full`. Counts both pre-queue drops and points dropped after queueing during alignment or shutdown, by reason. `invalid_name` counts dropped metric names, including invalid UTF-8 bytes and names the oracle store refuses (NUL byte, over-long path/component). |
 | `brownfield_ingest_queue_depth` | gauge | — | points | Points accepted but not yet written. |
 | `brownfield_ingest_clickhouse_rows_written_total` | counter | — | rows | Rows successfully written. |
 | `brownfield_ingest_clickhouse_write_errors_total` | counter | — | errors | Failed batch write attempts. |
 | `brownfield_ingest_clickhouse_batches_written_total` | counter | — | batches | Successful ClickHouse batches. |
 | `brownfield_ingest_clickhouse_write_duration_seconds` | histogram | — | seconds | Successful batch write latency, shared buckets. |
+
+**Accepted vs rejected accounting.** `brownfield_ingest_points_accepted_total`
+counts points that passed receiver parsing and pipeline validation **and** were
+inserted into the ingest cache/write queue for ClickHouse. Parse failures and
+post-parse, pre-queue drops are excluded from accepted and appear only in
+`brownfield_ingest_points_rejected_total{reason=...}`: `invalid_name` (invalid
+UTF-8 bytes or names the oracle store refuses), `invalid` (tag-normalization
+failure), and `queue_full` (cache overflow). Points that are validated and
+queued but later dropped during rollup alignment or shutdown still count as
+accepted, and are also counted in `rejected_total` by reason: `retention`
+(out of retention), `no_schema` → `invalid` (no matching schema),
+`timestamp_range` → `invalid` (timestamp outside `u32` or alignable range),
+and `shutdown_unflushed` → `queue_full` (unflushed points discarded at
+shutdown). Accepted and rejected counters therefore can overlap for those
+post-queue drops. Rows actually persisted are measured by
+`brownfield_ingest_clickhouse_rows_written_total`; dashboards should read
+stored rows from that counter rather than subtracting rejected from accepted.
 
 Health: `GET /readyz` on `9100` is a write-aware readiness probe. It returns
 `200 ready` only when the ClickHouse schema was prepared at startup, the latest
