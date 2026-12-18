@@ -133,6 +133,12 @@ class Fixture:
                     "implementation_refinement": False,
                     "matrix_link": "https://example.invalid/demo-relay",
                     "north_star": "0.0% (baseline)",
+                    "clause_table": {
+                        "path": "docs/proof-status.md",
+                        "source": "docs/contract/drop-in.md",
+                        "clauses": ["C1", "C2"],
+                    },
+                    "refinement_manifest": "proofs/lean/refinement-manifest.json",
                 }
             ],
             "behavior_paths": ["scripts/", "proofs/"],
@@ -267,7 +273,18 @@ class Fixture:
         self._write(c / "docs" / "adr" / "0001-example.md", "# ADR 0001\n")
         self._write(
             c / "docs" / "contract" / "drop-in.md",
-            "# Component contract\n\n## 5. Gaps\n",
+            "# Component contract\n\n## 4. Clauses\n\nC1 Inputs. C2 Validation.\n\n## 5. Gaps\n",
+        )
+        self._write(
+            c / "docs" / "proof-status.md",
+            "# Proof status by contract clause\n\n"
+            "| Clause | Requirement | Proof obligation | Lean model | Refinement | Evidence | Status |\n"
+            "| --- | --- | --- | --- | --- | --- | --- |\n"
+            "| `C1` | Plaintext framing | refinement (pure) | model scope only: `fixture_thm` | "
+            "none (model-to-code link not started; [#40](https://example.invalid/40)) | "
+            "Parity tests `routing`, `scenario_one`, `plain-text` | **Tested (proof pending)** |\n"
+            "| `C2` | Validation rules | refinement (stateful) | none | none | "
+            "[contract §5](contract/drop-in.md) | **Partial** |\n",
         )
         self._write(
             c / "reports" / "parity-report.json",
@@ -623,6 +640,147 @@ class ProofFreshnessTests(unittest.TestCase):
             "HEAD~2",
         )
         self.assertEqual(code, 0, output)
+
+    def test_clause_table_refresh_then_check_passes(self) -> None:
+        code, output = self.fx.check()
+        self.assertEqual(code, 0, output)
+        summary = json.loads(
+            (self.fx.stack / "reports" / "evidence-summary.json").read_text()
+        )
+        clause_table = summary["components"]["demo-relay"]["clause_table"]
+        self.assertEqual(clause_table["row_count"], 2)
+        self.assertEqual(clause_table["clause_count"], 2)
+        self.assertEqual(
+            clause_table["status_counts"]["Tested (proof pending)"], 1
+        )
+        self.assertEqual(clause_table["status_counts"]["Partial"], 1)
+
+    def test_clause_table_missing_file_fails(self) -> None:
+        (self.fx.relay / "docs" / "proof-status.md").unlink()
+        code, output = self.fx.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[clause-table]", output)
+        self.assertIn("missing clause proof-status table", output)
+
+    def test_clause_table_missing_clause_row_fails(self) -> None:
+        self._edit(
+            self.fx.relay / "docs" / "proof-status.md",
+            "| `C2` | Validation rules | refinement (stateful) | none | none | "
+            "[contract §5](contract/drop-in.md) | **Partial** |\n",
+            "",
+        )
+        code, output = self.fx.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[clause-table]", output)
+        self.assertIn("missing clause row(s): ['C2']", output)
+
+    def test_clause_table_unknown_status_fails(self) -> None:
+        self._edit(
+            self.fx.relay / "docs" / "proof-status.md",
+            "**Tested (proof pending)**",
+            "**Ready to ship**",
+        )
+        code, output = self.fx.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[clause-table]", output)
+        self.assertIn("outside the five canonical statuses", output)
+
+    def test_clause_table_invalid_obligation_fails(self) -> None:
+        self._edit(
+            self.fx.relay / "docs" / "proof-status.md",
+            "refinement (pure)",
+            "model only",
+        )
+        code, output = self.fx.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[clause-table]", output)
+        self.assertIn("proof obligation", output)
+
+    def test_clause_table_false_proven_without_refinement_fails(self) -> None:
+        self._edit(
+            self.fx.relay / "docs" / "proof-status.md",
+            "| `C1` | Plaintext framing | refinement (pure) | model scope only: `fixture_thm` | "
+            "none (model-to-code link not started; [#40](https://example.invalid/40)) | "
+            "Parity tests `routing`, `scenario_one`, `plain-text` | **Tested (proof pending)** |",
+            "| `C1` | Plaintext framing | refinement (pure) | model scope only: `fixture_thm` | "
+            "none (model-to-code link not started; [#40](https://example.invalid/40)) | "
+            "Parity tests `routing`, `scenario_one`, `plain-text` | **Proven drop-in** |",
+        )
+        code, output = self.fx.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[false-proven]", output)
+        self.assertIn("implementation-refinement", output)
+
+    def test_clause_table_proven_with_refinement_manifest_passes(self) -> None:
+        manifest_path = self.fx.stack / "docs" / "proof-wall.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["lean"]["stack"]["proof_level"] = "implementation"
+        manifest["lean"]["stack"]["implementation_refinement"] = True
+        manifest["lean"]["components"] = {
+            "demo-relay": {
+                "scope": "fixture-stack",
+                "stack_scope": "fixture-stack",
+                "dir": "",
+                "proof_level": "implementation",
+                "implementation_refinement": True,
+            }
+        }
+        for comp in manifest["components"]:
+            if comp["name"] == "demo-relay":
+                comp["lean_proof_level"] = "implementation"
+                comp["implementation_refinement"] = True
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        self._edit(
+            self.fx.stack / "proofs" / "lean" / "Model.lean",
+            "theorem fixture_thm : True := trivial",
+            "theorem fixture_thm : True := trivial\ntheorem refines_input : True := trivial",
+        )
+        source_hash = gate.sha256_file(
+            self.fx.relay / "crates" / "relay" / "src" / "lib.rs"
+        )
+        self.fx._write(
+            self.fx.stack / "proofs" / "lean" / "refinement-manifest.json",
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "components": {
+                        "demo-relay": {
+                            "clauses": {
+                                "C1": {
+                                    "refinement_theorem": "refines_input",
+                                    "source_files": {
+                                        "crates/relay/src/lib.rs": source_hash
+                                    },
+                                }
+                            }
+                        }
+                    },
+                }
+            ),
+        )
+        self._edit(
+            self.fx.relay / "docs" / "proof-status.md",
+            "| `C1` | Plaintext framing | refinement (pure) | model scope only: `fixture_thm` | "
+            "none (model-to-code link not started; [#40](https://example.invalid/40)) | "
+            "Parity tests `routing`, `scenario_one`, `plain-text` | **Tested (proof pending)** |",
+            "| `C1` | Plaintext framing | refinement (pure) | model scope only: `fixture_thm` | "
+            "`refines_input` | Parity tests `routing`, `scenario_one`, `plain-text` | "
+            "**Proven drop-in** |",
+        )
+        code, output = self.fx.refresh()
+        self.assertEqual(code, 0, output)
+        code, output = self.fx.check()
+        self.assertEqual(code, 0, output)
+
+    def test_clause_table_proven_stale_source_hash_fails(self) -> None:
+        self.test_clause_table_proven_with_refinement_manifest_passes()
+        (self.fx.relay / "crates" / "relay" / "src" / "lib.rs").write_text(
+            "pub fn value() -> u8 { 2 }\n"
+        )
+        code, output = self.fx.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[refinement-manifest]", output)
+        self.assertIn("hash drifted", output)
 
     def test_repository_stack_metadata_is_consistent(self) -> None:
         manifest = gate.load_json(ROOT / "docs" / "proof-wall.json")

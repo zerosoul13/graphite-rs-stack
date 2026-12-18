@@ -4,6 +4,29 @@
       "banner": "Partial slice",
       "banner_date": "2026-12-17",
       "behavior_fingerprint": "50dc4c58cfc8396613cb082b62a65707a1543a2c93dfeebb2c4e3f9bbde3da39",
+      "clause_table": {
+        "clause_count": 9,
+        "clauses": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "C7",
+          "C8",
+          "C9"
+        ],
+        "path": "docs/proof-status.md",
+        "row_count": 9,
+        "status_counts": {
+          "Gap": 0,
+          "Out of scope": 0,
+          "Partial": 3,
+          "Proven drop-in": 0,
+          "Tested (proof pending)": 6
+        }
+      },
       "evidence_date": "2026-12-17",
       "evidence_reports": [],
       "implementation_refinement": false,
@@ -13,8 +36,8 @@
       "name": "carbon-relay-rs",
       "oracle": "carbon-relay-ng",
       "pinned_code_commit": "7911c981661b61afc435d70534a07199432699c9",
-      "readme_ref": "219dd2b9fa3917cb3a02ac995e0f67ee3569583a",
-      "readme_sha256": "0a42279816c3564c2a2f60998675ad78eaa8dd1efbf20c118b860dd57dc99153",
+      "readme_ref": "c22c3d081b382c4518d8967eef574e41e5244a90",
+      "readme_sha256": "dea95e122fda593812ea32e74c34bab679568fb2c1d221b65ecc0dc70c60c8a1",
       "repo": "zerosoul13/carbon-relay-rs",
       "row_count": 34,
       "row_counts": {
@@ -28,7 +51,44 @@
     "go-carbon-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-17",
-      "behavior_fingerprint": "643579e93cf62b7017e2b2a5cf8d482841db651fa134fff3091d15e19ee07e6f",
+      "behavior_fingerprint": "5116592be733875919813ecba3ce1aad024f3d9f219b176450726bc9336bed38",
+      "clause_table": {
+        "clause_count": 23,
+        "clauses": [
+          "DROP-API-01",
+          "DROP-API-02",
+          "DROP-API-03",
+          "DROP-CFG-01",
+          "DROP-CFG-02",
+          "DROP-FN-01",
+          "DROP-FN-02",
+          "DROP-FN-03",
+          "DROP-FN-04",
+          "DROP-FN-05",
+          "DROP-FN-06",
+          "DROP-FN-07",
+          "DROP-ING-01",
+          "DROP-ING-02",
+          "DROP-ING-03",
+          "DROP-STO-01",
+          "DROP-STO-02",
+          "DROP-TAG-01",
+          "DROP-TAG-02",
+          "DROP-TIME-01",
+          "DROP-TIME-02",
+          "DROP-TIME-03",
+          "DROP-VAL-01"
+        ],
+        "path": "docs/proof-status.md",
+        "row_count": 23,
+        "status_counts": {
+          "Gap": 0,
+          "Out of scope": 11,
+          "Partial": 0,
+          "Proven drop-in": 0,
+          "Tested (proof pending)": 12
+        }
+      },
       "evidence_date": "2026-12-17",
       "evidence_reports": [
         "stack"
@@ -40,8 +100,8 @@
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
       "pinned_code_commit": "359b554d99fb6353908508c08f5e5fd41afc682f",
-      "readme_ref": "f1883ce42c5537834ea24a61eab7784794701ab8",
-      "readme_sha256": "442ea14470fb0ad4ceb28daf76af04c82d72bdf47e983deacf4dc45d84e33fc6",
+      "readme_ref": "ff60f44f9d3ea788435cb41b4353054b2e0a1e1b",
+      "readme_sha256": "d4cc9705176a3d69c62afdf4cd495e0da3e2bc459ae70a2e7011dd6e32eb3ec4",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 13,
       "row_counts": {
@@ -56,6 +116,43 @@
       "banner": "Partial slice",
       "banner_date": "2026-12-17",
       "behavior_fingerprint": "e361cf9fe20d34d4fda675215a7b98a699a42c376d46dac61ae41d8c628c4936",
+      "clause_table": {
+        "clause_count": 23,
+        "clauses": [
+          "DROP-API-01",
+          "DROP-API-02",
+          "DROP-API-03",
+          "DROP-CFG-01",
+          "DROP-CFG-02",
+          "DROP-FN-01",
+          "DROP-FN-02",
+          "DROP-FN-03",
+          "DROP-FN-04",
+          "DROP-FN-05",
+          "DROP-FN-06",
+          "DROP-FN-07",
+          "DROP-ING-01",
+          "DROP-ING-02",
+          "DROP-ING-03",
+          "DROP-STO-01",
+          "DROP-STO-02",
+          "DROP-TAG-01",
+          "DROP-TAG-02",
+          "DROP-TIME-01",
+          "DROP-TIME-02",
+          "DROP-TIME-03",
+          "DROP-VAL-01"
+        ],
+        "path": "docs/proof-status.md",
+        "row_count": 23,
+        "status_counts": {
+          "Gap": 0,
+          "Out of scope": 9,
+          "Partial": 5,
+          "Proven drop-in": 0,
+          "Tested (proof pending)": 9
+        }
+      },
       "evidence_date": "2026-12-17",
       "evidence_reports": [
         "stack",
@@ -71,8 +168,8 @@
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
       "pinned_code_commit": "6d6d829b330051f73b4758966e71ad6b199f9474",
-      "readme_ref": "429cdfee2404c5f95ea43ad81b7b7f5cf0775020",
-      "readme_sha256": "9b17ea8eed72189a6d2395480c5942ce2d14085dd3d488322b5027c148fad34e",
+      "readme_ref": "df304fb85629889f8204bf88e593b2deb964e770",
+      "readme_sha256": "bc2242e7dc2c940266f8566488b73d321ec103183df938b2cb501c15d2bce231",
       "repo": "zerosoul13/graphite-api-rs",
       "row_count": 26,
       "row_counts": {
@@ -89,7 +186,7 @@
     "lean": "c1180c47b3f2232d0697ffcfecb2fbf932884a1ceeca15c2219b7818a1486c04",
     "reports": "75163ff3741f40aa0c80f61be00e0efe9090996be32f32c11b52242eaed90768"
   },
-  "generated_at": "2026-12-17T22:02:37Z",
+  "generated_at": "2026-12-18T00:08:01Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": false,
@@ -626,5 +723,5 @@
     }
   ],
   "schema_version": 1,
-  "verified_at": "2026-12-17"
+  "verified_at": "2026-12-18"
 }

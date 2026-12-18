@@ -47,12 +47,19 @@ and the pinned oracle references below. Missing, stale, or failing evidence is a
 failure, and no row may be labelled **Proven drop-in** without a Lean
 implementation-refinement proof.
 
+Each component also owns a per-clause proof-status table (`docs/proof-status.md`),
+checked by the same gate: exact schema, complete contract-clause coverage, the shared
+status vocabulary, evidence links, and the no-false-proven rule. The definition of
+implementation refinement, model-to-code plan, cost estimates, and the decision are
+recorded in [ADR 0002](docs/adr/0002-lean-implementation-refinement-proof-bar.md) and
+[`docs/plan/lean-implementation-refinement.md`](docs/plan/lean-implementation-refinement.md).
+
 Run the check locally with `make proof-check` (or `python3 scripts/proof_freshness.py`);
 refresh the evidence summary and this table with `make proof-refresh`. The workflow runs
 on pull requests, pushes to `main`, and weekly on a schedule.
 
 <!-- proof-freshness:start -->
-**Proof-freshness check: PASS** — verified 2026-12-17. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
+**Proof-freshness check: PASS** — verified 2026-12-18. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
 
 | Component | Status banner | Matrix link | Latest conformance/parity report | Lean proof status | North-star score |
 | --- | --- | --- | --- | --- | --- |
