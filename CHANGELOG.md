@@ -43,6 +43,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   conformance suite against `targets/graphite-rs-stack.json`, and
   `make metric-smoke`, then tears down; publishes reports, container logs, and
   conformance diffs on failure. Green main run: https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541.
+- Rootless Podman regression CI job (`.github/workflows/rootless-podman.yml`):
+  installs Podman 4.3.1, podman-compose 1.0.6, and netavark/aardvark-dns for
+  container DNS in a Debian bookworm environment as a non-root user with a
+  subordinate ID map (overlay + fuse-overlayfs when `/dev/fuse` is available),
+  runs `make up` (which now builds every local image explicitly), `make
+  verify`, a direct ClickHouse seeded-row and Graphite render proof, and `make
+  metric-smoke`, then tears down and uploads logs/reports. Unit tests in
+  `tests/test_up_build_gating.py` cover failed-build gating and missing-image
+  checks. `scripts/preflight.py` warns when rootless Podman uses the CNI
+  network backend, which lacks Compose service-name DNS without a DNS plugin.
 
 ### Changed
 
@@ -56,6 +66,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Fixed
 
+- `make up` no longer lets `podman-compose` 1.0.6 swallow local image build
+  failures: `scripts/up.sh` (and `make build`) now invoke
+  `scripts/build_local_images.py` to build each Compose-built image explicitly
+  with the matching container engine, stop at the first failure with the
+  service/image name, exit status, last 80 lines of build output, and full log
+  path (`.run/build-<service>.log`), and verify every expected
+  `localhost/brownfield/*:local` tag exists before running Compose `up -d
+  --no-build`. Failed builds now abort before any `podman run` instead of
+  surfacing as a `Trying to pull localhost/...` registry error.
 - Podman builds no longer fail on unqualified base-image short names: all
   Compose and Dockerfile images use explicit `docker.io/` references. `apt-get`
   calls pass `-o APT::Sandbox::User=root` so rootless/nested Podman builds do

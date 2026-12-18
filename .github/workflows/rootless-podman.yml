@@ -1,0 +1,234 @@
+name: Rootless Podman stack
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rootless-podman-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rootless-podman:
+    name: Rootless Podman 4.3.1 + podman-compose 1.0.6
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CLICKHOUSE_USER: brownfield
+      CLICKHOUSE_PASSWORD: brownfield-demo
+      CLICKHOUSE_DATABASE: graphite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Unit-test failed-build gating
+        run: python3 -m unittest tests.test_up_build_gating -v
+      - name: Prepare diagnostic directory
+        run: mkdir -p reports/ci
+      - name: Run make up, make verify, and metric smoke on rootless Podman 4.3.1
+        run: |
+          set -euxo pipefail
+          cat > "$RUNNER_TEMP/run-in-bookworm.sh" <<'SCRIPT'
+          #!/bin/bash
+          set -euxo pipefail
+          HOST_UID="${HOST_UID:-1001}"
+          HOST_GID="${HOST_GID:-1001}"
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            podman uidmap fuse-overlayfs slirp4netns containernetworking-plugins \
+            netavark aardvark-dns \
+            ca-certificates curl git python3 python3-venv python3-pip make
+          podman --version
+          crun --version | head -1
+          python3 -m venv /opt/podman-compose
+          /opt/podman-compose/bin/pip install --disable-pip-version-check "podman-compose==1.0.6"
+          ln -sf /opt/podman-compose/bin/podman-compose /usr/local/bin/podman-compose
+          if ! id runner >/dev/null 2>&1; then
+            groupadd -g "$HOST_GID" runner || true
+            useradd -u "$HOST_UID" -g "$HOST_GID" -m -d /home/runner -s /bin/bash runner
+          fi
+          sed -i '/^runner:/d' /etc/subuid /etc/subgid
+          echo 'runner:100000:65536' >> /etc/subuid
+          echo 'runner:100000:65536' >> /etc/subgid
+          grep runner /etc/subuid /etc/subgid
+          mkdir -p "/run/user/${HOST_UID}"
+          chown -R "$HOST_UID:$HOST_GID" "/run/user/${HOST_UID}"
+          chown -R "$HOST_UID:$HOST_GID" /workspace
+          mkdir -p /dev/net
+          [ -c /dev/net/tun ] || mknod /dev/net/tun c 10 200
+          chmod 666 /dev/net/tun || true
+          set +e
+          su -s /bin/bash runner -c 'bash /run-stack.sh'
+          status=$?
+          chown -R "$HOST_UID:$HOST_GID" /workspace/reports 2>/dev/null || true
+          exit "$status"
+          SCRIPT
+          cat > "$RUNNER_TEMP/run-stack.sh" <<'INNER'
+          #!/bin/bash
+          set -uo pipefail
+          export HOME=/home/runner
+          export XDG_RUNTIME_DIR="/run/user/${HOST_UID:-1001}"
+          export PATH="/usr/local/bin:/opt/podman-compose/bin:$PATH"
+          export CLICKHOUSE_USER CLICKHOUSE_PASSWORD CLICKHOUSE_DATABASE
+          cd /workspace
+          reports=reports/ci
+          mkdir -p "$reports" "$HOME/.config/containers"
+          if [ -e /dev/fuse ]; then
+            cat > "$HOME/.config/containers/storage.conf" <<'STORAGE'
+          [storage]
+          driver = "overlay"
+          [storage.options.overlay]
+          mount_program = "/usr/bin/fuse-overlayfs"
+          STORAGE
+          else
+            printf '[storage]\ndriver = "vfs"\n' > "$HOME/.config/containers/storage.conf"
+          fi
+
+          echo "=== environment ==="
+          id
+          podman --version
+          podman-compose --version
+          crun --version | head -1
+          cat "$HOME/.config/containers/storage.conf"
+
+          podman info --format json > "$reports/podman-info.json" 2> "$reports/podman-info.err" || true
+          cat "$reports/podman-info.err"
+          python3 - <<'PY' 2>&1 | tee "$reports/podman-info-summary.txt"
+          import json
+          info = json.load(open("reports/ci/podman-info.json", encoding="utf-8"))
+          host = info["host"]
+          version = info["version"]["Version"]
+          mapping = host.get("idMappings") or {}
+          uidmap = mapping.get("uidmap") or mapping.get("uidMap") or []
+          gidmap = mapping.get("gidmap") or mapping.get("gidMap") or []
+          max_uid = max(e["container_id"] + e["size"] - 1 for e in uidmap)
+          max_gid = max(e["container_id"] + e["size"] - 1 for e in gidmap)
+          driver = info["store"]["graphDriverName"]
+          backend = host.get("networkBackend")
+          print(f"podman={version} rootless={host['security']['rootless']} driver={driver} backend={backend} max_uid={max_uid} max_gid={max_gid}")
+          assert version.startswith("4.3.1"), version
+          assert host["security"]["rootless"] is True
+          assert backend == "netavark", backend
+          assert max_uid >= 65534 and max_gid >= 65534
+          PY
+          info_rc=$?
+
+          status=0
+          [ "$info_rc" -eq 0 ] || status=1
+
+          up_rc=1
+          if [ "$status" -eq 0 ]; then
+            echo "=== make up ==="
+            make up COMPOSE="podman-compose" 2>&1 | tee "$reports/make-up.log"
+            up_rc=${PIPESTATUS[0]}
+            if [ "$up_rc" -ne 0 ]; then
+              status=1
+            fi
+            for marker in \
+              "Building local images with: podman" \
+              "Starting the Brownfield Graphite stack with: podman-compose" \
+              "All 5 local images are present"; do
+              if ! grep -Fq "$marker" "$reports/make-up.log"; then
+                echo "error: make up log missing expected marker: $marker"
+                status=1
+              fi
+            done
+          fi
+
+          verify_rc=1
+          metric_rc=1
+          proof_rc=1
+          if [ "$up_rc" -eq 0 ]; then
+            echo "=== post-up container state ==="
+            podman ps -a > "$reports/podman-ps-after-up.txt" 2>&1 || true
+            cat "$reports/podman-ps-after-up.txt"
+
+            echo "=== make verify ==="
+            make verify 2>&1 | tee "$reports/verify.log"
+            verify_rc=${PIPESTATUS[0]}
+            [ "$verify_rc" -eq 0 ] || status=1
+
+            echo "=== seed + Graphite query proof ==="
+            PYTHONPATH=scripts python3 - <<'PY' 2>&1 | tee "$reports/seed-query-proof.txt"
+          import json
+          import urllib.parse
+          import urllib.request
+          from pathlib import Path
+          from stacklib import clickhouse_query_text, clickhouse_table
+          window = json.loads(Path(".run/seed-window.json").read_text(encoding="utf-8"))
+          frm, until = int(window["from"]), int(window["until"])
+          rows = clickhouse_query_text(
+              f"SELECT count() FROM {clickhouse_table()} FINAL "
+              f"WHERE timestamp >= toDateTime({frm}) AND timestamp < toDateTime({until})"
+          ).strip()
+          query = urllib.parse.urlencode(
+              {"target": "golden.*.*", "from": frm, "until": until, "format": "json"}
+          )
+          with urllib.request.urlopen("http://127.0.0.1:8080/render?" + query, timeout=15) as response:
+              payload = json.load(response)
+          print(f"seed_window={frm}..{until}")
+          print(f"clickhouse_seed_rows={rows}")
+          print(f"graphite_render_series={len(payload)}")
+          assert int(rows) >= 80, rows
+          assert len(payload) > 0, payload
+          PY
+            proof_rc=${PIPESTATUS[0]}
+            [ "$proof_rc" -eq 0 ] || status=1
+
+            echo "=== make metric-smoke ==="
+            make metric-smoke 2>&1 | tee "$reports/metric-smoke.log"
+            metric_rc=${PIPESTATUS[0]}
+            [ "$metric_rc" -eq 0 ] || status=1
+
+            curl -fsS "http://127.0.0.1:9113/metrics" > "$reports/graphite-web-exporter-metrics.txt" 2>&1 || true
+            curl -fsS "http://127.0.0.1:9090/api/v1/targets?state=active" > "$reports/prometheus-targets.json" 2>&1 || true
+            curl -fsS -u admin:admin "http://127.0.0.1:3000/api/health" > "$reports/grafana-health.json" 2>&1 || true
+          fi
+
+          echo "=== collect diagnostics ==="
+          podman ps -a > "$reports/podman-ps.txt" 2>&1 || true
+          podman-compose -f compose.yaml ps > "$reports/compose-ps.txt" 2>&1 || true
+          for cid in $(podman ps -aq 2>/dev/null); do
+            podman logs --tail=500 "$cid" > "$reports/container-logs-${cid}.txt" 2>&1 || true
+          done
+          ls -la .run > "$reports/run-dir.txt" 2>&1 || true
+          cp .run/build-*.log "$reports/" 2>/dev/null || true
+
+          echo "=== make down ==="
+          make down COMPOSE="podman-compose" 2>&1 | tee "$reports/teardown.log" || true
+
+          echo "summary: info_rc=$info_rc up_rc=$up_rc verify_rc=$verify_rc proof_rc=$proof_rc metric_rc=$metric_rc status=$status"
+          exit "$status"
+          INNER
+          chmod +x "$RUNNER_TEMP/run-in-bookworm.sh" "$RUNNER_TEMP/run-stack.sh"
+          set +e
+          docker run --rm --privileged \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            -e CLICKHOUSE_USER="$CLICKHOUSE_USER" \
+            -e CLICKHOUSE_PASSWORD="$CLICKHOUSE_PASSWORD" \
+            -e CLICKHOUSE_DATABASE="$CLICKHOUSE_DATABASE" \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -v "$RUNNER_TEMP/run-in-bookworm.sh:/run-in-bookworm.sh:ro" \
+            -v "$RUNNER_TEMP/run-stack.sh:/run-stack.sh:ro" \
+            debian:bookworm \
+            bash /run-in-bookworm.sh
+          rc=$?
+          chown -R "$(id -u):$(id -g)" reports reports/ci 2>/dev/null || true
+          exit "$rc"
+      - name: Upload rootless Podman reports and failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rootless-podman-e2e
+          path: |
+            reports/ci/
+            reports/metric-smoke.json
+          if-no-files-found: warn
+          retention-days: 30
