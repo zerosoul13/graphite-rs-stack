@@ -152,6 +152,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
+      "description": "Validated and queued ingest points per second; excludes parse and pre-queue drops, and includes queued points later dropped during alignment. Rows actually written are in brownfield_ingest_clickhouse_rows_written_total.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -208,7 +209,7 @@
         },
         "overrides": []
       },
-      "description": "Rejected ingest points by reason; invalid_name counts dropped metric names, including invalid UTF-8 bytes.",
+      "description": "Rejected ingest points by reason; includes parse and pre-queue drops plus queued points later dropped during alignment/shutdown. invalid_name counts dropped metric names, including invalid UTF-8 bytes.",
       "gridPos": {
         "h": 8,
         "w": 12,
