@@ -19,11 +19,16 @@ config auditor does not). For each incoming metric it:
 3. aligns the timestamp to that archive's step (for example `60s`);
 4. writes the raw aligned row `(metric, value, timestamp)` to ClickHouse.
 
-It does **not** write Whisper files and does **not** roll up archives.
-`storage-aggregation.conf` is syntax-validated only (`xFilesFactor`,
-`aggregationMethod`); rollups are not applied. Downsampling must be handled at
-query time (Graphite functions such as `summarize`) or with a separate
-ClickHouse materialized-view/rollup design if you need long-range archives.
+It does **not** write Whisper files. For multi-archive schemas it parses
+`storage-aggregation.conf` (`xFilesFactor`, `aggregationMethod` rules in file
+order) and materializes go-whisper-compatible lower-archive values in
+`<table>_rollups` keyed by `(metric, step, timestamp)` with
+`ReplacingMergeTree(received_at)` and `FINAL` (`DROP-STO-03`); an empty
+aggregation file uses the go-carbon default `average`/`0.5`. Query-time
+aggregation over raw rows must agree with the materialized values for complete
+intervals. The starter `60s:24h` schema has one archive, so it produces no
+rollup rows; downsampling for long-range queries can use the materialized
+table or query-time functions such as `summarize`.
 
 The starter stack's schemas are:
 
@@ -156,6 +161,8 @@ mirror) avoids the gap; see
   `go-carbon-rs` commit `359b554` (`schemas.rs`, `pipeline.rs`,
   `clickhouse.rs`) and the stack schema in
   `deploy/clickhouse/init/001-schema.sql`.
-- No automated backfill tool, rollup/MV schema, or per-schema ClickHouse TTL is
-  implemented in this repository yet; those are planned work. Treat this
-  document as the manual plan to execute and validate before cutover.
+- No automated backfill tool or per-schema ClickHouse TTL is implemented in
+  this repository yet; those are planned work. Rollup materialization is
+  implemented by go-carbon-rs in `<table>_rollups` for multi-archive schemas
+  (`DROP-STO-03`), but this stack's starter schema is single-archive. Treat
+  this document as the manual plan to execute and validate before cutover.

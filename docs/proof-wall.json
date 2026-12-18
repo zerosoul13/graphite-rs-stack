@@ -146,7 +146,7 @@
       "id": "relay",
       "name": "carbon-relay-rs",
       "repo": "zerosoul13/carbon-relay-rs",
-      "readme_ref": "c22c3d081b382c4518d8967eef574e41e5244a90",
+      "readme_ref": "d785c4a8abafe9f0023ec39afcc0a4bd13bf5f42",
       "code_pin": {
         "dockerfile": "docker/carbon-relay.Dockerfile",
         "arg": "CARBON_RELAY_REF",
@@ -192,7 +192,7 @@
       "id": "cache",
       "name": "go-carbon-rs",
       "repo": "zerosoul13/go-carbon-rs",
-      "readme_ref": "ff60f44f9d3ea788435cb41b4353054b2e0a1e1b",
+      "readme_ref": "a4e6d073e3b2d8ba3c0a9b231c8cf4c791afe59e",
       "code_pin": {
         "dockerfile": "docker/go-carbon-rs.Dockerfile",
         "arg": "GO_CARBON_RS_REF",
@@ -213,7 +213,7 @@
       ],
       "lean_proof_level": "model",
       "implementation_refinement": false,
-      "matrix_link": "https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v010",
+      "matrix_link": "https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v020",
       "north_star": "0.0% (baseline)",
       "clause_table": {
         "path": "docs/proof-status.md",
@@ -240,6 +240,7 @@
           "DROP-FN-07",
           "DROP-STO-01",
           "DROP-STO-02",
+          "DROP-STO-03",
           "DROP-CFG-01",
           "DROP-CFG-02"
         ]
@@ -250,7 +251,7 @@
       "id": "api",
       "name": "graphite-api-rs",
       "repo": "zerosoul13/graphite-api-rs",
-      "readme_ref": "df304fb85629889f8204bf88e593b2deb964e770",
+      "readme_ref": "68805477861d614ec5c7219d3de6fb8b6a48b4d8",
       "code_pin": {
         "dockerfile": "docker/graphite-api.Dockerfile",
         "arg": "GRAPHITE_API_REF",
@@ -301,6 +302,7 @@
           "DROP-FN-07",
           "DROP-STO-01",
           "DROP-STO-02",
+          "DROP-STO-03",
           "DROP-CFG-01",
           "DROP-CFG-02"
         ]

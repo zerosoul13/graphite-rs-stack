@@ -3,7 +3,7 @@
     "carbon-relay-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-17",
-      "behavior_fingerprint": "50dc4c58cfc8396613cb082b62a65707a1543a2c93dfeebb2c4e3f9bbde3da39",
+      "behavior_fingerprint": "9003449b101f07e2c6f5a40c89487b3e6cf8baaf951a799b8c0c7f19ed47a918",
       "clause_table": {
         "clause_count": 9,
         "clauses": [
@@ -36,24 +36,24 @@
       "name": "carbon-relay-rs",
       "oracle": "carbon-relay-ng",
       "pinned_code_commit": "7911c981661b61afc435d70534a07199432699c9",
-      "readme_ref": "c22c3d081b382c4518d8967eef574e41e5244a90",
-      "readme_sha256": "dea95e122fda593812ea32e74c34bab679568fb2c1d221b65ecc0dc70c60c8a1",
+      "readme_ref": "d785c4a8abafe9f0023ec39afcc0a4bd13bf5f42",
+      "readme_sha256": "4eb671cd711e0be5d98ae43bc93d1a3cfc4a69f81e418ea1c5bd5e82a6c79cb1",
       "repo": "zerosoul13/carbon-relay-rs",
-      "row_count": 34,
+      "row_count": 36,
       "row_counts": {
-        "Gap": 3,
-        "Out of scope": 9,
+        "Gap": 2,
+        "Out of scope": 11,
         "Partial": 4,
         "Proven drop-in": 0,
-        "Tested (proof pending)": 18
+        "Tested (proof pending)": 19
       }
     },
     "go-carbon-rs": {
       "banner": "Partial slice",
-      "banner_date": "2026-12-17",
-      "behavior_fingerprint": "5116592be733875919813ecba3ce1aad024f3d9f219b176450726bc9336bed38",
+      "banner_date": "2026-12-18",
+      "behavior_fingerprint": "be259068bdbaaa47e0693620903c365bf06e6cacc2cefcc457418dcee3773b4f",
       "clause_table": {
-        "clause_count": 23,
+        "clause_count": 24,
         "clauses": [
           "DROP-API-01",
           "DROP-API-02",
@@ -72,6 +72,7 @@
           "DROP-ING-03",
           "DROP-STO-01",
           "DROP-STO-02",
+          "DROP-STO-03",
           "DROP-TAG-01",
           "DROP-TAG-02",
           "DROP-TIME-01",
@@ -80,36 +81,36 @@
           "DROP-VAL-01"
         ],
         "path": "docs/proof-status.md",
-        "row_count": 23,
+        "row_count": 24,
         "status_counts": {
           "Gap": 0,
           "Out of scope": 11,
           "Partial": 0,
           "Proven drop-in": 0,
-          "Tested (proof pending)": 12
+          "Tested (proof pending)": 13
         }
       },
-      "evidence_date": "2026-12-17",
+      "evidence_date": "2026-12-18",
       "evidence_reports": [
         "stack"
       ],
       "implementation_refinement": false,
       "lean_proof_level": "model",
       "lean_scope": "graphite-rs-stack",
-      "lean_theorem_count": 98,
+      "lean_theorem_count": 117,
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
       "pinned_code_commit": "359b554d99fb6353908508c08f5e5fd41afc682f",
-      "readme_ref": "ff60f44f9d3ea788435cb41b4353054b2e0a1e1b",
-      "readme_sha256": "d4cc9705176a3d69c62afdf4cd495e0da3e2bc459ae70a2e7011dd6e32eb3ec4",
+      "readme_ref": "a4e6d073e3b2d8ba3c0a9b231c8cf4c791afe59e",
+      "readme_sha256": "280a0fb1a38191bbeb21bb824add30b59271bcce581e5ef020caac8b91c4fb2d",
       "repo": "zerosoul13/go-carbon-rs",
-      "row_count": 13,
+      "row_count": 15,
       "row_counts": {
         "Gap": 0,
-        "Out of scope": 1,
+        "Out of scope": 2,
         "Partial": 0,
         "Proven drop-in": 0,
-        "Tested (proof pending)": 12
+        "Tested (proof pending)": 13
       }
     },
     "graphite-api-rs": {
@@ -117,7 +118,7 @@
       "banner_date": "2026-12-17",
       "behavior_fingerprint": "e361cf9fe20d34d4fda675215a7b98a699a42c376d46dac61ae41d8c628c4936",
       "clause_table": {
-        "clause_count": 23,
+        "clause_count": 24,
         "clauses": [
           "DROP-API-01",
           "DROP-API-02",
@@ -136,6 +137,7 @@
           "DROP-ING-03",
           "DROP-STO-01",
           "DROP-STO-02",
+          "DROP-STO-03",
           "DROP-TAG-01",
           "DROP-TAG-02",
           "DROP-TIME-01",
@@ -144,10 +146,10 @@
           "DROP-VAL-01"
         ],
         "path": "docs/proof-status.md",
-        "row_count": 23,
+        "row_count": 24,
         "status_counts": {
           "Gap": 0,
-          "Out of scope": 9,
+          "Out of scope": 10,
           "Partial": 5,
           "Proven drop-in": 0,
           "Tested (proof pending)": 9
@@ -168,7 +170,7 @@
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
       "pinned_code_commit": "6d6d829b330051f73b4758966e71ad6b199f9474",
-      "readme_ref": "df304fb85629889f8204bf88e593b2deb964e770",
+      "readme_ref": "68805477861d614ec5c7219d3de6fb8b6a48b4d8",
       "readme_sha256": "bc2242e7dc2c940266f8566488b73d321ec103183df938b2cb501c15d2bce231",
       "repo": "zerosoul13/graphite-api-rs",
       "row_count": 26,
@@ -182,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "d07e2dd4b82bc30e7eb742657f4b95ee63d7235a2800c678a2ed38b102951afe",
-    "lean": "c1180c47b3f2232d0697ffcfecb2fbf932884a1ceeca15c2219b7818a1486c04",
-    "reports": "75163ff3741f40aa0c80f61be00e0efe9090996be32f32c11b52242eaed90768"
+    "behavior": "83e94b28e059e415a119473d8bc139e8baa43f44b03fdb4fd49908c3dd46a58c",
+    "lean": "46e13621ccc4373aa3bdce82bfc686b8faf158184acab4b9344b1ae11441e972",
+    "reports": "7d7bba7a444113dfd8d24cdd93115dfaf1dcf786712c48527dd723e53c3b1a41"
   },
-  "generated_at": "2026-12-18T10:15:57Z",
+  "generated_at": "2026-12-18T10:26:33Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": false,
@@ -281,19 +283,25 @@
         ]
       },
       {
-        "declaration_count": 189,
+        "declaration_count": 217,
         "dir": "proofs/lean",
         "files": {
-          "ContractProofs.lean": "f7d8c66012d550fe49302d79478bc61434ee681ed39fad49d44a690136b5e5c3",
+          "ContractProofs.lean": "6219970994210709cea1ec6e9d4c69f22f5161494f8e457fe1346e302e3a96e8",
+          "ContractProofs/Aggregation.lean": "31146fd8042b64c53ec6036df92c50e2f9b4d1900c417051d1607cd41b31ed69",
           "ContractProofs/Functions.lean": "b4ec698520586513c3ac35c46fac86a48b5197da0d392cdb8b0d8d81c28cb62e",
           "ContractProofs/Model.lean": "02026a28bedb54e9c0feb581a5dc74d9aa56233079933046c08a8e7de3109ea1"
         },
         "native_decide_count": 0,
         "scope": "graphite-rs-stack",
         "sorry_count": 0,
-        "theorem_count": 98,
+        "theorem_count": 117,
         "theorems": [
           "above_hi_excluded",
+          "aggregationMethod_average_fixture",
+          "aggregationMethod_last_fixture",
+          "aggregationMethod_max_fixture",
+          "aggregationMethod_min_fixture",
+          "aggregationMethod_sum_fixture",
           "alias_node_one",
           "alias_node_zero",
           "allAtLeastTime_mono",
@@ -312,6 +320,8 @@
           "canonical_transform_names",
           "canonical_web1_last_duplicate_wins",
           "canonical_web1_sorted",
+          "cascade_continues_when_lower_propagates",
+          "cascade_stops_when_lower_fails",
           "countAt_filter_ne",
           "derivative_increase",
           "derivative_reset",
@@ -320,15 +330,23 @@
           "effectiveSamples_sorted",
           "empty_window_renders_empty",
           "fixture_averageSeries",
+          "fixture_average_rollup",
+          "fixture_boundary_rollup",
           "fixture_diffSeries",
+          "fixture_half_no_rollup",
           "fixture_keepLastValue",
+          "fixture_last_rollup",
           "fixture_maxSeries",
+          "fixture_max_rollup",
+          "fixture_min_rollup",
           "fixture_movingAverage_graphiteApi",
           "fixture_movingAverage_graphiteWeb",
           "fixture_nonNegativeDerivative",
           "fixture_offset",
           "fixture_scale",
+          "fixture_strict_no_rollup",
           "fixture_sumSeries",
+          "fixture_sum_rollup",
           "fixture_summarize",
           "fixture_transformNull",
           "future_sample_not_visible",
@@ -390,7 +408,11 @@
           "sumOpt_left_missing",
           "sumOpt_right_missing",
           "summarize_epoch_alignment",
-          "summarize_ignores_empty_steps"
+          "summarize_ignores_empty_steps",
+          "xff_three_of_five_at_half_propagates",
+          "xff_three_of_five_at_six_tenths_propagates",
+          "xff_three_of_five_below_eight_tenths",
+          "xff_two_of_five_below_half"
         ]
       }
     ],
@@ -429,10 +451,6 @@
           "scope": "in_contract",
           "status": "pass"
         },
-        "multi_archive_rollups": {
-          "scope": "deliberate_difference",
-          "status": "documented_difference"
-        },
         "pickle_multi_series_and_merges": {
           "scope": "in_contract",
           "status": "pass"
@@ -457,6 +475,10 @@
           "scope": "deliberate_difference",
           "status": "documented_difference"
         },
+        "storage_aggregation_rollups": {
+          "scope": "in_contract",
+          "status": "pass"
+        },
         "tags_normalization": {
           "scope": "in_contract",
           "status": "pass"
@@ -478,12 +500,12 @@
           "status": "pass"
         }
       },
-      "sha256": "955ee9f737a5dd6e8d6254bccef3541302755ee6360f3b1df3a185c568a69848",
+      "sha256": "a06529a708257dc80f8c300a3b0d22cb90d91ac82cdde13886f0fb8cdef06118",
       "summary": {
-        "documented_differences": 4,
+        "documented_differences": 3,
         "in_contract_failed": 0,
-        "in_contract_passed": 9,
-        "in_contract_scenarios": 9,
+        "in_contract_passed": 10,
+        "in_contract_scenarios": 10,
         "unexpected_differences": 0
       }
     }
