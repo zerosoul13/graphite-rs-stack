@@ -172,7 +172,7 @@ Build stages use `rust:1.100.1-bookworm` and `debian:bookworm-slim` for the Rust
 
 ## Prerequisites
 
-- Podman with a working `podman compose` provider (Podman 5's Compose provider or `podman-compose`).
+- Podman with a working Compose provider (`podman-compose` or the `podman compose` provider in Podman 4.9+/5) **or** Docker with Compose v2 (`docker compose`). `make up`, `make down`, and `make build` auto-detect the first working command among `podman compose`, `docker compose`, `podman-compose`, and `docker-compose`; override it with `COMPOSE="..."` if needed.
 - `python3` 3.9 or newer on the host for the readiness, seed, and verification scripts. They use only the Python standard library.
 - `make` is optional; the shell scripts work directly.
 - Network access during the first run to pull container images, build crate dependencies, and install graphite-web Python dependencies.
@@ -189,7 +189,9 @@ make demo              # make up && make verify
 make down              # remove containers by default; no volumes are deleted
 ```
 
-The equivalent raw Compose flow is:
+`make up` prints which Compose command it selected. If none of `podman compose`, `docker compose`, `podman-compose`, or `docker-compose` works, it exits with install instructions instead of an opaque Podman flag error.
+
+The equivalent raw Compose flow is (use `docker compose` in place of `podman compose` if you use Docker):
 
 ```bash
 podman compose -f compose.yaml up -d --build
@@ -612,13 +614,14 @@ measured environment is made.
 ## Troubleshooting
 
 ```bash
-podman compose -f compose.yaml ps
-podman compose -f compose.yaml logs -f clickhouse ingest graphite-api graphite-web grafana
+./scripts/compose.sh -f compose.yaml ps
+./scripts/compose.sh -f compose.yaml logs -f clickhouse ingest graphite-api graphite-web grafana
 python3 scripts/ready.py
 ./scripts/verify.sh
 ```
 
-- **`podman compose` not found**: install a Compose provider for Podman or pass `COMPOSE="docker compose"` to `make`.
+- **`Error: unknown shorthand flag: 'f' in -f` (from `podman compose`)**: your Podman build is older than 4.9 and has no `compose` subcommand, or has no Compose provider configured. Pull the latest `graphite-rs-stack` and re-run `make up`; it now auto-detects `podman compose`, `docker compose`, `podman-compose`, and `docker-compose` and prints the command it selected. If nothing is installed, install `podman-compose` (`pip install podman-compose` or `apt install podman-compose`) or Docker Compose v2, or pass `COMPOSE="docker compose"` / `COMPOSE="podman-compose"` to `make`.
+- **No working Compose command found**: check `podman --version`, `podman compose version`, `docker compose version`, and `podman-compose version`; install one of the options above or pass `COMPOSE="..."` to `make`.
 - **A service never becomes healthy**: check its logs above. ClickHouse initialization runs `deploy/clickhouse/init/001-schema.sql`; graphite-web runs `migrate` and `collectstatic` on startup; the relay image builds `carbon-relay-rs` from GitHub at a pinned commit.
 - **Port already in use**: change the left side of the host port mapping in `compose.yaml` and set the matching `*_URL` host variables for `scripts/ready.py`, `seed.py`, and `verify.py`.
 - **graphite-web shows no metrics**: confirm the seed window in `.run/seed-window.json`, check ClickHouse credentials match `.env`, and inspect `graphite-web` logs for remote API errors.

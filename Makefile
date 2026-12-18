@@ -1,4 +1,4 @@
-COMPOSE ?= podman compose
+COMPOSE ?=
 COMPOSE_FILES ?= -f compose.yaml
 
 .PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke metric-smoke proofs audit-config cutover-test legacy-conformance oracle-pins drift-report proof-check proof-refresh proof-test proof-lean
@@ -24,7 +24,7 @@ down-volumes:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="-f compose.yaml -f compose.persist.yaml" ./scripts/down.sh --volumes
 
 build:
-	$(COMPOSE) $(COMPOSE_FILES) build
+	COMPOSE_CMD="$(COMPOSE)" ./scripts/compose.sh $(COMPOSE_FILES) build
 
 test:
 	cargo test --workspace
