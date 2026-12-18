@@ -102,6 +102,34 @@ class IngestionSmokeTests(unittest.TestCase):
                 else:
                     os.environ[key] = value
 
+    def test_smoke_retries_transient_render_and_grafana_failures(self) -> None:
+        smoke = _load_ingestion_smoke_module()
+        base_handler = self._base_handler(store_rows=True)
+        failures = {"render": 1, "grafana": 1}
+
+        def handler(method, path, headers, body):
+            parsed = urllib.parse.urlsplit(path)
+            if parsed.path == "/render" and failures["render"] > 0:
+                failures["render"] -= 1
+                return 503, {"error": "Network Error: timed out reading response"}
+            if parsed.path == "/api/ds/query" and failures["grafana"] > 0:
+                failures["grafana"] -= 1
+                return 503, {"error": "temporary grafana query failure"}
+            return base_handler(method, path, headers, body)
+
+        sink = TcpSink()
+        try:
+            with serve_http(handler) as url:
+                checks, _ = self._run_with_env(
+                    url,
+                    lambda: smoke.execute_smoke("127.0.0.1", sink.port, 3.0),
+                )
+        finally:
+            sink.close()
+        failed = [check for check in checks if check["status"] != "passed"]
+        self.assertEqual(failed, [], json.dumps(checks, indent=2))
+        self.assertEqual(failures, {"render": 0, "grafana": 0})
+
     def test_smoke_passes_when_a_fresh_metric_reaches_clickhouse_api_and_grafana(self) -> None:
         smoke = _load_ingestion_smoke_module()
         sink = TcpSink()

@@ -263,6 +263,32 @@ def check_grafana(metric: str, base: int, urls: Dict[str, str]) -> List[float]:
     return values
 
 
+def _retry_probe(
+    label: str, wait_seconds: float, probe
+) -> Any:
+    """Retry a read-side smoke probe while pooled clients reconnect.
+
+    The write path is already proven by ClickHouse rows before these probes
+    run, so a transient 503/timeout (for example a pooled connection to a
+    ClickHouse container that just restarted) should be retried rather than
+    failing the smoke immediately. Persistent errors still fail loudly.
+    """
+    deadline = time.monotonic() + max(wait_seconds, 0.0)
+    last_error = "no attempt"
+    while True:
+        try:
+            return probe()
+        except SmokeError as error:
+            last_error = str(error)
+        except Exception as error:  # noqa: BLE001 - retry transport errors
+            last_error = f"{type(error).__name__}: {error}"
+        if time.monotonic() >= deadline:
+            raise SmokeError(
+                f"{label} did not succeed within {wait_seconds:.1f}s: {last_error}"
+            )
+        time.sleep(0.25)
+
+
 def execute_smoke(
     carbon_host: str,
     carbon_port: int,
@@ -335,7 +361,11 @@ def execute_smoke(
         return checks, context
 
     try:
-        values = check_graphite_api(metric, base, urls)
+        values = _retry_probe(
+            "graphite-api render",
+            wait_seconds,
+            lambda: check_graphite_api(metric, base, urls),
+        )
         checks.append(
             _check(
                 "graphite-api-render",
@@ -361,7 +391,11 @@ def execute_smoke(
     if skip_grafana:
         return checks, context
     try:
-        values = check_grafana(metric, base, urls)
+        values = _retry_probe(
+            "Grafana graph query",
+            wait_seconds,
+            lambda: check_grafana(metric, base, urls),
+        )
         checks.append(
             _check(
                 "grafana-query",

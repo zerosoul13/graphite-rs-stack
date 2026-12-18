@@ -401,7 +401,7 @@ def execute_gate(
         summary = verify_live_ingestion(
             carbon_host=env("CARBON_HOST", "127.0.0.1"),
             carbon_port=int(env("CARBON_PORT", "2003")),
-            wait_seconds=min(timeout, 20.0),
+            wait_seconds=max(min(timeout, 30.0), 20.0),
         )
         checks.append(
             _check(
