@@ -35,7 +35,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             podman uidmap fuse-overlayfs containernetworking-plugins \
-            libyajl2 libslirp0 libfuse3-3 libglib2.0-0 libseccomp2
+            libyajl2 libslirp0 libfuse3-3 libglib2.0-0 libseccomp2 strace
           # Install the exact Debian bookworm Podman 4.3.1 binary and matching
           # helpers (crun 1.8.1, conmon 2.1.6, ...) so the CI host matches the
           # rootless Podman 4.3.1 stack used in the bug report.
@@ -78,6 +78,14 @@ jobs:
           grep -q "^${user}:" /etc/subgid || echo "${user}:100000:65536" | sudo tee -a /etc/subgid
           sudo chmod 0644 /etc/subuid /etc/subgid
           cat /etc/subuid
+          echo "=== direct crun ==="
+          crun --version || true
+          echo "=== debug podman info ==="
+          podman --log-level=debug info --format json > /tmp/podman-info-debug.out 2>&1 || true
+          tail -40 /tmp/podman-info-debug.out
+          echo "=== strace crun under podman ==="
+          strace -f -e trace=execve,execveat,memfd_create,clone,clone3,unshare,setuid,setgid,prctl,seccomp -o /tmp/podman.strace podman info >/dev/null 2>&1 || true
+          grep -E "crun|memfd|execveat|EPERM|EACCES|EINVAL" /tmp/podman.strace | tail -40 || true
           podman system reset -f || true
           podman info --format json | tee reports/ci/podman-info.json
           python3 - <<'PY'
