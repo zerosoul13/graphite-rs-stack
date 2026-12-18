@@ -10,7 +10,16 @@ It covers the three components in this repository:
 | --- | --- | --- |
 | Relay | `carbon-relay-ng.ini` (TOML) | `carbon-relay-rs` (`crates/relay`, ADR 0001/0002/0004/0005) |
 | Ingest | `go-carbon.conf`, `storage-schemas.conf`, `storage-aggregation.conf` (TOML/INI) | `go-carbon-rs` (pinned commit `4c77347`) writing to ClickHouse |
-| Query API | `/etc/graphite-api.yaml` or Python config (YAML/Python) | `graphite-api-rs` (pinned commit `6d6d829`), configured by environment variables |
+| Query API | `/etc/graphite-api.yaml` or Python config (YAML/Python) | `graphite-api-rs` (pinned commit `7935366`), configured by environment variables |
+
+> **Evidence scope for pin `7935366` (2026-12-18):** local re-run evidence in
+> `reports/local/bro4-local-graphite-web.json` (`generated_at`
+> `2026-12-18T19:17:00Z`) covers ClickHouse `80/80` golden rows and Rust
+> Graphite API `12/12` golden targets only. graphite-web end-to-end,
+> Prometheus/Grafana, and `metric_smoke.py` were not re-run at `7935366` and are
+> unverified for that pin; the conformance report
+> `reports/local/go-carbon-rs.json` (`16/16`) remains prior-run evidence measured
+> at `6d6d829`.
 
 ## Contents
 

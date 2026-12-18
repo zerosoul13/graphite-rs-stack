@@ -57,6 +57,30 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   `compose stop ingest` must turn carbon-relay `/readyz` and container health
   unhealthy while `/health` stays 200, and `compose start ingest` must restore
   200/healthy and reconnect the relay destination.
+- Refreshed the stale `graphite-api` image pin in `docker/graphite-api.Dockerfile`
+  to `graphite-api-rs` main `7935366` (BRO-54 / DEF-001),
+  picking up the BRO-48/49 render fixes. Stored `+Inf` samples now render HTTP
+  200 with the point normalized to JSON `null` instead of HTTP 503, an
+  empty-data window for an existing series returns the DROP-API-02 aligned null
+  grid instead of `[]`, and render JSON includes `tags.name`. Updated the
+  stale pin references in `README.md`, `docs/coverage.md`,
+  `docs/cutover/README.md`, `docs/conformance-suite.md`,
+  `targets/graphite-rs-stack.json`, and `docs/proof-wall.json`, and added
+  `scripts/render_regression.py` (`make render-regression`) with unit tests
+  wired into the containerized `rust-compose` and rootless Podman CI jobs.
+- Corrected proof provenance after review (BRO-83 / DEF-012): restored
+  `reports/local/go-carbon-rs.json` to the historical `graphite-api-rs`
+  `6d6d829` pin it actually measured (`generated_at` `2026-12-18T17:50:07Z`,
+  which predates `7935366`), labeled prior-run reports as not re-run at
+  `7935366`, and restored historical `6d6d829` attributions in
+  `docs/coverage.md` and `docs/conformance-suite.md`. README and conformance
+  docs now state that only ClickHouse `80/80` and Rust Graphite API `12/12`
+  were re-run at `7935366` (`reports/local/bro4-local-graphite-web.json`,
+  `generated_at` `2026-12-18T19:17:00Z`); graphite-web end-to-end,
+  Prometheus/Grafana, and `metric_smoke.py` are explicitly unverified for that
+  pin. Added a report-provenance check in `scripts/proof_freshness.py`
+  (commit-timestamp and `pin_refresh` consistency) with regression tests.
+
 - Docker Compose false-green ingestion (BRO-52): `ingest` now starts only after
   the ClickHouse container healthcheck is healthy (`depends_on:
   condition: service_healthy`), and `carbon-relay` starts only after ingest is

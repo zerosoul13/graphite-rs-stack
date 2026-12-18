@@ -1,7 +1,7 @@
 COMPOSE ?=
 COMPOSE_FILES ?= -f compose.yaml
 
-.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke ingest-smoke readiness-check metric-smoke proofs audit-config cutover-test legacy-conformance oracle-pins drift-report proof-check proof-refresh proof-test proof-lean
+.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke ingest-smoke render-regression readiness-check metric-smoke proofs audit-config cutover-test legacy-conformance oracle-pins drift-report proof-check proof-refresh proof-test proof-lean
 
 up:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="$(COMPOSE_FILES)" ./scripts/up.sh
@@ -64,6 +64,9 @@ clickhouse-smoke:
 
 ingest-smoke:
 	python3 scripts/ingestion_smoke.py --wait-seconds 30 --report reports/ingestion-smoke.json
+
+render-regression:
+	python3 scripts/render_regression.py --wait-seconds 30 --report reports/render-regression.json
 
 readiness-check:
 	COMPOSE_CMD="$(COMPOSE)" python3 scripts/readiness_gate_check.py --report reports/readiness-gate.json
