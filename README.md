@@ -30,17 +30,19 @@ scrape configuration, dashboard, and verification rules live in
 The north star for the modernization is **Verified Drop-in Coverage (VDC)**: the
 weighted share of catalogued, in-scope capabilities that are Proven drop-in.
 **Current (2026-12-18): 2.2%** — 1 proven of 46 in-scope capabilities across the
-relay, cache and API replacements (29 tested, 4 partial, 12 gap; 13 out-of-scope
+relay, cache and API replacements (30 tested, 3 partial, 12 gap; 13 out-of-scope
 excluded). BRO-47 added `cache.config.write-strategy-rejection` as **Proven
 drop-in** with the `go-carbon-rs` `DROP-CFG-02` implementation-refinement proof
 (`refines_DROP_CFG_02`) and `config-invalid` conformance. BRO-48 downgraded
 `api.render` and `cache.ingest.plaintext` to **Partial** after adversarial
 divergences tracked in BRO-49/BRO-51; BRO-49 resolved the render grid, empty
 window, and summarize-span divergences under contract v0.3.0, returning
-`api.render` to **Tested (proof pending)** (implementation refinement still
-pending; `cache.ingest.plaintext` remains Partial for BRO-51). A capability
-counts only when it is implemented, parity-tested, Lean-proven and
-README-visible.
+`api.render` to **Tested (proof pending)**. BRO-51 (with QA DEF-006) normalized
+`go-carbon-rs` untagged metric names to the oracle's Whisper-path identity
+(empty dot segments, leading dot, and literal `/`), returning
+`cache.ingest.plaintext` to **Tested (proof pending)**; implementation
+refinement remains pending for both. A capability counts only when it is
+implemented, parity-tested, Lean-proven and README-visible.
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1
 (`9a857e8fb988b2ca75d15669d789f617ab014328`), `Graphite-web` 1.1.10
@@ -105,9 +107,13 @@ Latest committed run (2026-12-18):
 | Component | Cases | Pass | Divergence | Deliberate |
 | --- | ---: | ---: | ---: | ---: |
 | api (Graphite-web + graphite-api profiles) | 157 | 127 | 30 | 0 |
-| cache | 9 | 8 | 1 | 0 |
+| cache | 10 | 10 | 0 | 0 |
 | relay | 55 | 54 | 0 | 1 |
 | stack | 12 | 12 | 0 | 0 |
+
+The cache component was rerun for BRO-51/DEF-006; api, relay and stack results
+are carried forward from the same-day full run (`rerun_note` in the evidence
+artifact).
 
 Every divergence has a disposition in [`adversarial/dispositions.json`](adversarial/dispositions.json).
 Small divergences were fixed with regression tests in the affected components:
@@ -115,8 +121,11 @@ non-finite stored values no longer fail a render with 503, `scale`/`offset`/
 `transformNull` canonical `%g` names, zero-width/reversed render windows,
 Graphite-web `tags` maps (implicit `name` and function argument tags),
 case-sensitive function lookup, Graphite-invalid duration units, go-carbon-rs
-NUL/over-long metric-name drops, and carbon-relay-rs destination matcher/option
-parsing (empty matcher values reject; zero numeric options accepted). All relay
+NUL/over-long metric-name drops and Whisper-path metric-name normalization
+(empty dot segments, leading dot, and `/`; BRO-51, QA DEF-006; cache cases
+`name-edge-dot-segments` and `name-edge-leading-dot-and-slash`), and
+carbon-relay-rs destination matcher/option parsing (empty matcher values reject;
+zero numeric options accepted). All relay
 config and wire cases pass, including malformed pickle frames and spool outage
 replay; the 50-line outage burst is an ADR 0005 deliberate difference. The
 stack relay image is pinned to `carbon-relay-rs` main `6c124a9` (BRO-63 /
@@ -140,8 +149,6 @@ Tracked divergences (affected README/proof-status rows remain **Partial**):
   `movingAverage` windows, out-of-range `aliasByNode`, malformed/numeric
   targets, oracle 500 vs Rust 400 statuses, ATTime/timezone edges, legacy
   graphite-api `now-` quirk).
-- **BRO-51** — go-carbon-rs metric-name normalization for empty dot segments
-  versus the oracle's Whisper path layout.
 
 `maxDataPoints`/`noNullPoints` and non-JSON formats remain out of contract scope
 (contract §6). Go-carbon config accept/reject edges are coordinated with BRO-32

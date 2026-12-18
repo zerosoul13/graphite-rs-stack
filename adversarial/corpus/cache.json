@@ -117,7 +117,20 @@
         "dotcase.bad..dots 5 {BASE}",
         "dotcase.a..b 20 {BASE}",
         "dotcase...c 21 {BASE}",
-        "dotcase.d.. 22 {BASE}"
+        "dotcase.d.. 22 {BASE}",
+        ".dotcase.lead 23 {BASE}",
+        "dotcase.slash/x 24 {BASE}",
+        "dotcase.a..b..c 25 {BASE}",
+        "dotcase.trail/ 26 {BASE}"
+      ]
+    },
+    {
+      "id": "name-edge-leading-dot-and-slash",
+      "prefix": "qa.",
+      "lines": [
+        "qa..p.seg 40 {BASE}",
+        ".qa.p.lead 41 {BASE}",
+        "qa.p.slash/x 42 {BASE}"
       ]
     },
     {
