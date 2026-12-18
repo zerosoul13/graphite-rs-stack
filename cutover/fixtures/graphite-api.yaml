@@ -1,0 +1,25 @@
+# Representative legacy graphite-api 1.1.3 configuration (fixture).
+# The config auditor reports every option because graphite-api-rs rejects
+# GRAPHITE_API_CONFIG and is configured with environment variables instead.
+search_index: /srv/graphite/index
+finders:
+  - graphite_api.finders.whisper.WhisperFinder
+functions:
+  - graphite_api.functions.SeriesFunctions
+  - graphite_api.functions.PieFunctions
+whisper:
+  directories:
+    - /srv/graphite/whisper
+time_zone: America/Vancouver
+max_range_seconds: 2678400
+default_step_seconds: 60
+http_addr: 0.0.0.0:8080
+prometheus_addr: 0.0.0.0:9112
+allowed_origins:
+  - dashboard.example.com
+cache:
+  type: simple
+  default_timeout: 0
+statsd:
+  host: statsd.example.com
+  port: 8125

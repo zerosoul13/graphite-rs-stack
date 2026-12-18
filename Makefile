@@ -1,7 +1,7 @@
 COMPOSE ?= podman compose
 COMPOSE_FILES ?= -f compose.yaml
 
-.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance legacy-conformance stack-conformance clickhouse-smoke metric-smoke oracle-pins drift-report proofs proof-check proof-refresh proof-test proof-lean
+.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke metric-smoke proofs audit-config cutover-test legacy-conformance oracle-pins drift-report proof-check proof-refresh proof-test proof-lean
 
 up:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="$(COMPOSE_FILES)" ./scripts/up.sh
@@ -34,6 +34,12 @@ fmt:
 
 suite-test:
 	python3 -m unittest discover -s tests -v
+
+audit-config:
+	python3 scripts/audit_config.py deploy/carbon-relay/relay.ini deploy/go-carbon/go-carbon.conf signals/config-valid/go-carbon.conf
+
+cutover-test:
+	python3 -m unittest tests.test_cutover_audit tests.test_cutover_spool -v
 
 conformance:
 	python3 -m conformance run --target targets/reference-graphite.json --report reports/reference-graphite.json

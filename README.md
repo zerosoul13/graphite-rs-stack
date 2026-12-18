@@ -63,6 +63,32 @@ on pull requests, pushes to `main`, and weekly on a schedule.
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a857e8`), `Graphite-web` 1.1.10 (`6d5d845`), `graphite-api` 1.1.3 (`00a0e5b`), `Whisper` 1.1.10 (`51f798f`).
 <!-- proof-freshness:end -->
 
+## Cutover kit
+
+Before switching an existing `go-carbon` / `graphite-api` / `carbon-relay-ng`
+deployment, start with the **[cutover kit](docs/cutover/README.md)** — a
+checklist plus runnable tools that surface unsupported or inert options before
+cutover:
+
+| Tool | Command | What it does |
+| --- | --- | --- |
+| Config compatibility auditor | `python3 scripts/audit_config.py <config>... [--json]` | Reads relay TOML, go-carbon TOML and legacy graphite-api YAML/Python configs and reports `accepted`, `mapped`, `inert` and `rejected` options with named errors; exits 1 on any rejection. |
+| Go spool drain/replay | `python3 scripts/go_spool.py inspect <spool_dir>` / `replay ...` | Inspects `nsqd.DiskQueue` spool metadata/records and replays them to a Carbon plaintext endpoint before `carbon-relay-rs` starts (ADR 0002). |
+| Runbooks | [shadow & rollback](docs/cutover/shadow-and-rollback.md), [retention & backfill](docs/cutover/clickhouse-retention-backfill.md) | Dual-run comparison, outage checks, rollback steps, and ClickHouse TTL/backfill alignment. |
+
+```sh
+python3 scripts/audit_config.py \
+  deploy/carbon-relay/relay.ini \
+  deploy/go-carbon/go-carbon.conf \
+  signals/config-valid/go-carbon.conf
+python3 scripts/go_spool.py inspect /var/spool/carbon-relay-ng
+```
+
+The starter configs, mixed fixtures and spool-format fixtures are exercised in
+CI by `tests/test_cutover_audit.py` and `tests/test_cutover_spool.py`; see
+[the cutover kit index](docs/cutover/README.md) for the full checklist and each
+component README for current proof status.
+
 ## Architecture
 
 ```text
