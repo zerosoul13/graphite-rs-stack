@@ -1,0 +1,133 @@
+{
+  "schema": "[default]\npattern = .*\nretentions = 60s:1h\n",
+  "component": "cache",
+  "cases": [
+    {
+      "id": "plaintext-valid",
+      "prefix": "plain.",
+      "lines": [
+        "plain.normal 1.5 {BASE}",
+        "plain.negzero -0.0 {BASE}",
+        "plain.plus +1.5 {BASE}",
+        "plain.exp 1e3 {BASE}",
+        "plain.huge 1e308 {BASE}",
+        "plain.tiny 5e-324 {BASE}",
+        "plain.hex 0x1p4 {BASE}",
+        "plain.underscore 1_000 {BASE}",
+        "plain.unary 4 {BASE}"
+      ]
+    },
+    {
+      "id": "plaintext-malformed",
+      "prefix": "bad.",
+      "lines": [
+        "bad.short 1",
+        "bad.extra 1 2 3",
+        "bad.space  1  {BASE}",
+        "bad.crlf 1 {BASE}\r",
+        "bad.tab\tsep 1 {BASE}",
+        "bad.nanvalue nan {BASE}",
+        "bad.nants 1 nan",
+        "bad.badvalue abc {BASE}",
+        "bad.badtime 1 {BASE}x",
+        "bad.negtime 1 -1",
+        "bad.glob*char 1 {BASE}",
+        "  bad.leadspaces 6 {BASE}",
+        "bad.parens(1) 7 {BASE}"
+      ]
+    },
+    {
+      "id": "values-bits",
+      "prefix": "val.",
+      "lines": [
+        "val.inf +Inf {BASE}",
+        "val.ninf -Inf {BASE}",
+        "val.infinity infinity {BASE}",
+        "val.overflow 1e309 {BASE}",
+        "val.dotless .5 {BASE}",
+        "val.trailingdot 5. {BASE}",
+        "val.plusint +5 {BASE}",
+        "val.hexint 0x10 {BASE}",
+        "val.expled 1e+3 {BASE}",
+        "val.expled2 1E3 {BASE}",
+        "val.subnormal 4.9e-324 {BASE}",
+        "val.max 1.7976931348623157e308 {BASE}",
+        "val.negzero2 -0 {BASE}",
+        "val.zeros 0.0 {BASE}",
+        "val.bad 1e {BASE}",
+        "val.underscorebad 1__0 {BASE}"
+      ]
+    },
+    {
+      "id": "duplicates-and-order",
+      "prefix": "dup.",
+      "lines": [
+        "dup.same 1 {BASE}",
+        "dup.same 2 {BASE}",
+        "dup.same 3 {BASE}",
+        "dup.same 4 {BASE}",
+        "dup.order 2 {BASE}+180",
+        "dup.order 1 {BASE}+60",
+        "dup.order 3 {BASE}",
+        "dup.unaligned30 5 {BASE}+30",
+        "dup.unaligned61 6 {BASE}+61",
+        "dup.across 7 {BASE}",
+        "dup.across 8 {BASE}+60",
+        "dup.across 9 {BASE}"
+      ]
+    },
+    {
+      "id": "tags-normalization",
+      "prefix": "tag.",
+      "lines": [
+        "tag.multi;b=2;a=1 10 {BASE}",
+        "tag.multi;a=1;b=2 11 {BASE}",
+        "tag.dup;b=2;b=1;a=3 12 {BASE}",
+        "tag.duporder;c=1;a=2;b=3 13 {BASE}",
+        "tag.invalid;broken 14 {BASE}",
+        "tag.invalid;=v 15 {BASE}",
+        "tag.invalid;k= 16 {BASE}",
+        "tag.name;name=other;host=web1 17 {BASE}",
+        "tag.eq;b=c=d 18 {BASE}",
+        "tag.empty 19 {BASE}"
+      ]
+    },
+    {
+      "id": "future-within-retention",
+      "prefix": "fut.",
+      "lines": [
+        "fut.a 1 {BASE}+1800",
+        "fut.b 2 {BASE}+3000"
+      ]
+    },
+    {
+      "id": "retention-margins",
+      "prefix": "ret.",
+      "lines": [
+        "ret.recent 1 {BASE}+120",
+        "ret.mid 2 {BASE}-1200",
+        "ret.old 3 {BASE}-7200",
+        "ret.older 4 {BASE}-90000"
+      ]
+    },
+    {
+      "id": "name-edge-dot-segments",
+      "prefix": "dotcase.",
+      "lines": [
+        "dotcase.bad..dots 5 {BASE}",
+        "dotcase.a..b 20 {BASE}",
+        "dotcase...c 21 {BASE}",
+        "dotcase.d.. 22 {BASE}"
+      ]
+    },
+    {
+      "id": "name-edge-nul-and-length",
+      "prefix": "longcase.",
+      "lines": [
+        "longcase.a\u0000b 30 {BASE}",
+        "longcase.{X251} 31 {BASE}",
+        "longcase.{X252} 32 {BASE}"
+      ]
+    }
+  ]
+}

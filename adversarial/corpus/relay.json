@@ -1,0 +1,336 @@
+{
+  "schema": 1,
+  "component": "relay",
+  "config_cases": [
+    {
+      "id": "reference",
+      "body": "[[route]]\nkey = \"all\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9\"]\n"
+    },
+    {
+      "id": "unknown-top-level-key",
+      "body": "mystery_option = 1\n[[route]]\nkey = \"all\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9\"]\n"
+    },
+    {
+      "id": "unknown-route-key",
+      "body": "[[route]]\nkey = \"all\"\ntype = \"sendAllMatch\"\nmystery = 1\ndestinations = [\"127.0.0.1:9\"]\n"
+    },
+    {
+      "id": "missing-destinations",
+      "body": "[[route]]\nkey = \"all\"\ntype = \"sendAllMatch\"\n"
+    },
+    {
+      "id": "empty-destinations",
+      "body": "[[route]]\nkey = \"all\"\ntype = \"sendAllMatch\"\ndestinations = []\n"
+    },
+    {
+      "id": "unknown-route-type",
+      "body": "[[route]]\nkey = \"all\"\ntype = \"nonsense\"\ndestinations = [\"127.0.0.1:9\"]\n"
+    },
+    {
+      "id": "duplicate-route-key",
+      "body": "[[route]]\nkey = \"all\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9\"]\n[[route]]\nkey = \"all\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:10\"]\n"
+    },
+    {
+      "id": "bad-destination-addr",
+      "body": "[[route]]\nkey = \"all\"\ntype = \"sendAllMatch\"\ndestinations = [\"not-an-address\"]\n"
+    },
+    {
+      "id": "bad-regex",
+      "body": "[[route]]\nkey = \"all\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 regex=(\"]\n"
+    },
+    {
+      "id": "empty-destination-matcher-prefix",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 prefix=\"]\n"
+    },
+    {
+      "id": "empty-destination-matcher-notPrefix",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 notPrefix=\"]\n"
+    },
+    {
+      "id": "empty-destination-matcher-sub",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 sub=\"]\n"
+    },
+    {
+      "id": "empty-destination-matcher-notSub",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 notSub=\"]\n"
+    },
+    {
+      "id": "empty-destination-matcher-regex",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 regex=\"]\n"
+    },
+    {
+      "id": "empty-destination-matcher-notRegex",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 notRegex=\"]\n"
+    },
+    {
+      "id": "zero-flush",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 flush=0\"]\n"
+    },
+    {
+      "id": "zero-iobuf",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 iobuf=0\"]\n"
+    },
+    {
+      "id": "zero-connbuf",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 connbuf=0\"]\n"
+    },
+    {
+      "id": "zero-spoolbuf",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 spoolbuf=0\"]\n"
+    },
+    {
+      "id": "zero-spoolmaxbytesperfile",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 spoolmaxbytesperfile=0\"]\n"
+    },
+    {
+      "id": "zero-spoolsyncevery",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 spoolsyncevery=0\"]\n"
+    },
+    {
+      "id": "zero-spoolsyncperiod",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 spoolsyncperiod=0\"]\n"
+    },
+    {
+      "id": "zero-spoolsleep",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 spoolsleep=0\"]\n"
+    },
+    {
+      "id": "zero-unspoolsleep",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 unspoolsleep=0\"]\n"
+    },
+    {
+      "id": "negative-reconn",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 reconn=-5\"]\n"
+    },
+    {
+      "id": "unknown-dest-option",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9 bogus=1\"]\n"
+    },
+    {
+      "id": "ipv6-destination",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\ndestinations = [\"[::1]:9\"]\n"
+    },
+    {
+      "id": "unknown-matcher-option",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\nunknownmatcher = \"x\"\ndestinations = [\"127.0.0.1:9\"]\n"
+    },
+    {
+      "id": "init-bad-addroute",
+      "body": "[init]\ncmds = ['addRoute bogus route']\n"
+    },
+    {
+      "id": "init-unknown-cmd",
+      "body": "[init]\ncmds = ['frobnicate x']\n"
+    },
+    {
+      "id": "no-routes",
+      "body": ""
+    },
+    {
+      "id": "type-case",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendallmatch\"\ndestinations = [\"127.0.0.1:9\"]\n"
+    },
+    {
+      "id": "matcher-uppercase",
+      "body": "[[route]]\nkey = \"r\"\ntype = \"sendAllMatch\"\nPREFIX = \"a.\"\ndestinations = [\"127.0.0.1:9\"]\n"
+    },
+    {
+      "id": "route-key-empty",
+      "body": "[[route]]\nkey = \"\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9\"]\n"
+    },
+    {
+      "id": "unsupported-feature-aggregation",
+      "body": "[[aggregation]]\nfunction = \"sum\"\n[[route]]\nkey = \"all\"\ntype = \"sendAllMatch\"\ndestinations = [\"127.0.0.1:9\"]\n"
+    }
+  ],
+  "wire_cases": [
+    {
+      "id": "sendFirstMatch-all-reject",
+      "routes": "[[route]]\nkey=\"f\"\ntype=\"sendFirstMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100 prefix=nomatch\", \"127.0.0.1:{sink1} flush=100 regex=^zzz\"]\n",
+      "input": "a.b 1 1700000000\nc.d 2 1700000000\n",
+      "sinks": 2
+    },
+    {
+      "id": "sendFirstMatch-first-wins",
+      "routes": "[[route]]\nkey=\"f\"\ntype=\"sendFirstMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100 prefix=a.\", \"127.0.0.1:{sink1} flush=100 prefix=a\", \"127.0.0.1:{sink2} flush=100\"]\n",
+      "input": "a.b 1 1700000000\nax.b 2 1700000000\nz.b 3 1700000000\n",
+      "sinks": 3
+    },
+    {
+      "id": "route-and-destination-matchers",
+      "routes": "[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\nprefix=\"a.\"\ndestinations=[\"127.0.0.1:{sink0} flush=100 sub=b\", \"127.0.0.1:{sink1} flush=100 notSub=b\", \"127.0.0.1:{sink2} flush=100\"]\n[[route]]\nkey=\"rest\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink3} flush=100\"]\n",
+      "input": "a.b 1 1700000000\na.c 2 1700000000\nz.b 3 1700000000\n",
+      "sinks": 4
+    },
+    {
+      "id": "route-order-first-wins",
+      "routes": "[[route]]\nkey=\"r1\"\ntype=\"sendAllMatch\"\nsub=a\ndestinations=[\"127.0.0.1:{sink0} flush=100\"]\n[[route]]\nkey=\"r2\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink1} flush=100\"]\n",
+      "input": "a.x 1 1700000000\nb.x 2 1700000000\n",
+      "sinks": 2
+    },
+    {
+      "id": "duplicate-route-key",
+      "routes": "[[route]]\nkey=\"dup\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100\"]\n[[route]]\nkey=\"dup\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink1} flush=100\"]\n",
+      "input": "a.x 1 1700000000\n",
+      "sinks": 2
+    },
+    {
+      "id": "duplicate-destination",
+      "routes": "[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100\", \"127.0.0.1:{sink0} flush=100\"]\n",
+      "input": "a.x 1 1700000000\n",
+      "sinks": 1
+    },
+    {
+      "id": "matcher-multiple-conditions",
+      "routes": "[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100 prefix=a sub=b\", \"127.0.0.1:{sink1} flush=100 prefix=a notSub=b\", \"127.0.0.1:{sink2} flush=100 regex=^a\"]\n",
+      "input": "a.b 1 1700000000\na.c 2 1700000000\n",
+      "sinks": 3
+    },
+    {
+      "id": "validation-m20-none-hostile",
+      "routes": "validation_level_m20=\"none\"\n[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100\"]\n",
+      "input": "a.b 1 1700000000\n  spaces.metric   2   1700000000  \ncrlf.metric 3 1700000000\r\ntab\tmetric 4 1700000000\nnul\u0000byte 5 1700000000\na.b 6 1700000000 extra\n",
+      "sinks": 1
+    },
+    {
+      "id": "validation-legacy-strict",
+      "routes": "validation_level_legacy=\"strict\"\n[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100\"]\n",
+      "input": "a.b 1 1700000000\n a.b 1 1700000000\na.b  1 1700000000\na.b 1.0 1700000000\na.b 1 1700000000.0\na..b 1 1700000000\na.b 1 99999999999999999999\n",
+      "sinks": 1
+    },
+    {
+      "id": "validation-order",
+      "routes": "validate_order=true\n[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100\"]\n",
+      "input": "a.b 2 1700000200\na.b 1 1700000100\nc.d 1 1700000000\nd.e 1 1700000000\n",
+      "sinks": 1
+    },
+    {
+      "id": "consistent-hash-single-node",
+      "routes": "[[route]]\nkey=\"h\"\ntype=\"consistentHashing\"\ndestinations=[\"127.0.0.1:{sink0} flush=100\"]\n",
+      "input": "a.b 1 1700000000\nc.d 2 1700000000\n",
+      "sinks": 1
+    },
+    {
+      "id": "consistent-hash-same-host-ports",
+      "routes": "[[route]]\nkey=\"h\"\ntype=\"consistentHashing\"\ndestinations=[\"127.0.0.1:{sink0} flush=100\", \"127.0.0.1:{sink1} flush=100\"]\n",
+      "input": "a.b 1 1700000000\nc.d 2 1700000000\ne.f 3 1700000000\n",
+      "sinks": 2
+    },
+    {
+      "id": "unknown-matcher-option-wire",
+      "routes": "[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100 bogus=1\", \"127.0.0.1:{sink1} flush=100\"]\n",
+      "input": "a.b 1 1700000000\n",
+      "sinks": 2
+    },
+    {
+      "id": "init-addroute-wire",
+      "routes": "[init]\ncmds = ['addRoute sendAllMatch initroute 127.0.0.1:{sink0} flush=100 prefix=a.']\n",
+      "input": "a.b 1 1700000000\nz.b 2 1700000000\n",
+      "sinks": 1
+    },
+    {
+      "id": "pickle-zero-length",
+      "routes": "[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100\"]\n",
+      "pickle_frames_hex": [
+        "00000000"
+      ],
+      "sinks": 1
+    },
+    {
+      "id": "pickle-truncated-frame",
+      "routes": "[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100\"]\n",
+      "pickle_frames_hex": [
+        "0000000a616263"
+      ],
+      "sinks": 1
+    },
+    {
+      "id": "pickle-huge-length",
+      "routes": "[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100\"]\n",
+      "pickle_frames_hex": [
+        "7fffffff616263"
+      ],
+      "sinks": 1
+    },
+    {
+      "id": "pickle-two-frames-with-bad-middle",
+      "routes": "[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} flush=100\"]\n",
+      "pickle_frames_hex": [
+        "0000000a67617262616765313233",
+        "0000000461626364"
+      ],
+      "sinks": 1
+    },
+    {
+      "id": "spool-outage-replay",
+      "mode": "outage",
+      "routes": "[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} spool=true reconn=100 flush=100\"]\n",
+      "lines": [
+        "spool.a0 0 1700000000",
+        "spool.a1 1 1700000000",
+        "spool.a2 2 1700000000",
+        "spool.a3 3 1700000000",
+        "spool.a4 4 1700000000"
+      ]
+    },
+    {
+      "id": "spool-outage-burst-50",
+      "mode": "outage",
+      "deliberate": true,
+      "note": "ADR 0005 deliberate intake difference: upstream drops bursts during an outage, Rust absorbs 10,000 points",
+      "routes": "[[route]]\nkey=\"r\"\ntype=\"sendAllMatch\"\ndestinations=[\"127.0.0.1:{sink0} spool=true reconn=100 flush=100\"]\n",
+      "lines": [
+        "spool.b0 0 1700000000",
+        "spool.b1 1 1700000000",
+        "spool.b2 2 1700000000",
+        "spool.b3 3 1700000000",
+        "spool.b4 4 1700000000",
+        "spool.b5 5 1700000000",
+        "spool.b6 6 1700000000",
+        "spool.b7 7 1700000000",
+        "spool.b8 8 1700000000",
+        "spool.b9 9 1700000000",
+        "spool.b10 10 1700000000",
+        "spool.b11 11 1700000000",
+        "spool.b12 12 1700000000",
+        "spool.b13 13 1700000000",
+        "spool.b14 14 1700000000",
+        "spool.b15 15 1700000000",
+        "spool.b16 16 1700000000",
+        "spool.b17 17 1700000000",
+        "spool.b18 18 1700000000",
+        "spool.b19 19 1700000000",
+        "spool.b20 20 1700000000",
+        "spool.b21 21 1700000000",
+        "spool.b22 22 1700000000",
+        "spool.b23 23 1700000000",
+        "spool.b24 24 1700000000",
+        "spool.b25 25 1700000000",
+        "spool.b26 26 1700000000",
+        "spool.b27 27 1700000000",
+        "spool.b28 28 1700000000",
+        "spool.b29 29 1700000000",
+        "spool.b30 30 1700000000",
+        "spool.b31 31 1700000000",
+        "spool.b32 32 1700000000",
+        "spool.b33 33 1700000000",
+        "spool.b34 34 1700000000",
+        "spool.b35 35 1700000000",
+        "spool.b36 36 1700000000",
+        "spool.b37 37 1700000000",
+        "spool.b38 38 1700000000",
+        "spool.b39 39 1700000000",
+        "spool.b40 40 1700000000",
+        "spool.b41 41 1700000000",
+        "spool.b42 42 1700000000",
+        "spool.b43 43 1700000000",
+        "spool.b44 44 1700000000",
+        "spool.b45 45 1700000000",
+        "spool.b46 46 1700000000",
+        "spool.b47 47 1700000000",
+        "spool.b48 48 1700000000",
+        "spool.b49 49 1700000000"
+      ]
+    }
+  ]
+}

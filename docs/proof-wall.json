@@ -328,10 +328,30 @@
     "scripts/stacklib.py",
     "scripts/clickhouse_smoke.py",
     "scripts/metric_smoke.py",
-    "oracles/pins.json"
+    "oracles/pins.json",
+    "adversarial/"
   ],
   "readme_markers": {
     "start": "<!-- proof-freshness:start -->",
     "end": "<!-- proof-freshness:end -->"
+  },
+  "adversarial": {
+    "runner": "adversarial/run.py",
+    "corpus": "adversarial/corpus/",
+    "dispositions": "adversarial/dispositions.json",
+    "report": "reports/adversarial.json",
+    "task": "BRO-48",
+    "follow_ups": [
+      "BRO-49",
+      "BRO-50",
+      "BRO-51"
+    ],
+    "oracles": {
+      "carbon-relay-ng": "v1.5.22",
+      "go-carbon": "v0.19.1",
+      "Graphite-web": "1.1.10",
+      "graphite-api": "1.1.3",
+      "Whisper": "1.1.10"
+    }
   }
 }
