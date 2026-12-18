@@ -24,7 +24,7 @@ down-volumes:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="-f compose.yaml -f compose.persist.yaml" ./scripts/down.sh --volumes
 
 build:
-	COMPOSE_CMD="$(COMPOSE)" ./scripts/compose.sh $(COMPOSE_FILES) build
+	COMPOSE_CMD="$(COMPOSE)" ./scripts/build.sh
 
 test:
 	cargo test --workspace

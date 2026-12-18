@@ -69,3 +69,29 @@ compose_supports_flag() {
     *) return 1 ;;
   esac
 }
+
+resolve_container_engine() {
+  local compose_cmd="$1"
+  local first base
+  if [ -n "${CONTAINER_ENGINE:-}" ]; then
+    printf '%s\n' "$CONTAINER_ENGINE"
+    return 0
+  fi
+  # Word splitting is intentional so compose_cmd can be "podman compose" or "docker compose".
+  # shellcheck disable=SC2086
+  set -- $compose_cmd
+  first="${1:-}"
+  base="$(basename -- "$first")"
+  case "$base" in
+    podman|podman-compose)
+      printf '%s\n' "${PODMAN:-podman}"
+      ;;
+    docker|docker-compose)
+      printf '%s\n' "${DOCKER:-docker}"
+      ;;
+    *)
+      echo "error: cannot tell which container engine backs Compose command '$compose_cmd'; set CONTAINER_ENGINE=podman or CONTAINER_ENGINE=docker" >&2
+      return 1
+      ;;
+  esac
+}
