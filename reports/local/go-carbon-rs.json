@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "suite_version": "0.1.0",
-  "generated_at": "2026-12-17T21:25:43Z",
+  "generated_at": "2026-12-18T17:50:07Z",
   "target": {
     "name": "go-carbon-rs-local",
-    "description": "Local BRO-3 validation target: go-carbon-rs ingestion + ClickHouse + graphite-api-rs 6d6d829 render.",
+    "description": "Local BRO-3 validation target: go-carbon-rs ingestion + ClickHouse + graphite-api-rs render.",
     "profile": "graphite-web",
     "oracles": {
       "expected": "reference-graphite",
       "go-carbon": "v0.19.1 (9a857e8fb988b2ca75d15669d789f617ab014328)",
       "graphite-api": "6d6d829b330051f73b4758966e71ad6b199f9474",
-      "clickhouse": "27.1.1.490",
+      "clickhouse": "26.3.78.119",
       "storage-schema": "graphite.metrics"
     },
     "capabilities": [
@@ -23,8 +23,8 @@
     ]
   },
   "timebase": {
-    "base": 1797535200,
-    "base_iso": "2026-12-17T19:20:00Z",
+    "base": 1797608400,
+    "base_iso": "2026-12-18T15:40:00Z",
     "alignment_seconds": 600,
     "lookback_seconds": 7200
   },
@@ -48,7 +48,7 @@
       "tags-normalization",
       "timestamp-duplicates"
     ],
-    "duration_ms": 18298
+    "duration_ms": 18290
   },
   "summary": {
     "total": 16,
@@ -62,7 +62,7 @@
       "id": "clickhouse-stored-values",
       "title": "ClickHouse stores the last duplicate value",
       "status": "passed",
-      "duration_ms": 1005,
+      "duration_ms": 1006,
       "observations": [
         {
           "id": "stored",
@@ -141,13 +141,13 @@
       "id": "config-valid",
       "title": "Reference go-carbon configuration is accepted",
       "status": "passed",
-      "duration_ms": 13,
+      "duration_ms": 12,
       "observations": [
         {
           "id": "accepts",
           "kind": "config_check",
           "status": "passed",
-          "duration_ms": 13,
+          "duration_ms": 12,
           "diffs": [],
           "expected": {
             "accepted": true
@@ -155,7 +155,7 @@
           "actual": {
             "accepted": true,
             "returncode": 0,
-            "stdout": "config OK: 1 schema(s), 2 receiver(s), ClickHouse graphite.metrics at http://127.0.0.1:8123\n",
+            "stdout": "config OK: 1 schema(s), 1 aggregation rule(s), 2 receiver(s), ClickHouse graphite.metrics at http://127.0.0.1:8123\n",
             "stderr": ""
           }
         }
@@ -169,13 +169,13 @@
       "id": "function-combine",
       "title": "Starter combine functions",
       "status": "passed",
-      "duration_ms": 1049,
+      "duration_ms": 1038,
       "observations": [
         {
           "id": "combine",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 49,
+          "duration_ms": 38,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -289,7 +289,10 @@
                     24.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "aggregatedBy": "sum",
+                  "name": "sumSeries(gold.function.a,gold.function.b)"
+                }
               },
               {
                 "name": "averageSeries(gold.function.a,gold.function.b)",
@@ -311,7 +314,10 @@
                     24.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "aggregatedBy": "average",
+                  "name": "averageSeries(gold.function.a,gold.function.b)"
+                }
               },
               {
                 "name": "maxSeries(gold.function.a,gold.function.b)",
@@ -333,7 +339,10 @@
                     24.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "aggregatedBy": "max",
+                  "name": "maxSeries(gold.function.a,gold.function.b)"
+                }
               },
               {
                 "name": "diffSeries(gold.function.a,gold.function.b)",
@@ -355,7 +364,10 @@
                     24.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "aggregatedBy": "diff",
+                  "name": "diffSeries(gold.function.a,gold.function.b)"
+                }
               }
             ]
           }
@@ -372,7 +384,7 @@
       "id": "function-counter",
       "title": "Counter derivative and reset handling",
       "status": "passed",
-      "duration_ms": 1010,
+      "duration_ms": 1011,
       "observations": [
         {
           "id": "derivative",
@@ -436,7 +448,10 @@
                     10.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.counter",
+                  "nonNegativeDerivative": "1"
+                }
               }
             ]
           }
@@ -453,13 +468,13 @@
       "id": "function-gaps",
       "title": "Starter gap-filling functions",
       "status": "passed",
-      "duration_ms": 1012,
+      "duration_ms": 1014,
       "observations": [
         {
           "id": "gaps",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 12,
+          "duration_ms": 14,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -543,7 +558,9 @@
                     30.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gaps"
+                }
               },
               {
                 "name": "transformNull(gold.function.gaps,-1)",
@@ -569,7 +586,10 @@
                     30.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gaps",
+                  "transformNull": "-1.0"
+                }
               }
             ]
           }
@@ -586,13 +606,13 @@
       "id": "function-moving-average",
       "title": "Moving average over a two-point window",
       "status": "passed",
-      "duration_ms": 1011,
+      "duration_ms": 1009,
       "observations": [
         {
           "id": "moving",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 10,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -650,7 +670,10 @@
                     125.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "movingAverage": "2",
+                  "name": "gold.moving.counter"
+                }
               }
             ]
           }
@@ -667,13 +690,13 @@
       "id": "function-summarize",
       "title": "Summarize into aligned two-minute buckets",
       "status": "passed",
-      "duration_ms": 1010,
+      "duration_ms": 1009,
       "observations": [
         {
           "id": "summarize",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 10,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -715,7 +738,11 @@
                     130.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.summarize.counter",
+                  "summarize": "2min",
+                  "summarizeFunction": "sum"
+                }
               }
             ]
           }
@@ -738,7 +765,7 @@
           "id": "transforms",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 20,
+          "duration_ms": 19,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -852,7 +879,10 @@
                     80.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gauge",
+                  "scale": "2.0"
+                }
               },
               {
                 "name": "offset(gold.function.gauge,5)",
@@ -874,7 +904,10 @@
                     45.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gauge",
+                  "offset": "5.0"
+                }
               },
               {
                 "name": "gold",
@@ -896,7 +929,9 @@
                     40.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gauge"
+                }
               },
               {
                 "name": "function",
@@ -918,7 +953,9 @@
                     40.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gauge"
+                }
               }
             ]
           }
@@ -935,7 +972,7 @@
       "id": "future-clipped",
       "title": "Future points are not visible through render queries",
       "status": "passed",
-      "duration_ms": 2011,
+      "duration_ms": 2012,
       "observations": [
         {
           "id": "recent",
@@ -975,7 +1012,9 @@
                     null
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.future.gauge"
+                }
               }
             ]
           }
@@ -1006,13 +1045,13 @@
       "id": "malformed-lines",
       "title": "Malformed plaintext lines are dropped individually",
       "status": "passed",
-      "duration_ms": 1023,
+      "duration_ms": 1034,
       "observations": [
         {
           "id": "valid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 10,
+          "duration_ms": 15,
           "diffs": [],
           "expected": {
             "series": [
@@ -1062,7 +1101,9 @@
                     null
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.malformed.valid"
+                }
               }
             ]
           }
@@ -1071,7 +1112,7 @@
           "id": "bad-value-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": []
@@ -1085,7 +1126,7 @@
           "id": "bad-timestamp-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": []
@@ -1107,7 +1148,7 @@
       "id": "out-of-retention",
       "title": "Out-of-retention writes do not replace stored samples",
       "status": "passed",
-      "duration_ms": 4016,
+      "duration_ms": 4009,
       "observations": [
         {
           "id": "recent",
@@ -1155,7 +1196,9 @@
                     null
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.retention.survivor"
+                }
               }
             ]
           }
@@ -1164,7 +1207,7 @@
           "id": "old-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 0,
           "diffs": [],
           "expected": {
             "series": []
@@ -1185,13 +1228,13 @@
       "id": "pickle-ingest",
       "title": "Pickle protocol 2 ingestion and latest duplicate",
       "status": "passed",
-      "duration_ms": 1009,
+      "duration_ms": 1011,
       "observations": [
         {
           "id": "pickle-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 11,
           "diffs": [],
           "expected": {
             "series": [
@@ -1241,7 +1284,9 @@
                     null
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.pickle.gauge"
+                }
               }
             ]
           }
@@ -1258,13 +1303,13 @@
       "id": "plaintext-gauge",
       "title": "Plaintext gauge ingestion and query windows",
       "status": "passed",
-      "duration_ms": 1033,
+      "duration_ms": 1026,
       "observations": [
         {
           "id": "window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 12,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1322,7 +1367,9 @@
                     40.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.plain.gauge"
+                }
               }
             ]
           }
@@ -1381,7 +1428,9 @@
                     40.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.plain.gauge"
+                }
               }
             ]
           }
@@ -1390,7 +1439,7 @@
           "id": "trailing-gap",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 10,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1456,7 +1505,9 @@
                     null
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.plain.gauge"
+                }
               }
             ]
           }
@@ -1479,7 +1530,7 @@
           "id": "by-tag",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 10,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -1671,7 +1722,7 @@
           "id": "invalid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 4,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": []
@@ -1702,7 +1753,7 @@
           "id": "duplicates-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 10,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -1752,7 +1803,9 @@
                     null
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.dups.gauge"
+                }
               }
             ]
           }

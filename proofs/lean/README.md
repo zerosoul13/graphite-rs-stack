@@ -1,6 +1,6 @@
 # Lean 4 contract proofs
 
-This directory contains the Lean 4 proof targets for the drop-in contract (v0.2.0, additive over approved v0.1.0) in [`docs/contract/drop-in.md`](../../docs/contract/drop-in.md) and the starter function contract in [`docs/contract/functions.md`](../../docs/contract/functions.md).
+This directory contains the Lean 4 proof targets for the drop-in contract (v0.3.0, semantic revision of v0.2.0 / approved v0.1.0) in [`docs/contract/drop-in.md`](../../docs/contract/drop-in.md) and the starter function contract in [`docs/contract/functions.md`](../../docs/contract/functions.md).
 
 The toolchain is pinned by `lean-toolchain` (`leanprover/lean4:v4.37.1`) and
 `refinement-toolchain.json`. The Pure Rust contract models have no external
@@ -76,7 +76,7 @@ theorems, or missing TCB assumptions.
 
 ## What is proved
 
-`ContractProofs/Model.lean` models the normative ingest, tag, time, and grid semantics. `ContractProofs/Functions.lean` models the starter Graphite functions, canonical target names, tag selection, configuration decisions, and effective ClickHouse storage semantics. `ContractProofs/Aggregation.lean` models the `DROP-STO-03` storage-aggregation methods, `xFilesFactor` threshold, and multi-archive cascade.
+`ContractProofs/Model.lean` models the normative ingest, tag, time, and aligned-grid semantics (including leading nulls and empty-data-window null grids). `ContractProofs/Functions.lean` models the starter Graphite functions, canonical target names, tag selection, configuration decisions, and effective ClickHouse storage semantics. `ContractProofs/Aggregation.lean` models the `DROP-STO-03` storage-aggregation methods, `xFilesFactor` threshold, and multi-archive cascade.
 
 | Contract clause | Lean targets |
 | --- | --- |
@@ -87,13 +87,13 @@ theorems, or missing TCB assumptions.
 | `DROP-TIME-03` | `future_sample_not_visible` |
 | `DROP-TAG-01` | `canonical_last_duplicate_wins`, `canonical_sorted`, `lookupTag_sortByKey`, `canonical_web1_last_duplicate_wins`, `canonical_web1_sorted` |
 | `DROP-TAG-02` | `invalid_segment_rejected`, `invalid_segment_rejects_record`, `selectByTags_mem_iff`, `invalid_tagged_name_rejected`, `seriesByTag_host_web1`, `seriesByTag_name_selects_all_matching`, `seriesByTag_invalid_name_empty` |
-| `DROP-API-02` | `lo_boundary_excluded`, `hi_boundary_included`, `above_hi_excluded`, `empty_window_renders_empty`, `grid_offsets_example`, `render_grid_null_padding_example` |
+| `DROP-API-02` | `lo_boundary_excluded`, `hi_boundary_included`, `above_hi_excluded`, `grid_offsets_example`, `window_grid_offsets_example`, `empty_data_window_renders_aligned_null_grid`, `leading_null_grid_example`, `existing_series_single_null_window_example`, `retention_outside_window_renders_empty_example`, `render_grid_null_padding_example` |
 | `DROP-API-03` / `DROP-FN-07` | `canonical_combine_names`, `canonical_transform_names`, `canonical_gap_names`, `canonical_counter_name`, `canonical_summarize_name`, `canonical_moving_average_name`, `canonical_tagged_names`, `alias_node_zero`, `alias_node_one`, `raw_name_unchanged` |
 | `DROP-VAL-01` / `DROP-FN-04` | `derivative_increase`, `derivative_reset`, `fixture_nonNegativeDerivative` |
 | `DROP-FN-01` | `sumOpt_left_missing`, `sumOpt_right_missing`, `averageOpt_left_missing`, `maxOpt_left_missing`, `diffOpt_left_missing`, `diffOpt_both`, `fixture_sumSeries`, `fixture_averageSeries`, `fixture_maxSeries`, `fixture_diffSeries` |
 | `DROP-FN-02` | `mapPresent_preserves_timestamps`, `fixture_scale`, `fixture_offset`, `scale_preserves_gaps`, `alias_node_zero`, `alias_node_one`, `raw_name_unchanged` |
 | `DROP-FN-03` | `fixture_keepLastValue`, `fixture_transformNull` |
-| `DROP-FN-05` | `summarize_epoch_alignment`, `summarize_ignores_empty_steps`, `fixture_summarize` |
+| `DROP-FN-05` | `summarize_epoch_alignment`, `summarize_emits_empty_bucket`, `summarize_trailing_null_buckets`, `fixture_summarize` |
 | `DROP-FN-06` | `fixture_movingAverage_graphiteWeb`, `fixture_movingAverage_graphiteApi`, `movingAverage_profile_divergence` |
 | `DROP-STO-01` | `storage_duplicate_last_write_wins`, `storage_duplicate_effective_row_count` |
 | `DROP-STO-02` | `storage_old_point_not_rendered` |

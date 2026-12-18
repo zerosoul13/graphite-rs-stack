@@ -110,10 +110,10 @@ Summary from the committed run:
 
 | Component | Cases | Pass | Divergence | Deliberate |
 | --- | ---: | ---: | ---: | ---: |
-| api | 157 | 101 | 56 | 0 |
+| api | 157 | 127 | 30 | 0 |
 | cache | 9 | 8 | 1 | 0 |
 | relay | 55 | 54 | 0 | 1 |
-| stack | 12 | 9 | 3 | 0 |
+| stack | 12 | 12 | 0 | 0 |
 
 Fixed in place in this change set (with regression tests):
 
@@ -125,7 +125,12 @@ Fixed in place in this change set (with regression tests):
   argument tags (`scale`, `offset`, `transformNull`, `derivative`,
   `nonNegativeDerivative`, `movingAverage`, `summarize`, `aggregatedBy`);
   function lookup is case-sensitive; Graphite-invalid duration unit `m` is
-  rejected.
+  rejected. BRO-49 aligned the render grid with both pinned oracles: leading
+  nulls from the first step-aligned slot after `from`, the aligned null grid
+  for an existing series over an empty-data window, and `summarize` buckets
+  spanning the aligned grid including empty and trailing null buckets
+  (contract v0.3.0; regression tests in `series.rs`, `functions.rs`, and
+  `http_integration.rs`).
 - `go-carbon-rs`: metric names with NUL bytes or over-long Whisper
   path/filename components are dropped like go-carbon v0.19.1.
 - `carbon-relay-rs`: empty destination matcher values (`prefix=` etc.) fail
@@ -134,13 +139,8 @@ Fixed in place in this change set (with regression tests):
   startup error to fail fast instead of upstream's ticker panic). All relay
   config and wire cases pass.
 
-Tracked follow-ups (the affected README/proof-status rows were downgraded to
-**Partial**; no status was upgraded):
+Tracked follow-ups (affected README/proof-status rows remain **Partial**):
 
-- **BRO-49** — render grid leading-null behavior, empty-data windows, and
-  `summarize` null-bucket span conflict with contract DROP-API-02/DROP-FN-05
-  wording; requires contract §9 change control. Also explains the three stack
-  divergences.
 - **BRO-50** — render error/argument-handling edges (non-positive
   `movingAverage` windows, out-of-range `aliasByNode`, malformed/numeric targets,
   oracle 500 vs Rust 400 error statuses, ATTime/timezone edges, legacy

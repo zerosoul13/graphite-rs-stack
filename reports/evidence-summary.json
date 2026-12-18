@@ -36,8 +36,8 @@
       "name": "carbon-relay-rs",
       "oracle": "carbon-relay-ng",
       "pinned_code_commit": "7911c981661b61afc435d70534a07199432699c9",
-      "readme_ref": "f56f220036c2bee7e8585d4daef2d0a2692cfac5",
-      "readme_sha256": "aa6ceafb75eb534d35aecd83a5c790b428fe850a8285adbc536d1c52b97eac52",
+      "readme_ref": "5874dd0fee15aad41fb3b8e44efa7d7f9ada6cbd",
+      "readme_sha256": "3cbdc29fb81cc63e9f788bd4ffbcbf4cba2856086df44024b00dbd62559365a9",
       "repo": "zerosoul13/carbon-relay-rs",
       "row_count": 36,
       "row_counts": {
@@ -97,7 +97,7 @@
       "implementation_refinement": true,
       "lean_proof_level": "implementation",
       "lean_scope": "graphite-rs-stack",
-      "lean_theorem_count": 123,
+      "lean_theorem_count": 128,
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
       "pinned_code_commit": "4c77347c0f7d8af2cc5d39831b10227f792b4919",
@@ -115,8 +115,8 @@
     },
     "graphite-api-rs": {
       "banner": "Partial slice",
-      "banner_date": "2026-12-17",
-      "behavior_fingerprint": "f6dffe512fba681556f8082f3f150bc9d3ecf65bb3ccb4c5987109fed48b824a",
+      "banner_date": "2026-12-18",
+      "behavior_fingerprint": "a4515776d03be34927145cff4d4dd1f9c033b2eaee00cb64dc1bbbfccb8fdc44",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -150,12 +150,12 @@
         "status_counts": {
           "Gap": 0,
           "Out of scope": 10,
-          "Partial": 7,
+          "Partial": 4,
           "Proven drop-in": 0,
-          "Tested (proof pending)": 7
+          "Tested (proof pending)": 10
         }
       },
-      "evidence_date": "2026-12-17",
+      "evidence_date": "2026-12-18",
       "evidence_reports": [
         "stack",
         "api-single",
@@ -166,46 +166,46 @@
       "implementation_refinement": false,
       "lean_proof_level": "model",
       "lean_scope": "graphite-api-rs",
-      "lean_theorem_count": 73,
+      "lean_theorem_count": 78,
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
       "pinned_code_commit": "6d6d829b330051f73b4758966e71ad6b199f9474",
-      "readme_ref": "ade527dcd32285e956293109f98b0d167d355059",
-      "readme_sha256": "b651e5127dd41f1e54013b45079db9e21a0bc9a6b232aac5aaba634c2d04c5fb",
+      "readme_ref": "79353668d0b1381453808d8d9e6bbcac7062846e",
+      "readme_sha256": "5ae0ac33df2fa2ed9c0390f66f235aef0c0b57118787a016ba773522ab2ace56",
       "repo": "zerosoul13/graphite-api-rs",
       "row_count": 26,
       "row_counts": {
         "Gap": 0,
         "Out of scope": 6,
-        "Partial": 10,
+        "Partial": 7,
         "Proven drop-in": 0,
-        "Tested (proof pending)": 10
+        "Tested (proof pending)": 13
       }
     }
   },
   "fingerprints": {
-    "behavior": "395f5deb1685287f224536c69688798f16cae88e00ae7ac41c5eb73f2713fff6",
-    "lean": "c5938e066cd2e5155c047d48bc1a794fdfd57baf5b5af0e911a9aefe31e0e64f",
-    "reports": "7d7bba7a444113dfd8d24cdd93115dfaf1dcf786712c48527dd723e53c3b1a41"
+    "behavior": "5afcf088452ce0b39ba6b4ebb8e057eae04a38ad8a84bd01fa54f299cc29dbce",
+    "lean": "77e3eb0d3e3a6fe3f8a41d4bcc8723e4731c50bf9ceae13c54e37ef84f5baf9b",
+    "reports": "a7a58ca5aba26243cc82828509245e64bc3df552f5b530b74c2983cacfae3b45"
   },
-  "generated_at": "2026-12-18T17:46:57Z",
+  "generated_at": "2026-12-18T18:03:29Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
     "manifests": [
       {
-        "declaration_count": 112,
+        "declaration_count": 118,
         "dir": "proofs/lean",
         "files": {
           "GraphiteApiProofs.lean": "ba8f5e42ea1505ed5e599aca364b004e33b725101a24ebb5a0fcc9fcae55db2f",
-          "GraphiteApiProofs/Functions.lean": "d91c6037facf761c536580edec614cac4e8982958cf79b4ca0b70a65e16623f7",
-          "GraphiteApiProofs/Grid.lean": "b9eb36b19fe641a5ce6a0514c517eaf24e35cca641bd6bc2f10060f545dd738c",
+          "GraphiteApiProofs/Functions.lean": "effd485486b6d6fa580a757d1491a787d857ed91cee49eee93ad1306876bfae8",
+          "GraphiteApiProofs/Grid.lean": "c1461e25447389bf48e7ff7620cc19b8f4e35354cef048b4db1c4811d667cdc7",
           "GraphiteApiProofs/Tags.lean": "c5ab853b8f28c792faf41c23e298f0412fcb2ffc82ab0425e0e660904b0cf031"
         },
-        "native_decide_count": 26,
+        "native_decide_count": 28,
         "scope": "graphite-api-rs",
         "sorry_count": 0,
-        "theorem_count": 73,
+        "theorem_count": 78,
         "theorems": [
           "add_step_eq",
           "alias_by_node_contract_example",
@@ -221,6 +221,7 @@
           "diffAt_missing_right",
           "diffAt_pinned_edge",
           "duplicate_tag_last_wins_contract_example",
+          "empty_data_window_renders_aligned_nulls",
           "from_excluded",
           "grid_get",
           "grid_head",
@@ -228,6 +229,7 @@
           "grid_length",
           "grid_mem_lower",
           "grid_mem_upper",
+          "grid_nonempty",
           "grid_strictMono",
           "insertNat_mem",
           "insertNat_pairwise",
@@ -275,21 +277,24 @@
           "sumAt_missing_left",
           "sumAt_missing_right",
           "summarize_contract_example",
+          "summarize_empty_bucket",
           "summarize_name_contract_example",
+          "summarize_trailing_null_bucket",
           "transformNull_missing",
           "transformNull_present",
           "transform_null_contract_example",
+          "transform_null_leading_none",
           "until_included"
         ]
       },
       {
-        "declaration_count": 230,
+        "declaration_count": 237,
         "dir": "proofs/lean",
         "files": {
           "ContractProofs.lean": "7894c518b9eeca4d65774f783e1c0fd1c75b7b4e31ac3d4aa25409b4ce916188",
           "ContractProofs/Aggregation.lean": "31146fd8042b64c53ec6036df92c50e2f9b4d1900c417051d1607cd41b31ed69",
-          "ContractProofs/Functions.lean": "b4ec698520586513c3ac35c46fac86a48b5197da0d392cdb8b0d8d81c28cb62e",
-          "ContractProofs/Model.lean": "02026a28bedb54e9c0feb581a5dc74d9aa56233079933046c08a8e7de3109ea1",
+          "ContractProofs/Functions.lean": "080d49bc0c087b6edb7d12bbfc63925fb3c993c71edb955e0b40976accc1f206",
+          "ContractProofs/Model.lean": "b397f628f49c02b82d34b2980752db59571139cb6d709ecc7925ef4bbdf18bce",
           "Refinement.lean": "04e29f1f0bbc1dd964bce9e7426a588ee2b0c44404d79a76caf5dde61fd06b21",
           "Refinement/ConfigPolicy.lean": "621d61d4a887fc7b52108fae4621031f964747ed0df8c35522508693648beac0",
           "RustImpl.lean": "3d2858ad01284f289417e91959a3e0fb566b8fa451d4be8bc17deb5f5b587857",
@@ -300,7 +305,7 @@
         "native_decide_count": 0,
         "scope": "graphite-rs-stack",
         "sorry_count": 0,
-        "theorem_count": 123,
+        "theorem_count": 128,
         "theorems": [
           "above_hi_excluded",
           "aggregationMethod_average_fixture",
@@ -334,7 +339,8 @@
           "diffOpt_both",
           "diffOpt_left_missing",
           "effectiveSamples_sorted",
-          "empty_window_renders_empty",
+          "empty_data_window_renders_aligned_null_grid",
+          "existing_series_single_null_window_example",
           "fixture_averageSeries",
           "fixture_average_rollup",
           "fixture_boundary_rollup",
@@ -375,6 +381,7 @@
           "isSortedByKey_cons_of_allAtLeast",
           "isSortedByTime_allAtLeast_rest",
           "isSortedByTime_cons_of_allAtLeast",
+          "leading_null_grid_example",
           "lo_boundary_excluded",
           "lookupMetric_filter_ne",
           "lookupMetric_setMetric_other",
@@ -405,6 +412,7 @@
           "reference_config_shape",
           "refines_DROP_CFG_02",
           "render_grid_null_padding_example",
+          "retention_outside_window_renders_empty_example",
           "scale_preserves_gaps",
           "selectByTags_mem_iff",
           "seriesByTag_host_web1",
@@ -419,8 +427,10 @@
           "str_val_sorted_iff",
           "sumOpt_left_missing",
           "sumOpt_right_missing",
+          "summarize_emits_empty_bucket",
           "summarize_epoch_alignment",
-          "summarize_ignores_empty_steps",
+          "summarize_trailing_null_buckets",
+          "window_grid_offsets_example",
           "xff_three_of_five_at_half_propagates",
           "xff_three_of_five_at_six_tenths_propagates",
           "xff_three_of_five_below_eight_tenths",
@@ -557,11 +567,11 @@
       "components": [
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-17T21:25:11Z",
+      "generated_at": "2026-12-18T17:50:48Z",
       "id": "api-legacy",
       "kind": "conformance",
       "path": "reports/local/bro4-local-legacy-conformance.json",
-      "sha256": "481026efebfa5d5e04c3d026f1162fe1c0c9f5bcd855e57fb41cecfd90506f02",
+      "sha256": "bcb463a2fff5f8459f34df166c3e965620d271b453f2f4005bba67d9b2cb4353",
       "signals": {
         "clickhouse-stored-values": "skipped",
         "config-invalid": "skipped",
@@ -588,7 +598,7 @@
         "total": 16
       },
       "target_oracles": {
-        "clickhouse": "27.1.1",
+        "clickhouse": "26.3.78.119",
         "expected": "reference-graphite"
       }
     },
@@ -596,11 +606,11 @@
       "components": [
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-17T21:24:56Z",
+      "generated_at": "2026-12-18T17:50:25Z",
       "id": "api-single",
       "kind": "conformance",
       "path": "reports/local/bro4-local-conformance.json",
-      "sha256": "37750772bfabb9ab1d7cab951b6077b8a23744661ec51189cb7814dc5e12ca3c",
+      "sha256": "ee8f6a144596260cbf5e81f332bf533b5419f9f6666d15b2b7705cbad84f469f",
       "signals": {
         "clickhouse-stored-values": "passed",
         "config-invalid": "skipped",
@@ -627,7 +637,7 @@
         "total": 16
       },
       "target_oracles": {
-        "clickhouse": "27.1.1",
+        "clickhouse": "26.3.78.119",
         "expected": "reference-graphite"
       }
     },
@@ -717,11 +727,11 @@
         "go-carbon-rs",
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-17T21:25:43Z",
+      "generated_at": "2026-12-18T17:50:07Z",
       "id": "stack",
       "kind": "conformance",
       "path": "reports/local/go-carbon-rs.json",
-      "sha256": "08148aff8011f3842dd60354c204716888e69ecf87071e2ece540ccd5848ff00",
+      "sha256": "5d48348d156ec4c0a3bd4fce533cd77c94c1e2ba84d694d4efaa5056730e947d",
       "signals": {
         "clickhouse-stored-values": "passed",
         "config-invalid": "passed",
@@ -748,7 +758,7 @@
         "total": 16
       },
       "target_oracles": {
-        "clickhouse": "27.1.1.490",
+        "clickhouse": "26.3.78.119",
         "expected": "reference-graphite",
         "go-carbon": "v0.19.1 (9a857e8fb988b2ca75d15669d789f617ab014328)",
         "graphite-api": "6d6d829b330051f73b4758966e71ad6b199f9474",

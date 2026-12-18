@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "adversarial-parity",
-  "generated_at": "2026-12-18T16:49:55Z",
+  "generated_at": "2026-12-18T17:47:35Z",
   "oracle_pins": {
     "carbon-relay-ng": "v1.5.22 (e1c18be)",
     "go-carbon": "v0.19.1 (9a857e8)",
@@ -305,15 +305,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"adv.gap\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[null,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
+            "body": "[{\"target\":\"adv.gap\",\"datapoints\":[[null,1700000100],[null,1700000160],[5.0,1700000220],[7.0,1700000280],[null,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "raw-leading-gap",
@@ -350,15 +349,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"adv.gap\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[null,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
+            "body": "[{\"target\":\"adv.gap\",\"datapoints\":[[null,1700000100],[null,1700000160],[5.0,1700000220],[7.0,1700000280],[null,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "raw-empty-equal-bounds",
@@ -1103,15 +1101,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[]"
+            "body": "[{\"target\":\"adv.full\",\"datapoints\":[[null,1700000340]],\"tags\":{\"name\":\"adv.full\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "raw-no-samples-window",
@@ -1148,15 +1145,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[]"
+            "body": "[{\"target\":\"adv.full\",\"datapoints\":[[null,1700000340]],\"tags\":{\"name\":\"adv.full\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "scale-large-factor",
@@ -2665,15 +2661,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"keepLastValue(adv.gap)\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[7.0,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
+            "body": "[{\"target\":\"keepLastValue(adv.gap)\",\"datapoints\":[[null,1700000100],[null,1700000160],[5.0,1700000220],[7.0,1700000280],[7.0,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "gaps-keepLastValue",
@@ -2710,15 +2705,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"keepLastValue(adv.gap)\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[7.0,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
+            "body": "[{\"target\":\"keepLastValue(adv.gap)\",\"datapoints\":[[null,1700000100],[null,1700000160],[5.0,1700000220],[7.0,1700000280],[7.0,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "gaps-keepLastValue-limit",
@@ -2755,15 +2749,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"keepLastValue(adv.gap)\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[7.0,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
+            "body": "[{\"target\":\"keepLastValue(adv.gap)\",\"datapoints\":[[null,1700000100],[null,1700000160],[5.0,1700000220],[7.0,1700000280],[7.0,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "gaps-keepLastValue-limit",
@@ -2800,15 +2793,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"keepLastValue(adv.gap)\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[7.0,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
+            "body": "[{\"target\":\"keepLastValue(adv.gap)\",\"datapoints\":[[null,1700000100],[null,1700000160],[5.0,1700000220],[7.0,1700000280],[7.0,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "gaps-transformNull",
@@ -2845,15 +2837,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"transformNull(adv.gap,0)\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[0.0,1700000340]],\"tags\":{\"name\":\"adv.gap\",\"transformNull\":\"0\"}}]"
+            "body": "[{\"target\":\"transformNull(adv.gap,0)\",\"datapoints\":[[0.0,1700000100],[0.0,1700000160],[5.0,1700000220],[7.0,1700000280],[0.0,1700000340]],\"tags\":{\"name\":\"adv.gap\",\"transformNull\":\"0\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "gaps-transformNull",
@@ -2890,15 +2881,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"transformNull(adv.gap,0)\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[0.0,1700000340]],\"tags\":{\"name\":\"adv.gap\",\"transformNull\":\"0\"}}]"
+            "body": "[{\"target\":\"transformNull(adv.gap,0)\",\"datapoints\":[[0.0,1700000100],[0.0,1700000160],[5.0,1700000220],[7.0,1700000280],[0.0,1700000340]],\"tags\":{\"name\":\"adv.gap\",\"transformNull\":\"0\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "gaps-transformNull-negative",
@@ -2935,15 +2925,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"transformNull(adv.gap,-1)\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[-1.0,1700000340]],\"tags\":{\"name\":\"adv.gap\",\"transformNull\":\"-1.0\"}}]"
+            "body": "[{\"target\":\"transformNull(adv.gap,-1)\",\"datapoints\":[[-1.0,1700000100],[-1.0,1700000160],[5.0,1700000220],[7.0,1700000280],[-1.0,1700000340]],\"tags\":{\"name\":\"adv.gap\",\"transformNull\":\"-1.0\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "gaps-transformNull-negative",
@@ -2980,15 +2969,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"transformNull(adv.gap,-1)\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[-1.0,1700000340]],\"tags\":{\"name\":\"adv.gap\",\"transformNull\":\"-1.0\"}}]"
+            "body": "[{\"target\":\"transformNull(adv.gap,-1)\",\"datapoints\":[[-1.0,1700000100],[-1.0,1700000160],[5.0,1700000220],[7.0,1700000280],[-1.0,1700000340]],\"tags\":{\"name\":\"adv.gap\",\"transformNull\":\"-1.0\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "counter-derivative",
@@ -3938,15 +3926,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[1.0,1700000040],[5.0,1700000160],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[1.0,1700000040],[5.0,1700000160],[4.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-sum",
@@ -3983,15 +3970,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[1.0,1700000040],[5.0,1700000160],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[1.0,1700000040],[5.0,1700000160],[4.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-gap",
@@ -4028,15 +4014,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.gap, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[5.0,1700000160],[7.0,1700000280]],\"tags\":{\"name\":\"adv.gap\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
+            "body": "[{\"target\":\"summarize(adv.gap, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[null,1700000040],[5.0,1700000160],[7.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.gap\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-gap",
@@ -4073,15 +4058,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.gap, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[5.0,1700000160],[7.0,1700000280]],\"tags\":{\"name\":\"adv.gap\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
+            "body": "[{\"target\":\"summarize(adv.gap, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[null,1700000040],[5.0,1700000160],[7.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.gap\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-avg",
@@ -4118,15 +4102,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"avg\\\")\",\"datapoints\":[[1.0,1700000040],[2.5,1700000160],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"avg\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"avg\\\")\",\"datapoints\":[[1.0,1700000040],[2.5,1700000160],[4.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"avg\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-avg",
@@ -4163,15 +4146,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"avg\\\")\",\"datapoints\":[[1.0,1700000040],[2.5,1700000160],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"avg\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"avg\\\")\",\"datapoints\":[[1.0,1700000040],[2.5,1700000160],[4.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"avg\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-min",
@@ -4208,15 +4190,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"min\\\")\",\"datapoints\":[[1.0,1700000040],[2.0,1700000160],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"min\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"min\\\")\",\"datapoints\":[[1.0,1700000040],[2.0,1700000160],[4.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"min\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-min",
@@ -4253,15 +4234,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"min\\\")\",\"datapoints\":[[1.0,1700000040],[2.0,1700000160],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"min\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"min\\\")\",\"datapoints\":[[1.0,1700000040],[2.0,1700000160],[4.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"min\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-max",
@@ -4298,15 +4278,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"max\\\")\",\"datapoints\":[[1.0,1700000040],[3.0,1700000160],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"max\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"max\\\")\",\"datapoints\":[[1.0,1700000040],[3.0,1700000160],[4.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"max\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-max",
@@ -4343,15 +4322,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"max\\\")\",\"datapoints\":[[1.0,1700000040],[3.0,1700000160],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"max\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"max\\\")\",\"datapoints\":[[1.0,1700000040],[3.0,1700000160],[4.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"max\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-last",
@@ -4388,15 +4366,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"last\\\")\",\"datapoints\":[[1.0,1700000040],[3.0,1700000160],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"last\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"last\\\")\",\"datapoints\":[[1.0,1700000040],[3.0,1700000160],[4.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"last\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-last",
@@ -4433,15 +4410,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"last\\\")\",\"datapoints\":[[1.0,1700000040],[3.0,1700000160],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"last\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"2min\\\", \\\"last\\\")\",\"datapoints\":[[1.0,1700000040],[3.0,1700000160],[4.0,1700000280],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"2min\",\"summarizeFunction\":\"last\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-1min",
@@ -4478,15 +4454,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"1min\\\", \\\"sum\\\")\",\"datapoints\":[[1.0,1700000100],[2.0,1700000160],[3.0,1700000220],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"1min\",\"summarizeFunction\":\"sum\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"1min\\\", \\\"sum\\\")\",\"datapoints\":[[1.0,1700000100],[2.0,1700000160],[3.0,1700000220],[4.0,1700000280],[null,1700000340],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"1min\",\"summarizeFunction\":\"sum\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "summarize-1min",
@@ -4523,15 +4498,14 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(adv.full, \\\"1min\\\", \\\"sum\\\")\",\"datapoints\":[[1.0,1700000100],[2.0,1700000160],[3.0,1700000220],[4.0,1700000280]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"1min\",\"summarizeFunction\":\"sum\"}}]"
+            "body": "[{\"target\":\"summarize(adv.full, \\\"1min\\\", \\\"sum\\\")\",\"datapoints\":[[1.0,1700000100],[2.0,1700000160],[3.0,1700000220],[4.0,1700000280],[null,1700000340],[null,1700000400]],\"tags\":{\"name\":\"adv.full\",\"summarize\":\"1min\",\"summarizeFunction\":\"sum\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": false,
           "note": null,
-          "disposition_note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-          "follow_up": "BRO-49"
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "alias",
@@ -6609,7 +6583,7 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"adv.gap\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[null,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
+            "body": "[{\"target\":\"adv.gap\",\"datapoints\":[[null,1700000100],[null,1700000160],[5.0,1700000220],[7.0,1700000280],[null,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
           },
           "verdict": "divergence",
           "disposition": "out-of-scope",
@@ -6658,7 +6632,7 @@
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"adv.gap\",\"datapoints\":[[5.0,1700000220],[7.0,1700000280],[null,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
+            "body": "[{\"target\":\"adv.gap\",\"datapoints\":[[null,1700000100],[null,1700000160],[5.0,1700000220],[7.0,1700000280],[null,1700000340]],\"tags\":{\"name\":\"adv.gap\"}}]"
           },
           "verdict": "divergence",
           "disposition": "out-of-scope",
@@ -6948,9 +6922,9 @@
     },
     "cache": {
       "timebase": {
-        "reference_now": 1797612599,
-        "now_floor": 1797612540,
-        "base": 1797611940
+        "reference_now": 1797616060,
+        "now_floor": 1797616020,
+        "base": 1797615420
       },
       "cases": [
         {
@@ -6958,73 +6932,73 @@
           "input": {
             "prefix": "plain.",
             "lines": [
-              "plain.normal 1.5 1797611940",
-              "plain.negzero -0.0 1797611940",
-              "plain.plus +1.5 1797611940",
-              "plain.exp 1e3 1797611940",
-              "plain.huge 1e308 1797611940",
-              "plain.tiny 5e-324 1797611940",
-              "plain.hex 0x1p4 1797611940",
-              "plain.underscore 1_000 1797611940",
-              "plain.unary 4 1797611940"
+              "plain.normal 1.5 1797615420",
+              "plain.negzero -0.0 1797615420",
+              "plain.plus +1.5 1797615420",
+              "plain.exp 1e3 1797615420",
+              "plain.huge 1e308 1797615420",
+              "plain.tiny 5e-324 1797615420",
+              "plain.hex 0x1p4 1797615420",
+              "plain.underscore 1_000 1797615420",
+              "plain.unary 4 1797615420"
             ]
           },
           "oracle": {
             "plain.exp": {
-              "1797611940": 4652007308841189376
+              "1797615420": 4652007308841189376
             },
             "plain.hex": {
-              "1797611940": 4625196817309499392
+              "1797615420": 4625196817309499392
             },
             "plain.huge": {
-              "1797611940": 9214871658872686752
+              "1797615420": 9214871658872686752
             },
             "plain.negzero": {
-              "1797611940": 9223372036854775808
+              "1797615420": 9223372036854775808
             },
             "plain.normal": {
-              "1797611940": 4609434218613702656
+              "1797615420": 4609434218613702656
             },
             "plain.plus": {
-              "1797611940": 4609434218613702656
+              "1797615420": 4609434218613702656
             },
             "plain.tiny": {
-              "1797611940": 1
+              "1797615420": 1
             },
             "plain.unary": {
-              "1797611940": 4616189618054758400
+              "1797615420": 4616189618054758400
             },
             "plain.underscore": {
-              "1797611940": 4652007308841189376
+              "1797615420": 4652007308841189376
             }
           },
           "rust": {
             "plain.exp": {
-              "1797611940": 4652007308841189376
+              "1797615420": 4652007308841189376
             },
             "plain.hex": {
-              "1797611940": 4625196817309499392
+              "1797615420": 4625196817309499392
             },
             "plain.huge": {
-              "1797611940": 9214871658872686752
+              "1797615420": 9214871658872686752
             },
             "plain.negzero": {
-              "1797611940": 9223372036854775808
+              "1797615420": 9223372036854775808
             },
             "plain.normal": {
-              "1797611940": 4609434218613702656
+              "1797615420": 4609434218613702656
             },
             "plain.plus": {
-              "1797611940": 4609434218613702656
+              "1797615420": 4609434218613702656
             },
             "plain.tiny": {
-              "1797611940": 1
+              "1797615420": 1
             },
             "plain.unary": {
-              "1797611940": 4616189618054758400
+              "1797615420": 4616189618054758400
             },
             "plain.underscore": {
-              "1797611940": 4652007308841189376
+              "1797615420": 4652007308841189376
             }
           },
           "verdict": "pass",
@@ -7039,51 +7013,51 @@
             "lines": [
               "bad.short 1",
               "bad.extra 1 2 3",
-              "bad.space  1  1797611940",
-              "bad.crlf 1 1797611940\r",
-              "bad.tab\tsep 1 1797611940",
-              "bad.nanvalue nan 1797611940",
+              "bad.space  1  1797615420",
+              "bad.crlf 1 1797615420\r",
+              "bad.tab\tsep 1 1797615420",
+              "bad.nanvalue nan 1797615420",
               "bad.nants 1 nan",
-              "bad.badvalue abc 1797611940",
-              "bad.badtime 1 1797611940x",
+              "bad.badvalue abc 1797615420",
+              "bad.badtime 1 1797615420x",
               "bad.negtime 1 -1",
-              "bad.glob*char 1 1797611940",
-              "  bad.leadspaces 6 1797611940",
-              "bad.parens(1) 7 1797611940"
+              "bad.glob*char 1 1797615420",
+              "  bad.leadspaces 6 1797615420",
+              "bad.parens(1) 7 1797615420"
             ]
           },
           "oracle": {
             "bad.crlf": {
-              "1797611940": 4607182418800017408
+              "1797615420": 4607182418800017408
             },
             "bad.glob*char": {
-              "1797611940": 4607182418800017408
+              "1797615420": 4607182418800017408
             },
             "bad.leadspaces": {
-              "1797611940": 4618441417868443648
+              "1797615420": 4618441417868443648
             },
             "bad.parens(1)": {
-              "1797611940": 4619567317775286272
+              "1797615420": 4619567317775286272
             },
             "bad.tab\tsep": {
-              "1797611940": 4607182418800017408
+              "1797615420": 4607182418800017408
             }
           },
           "rust": {
             "bad.crlf": {
-              "1797611940": 4607182418800017408
+              "1797615420": 4607182418800017408
             },
             "bad.glob*char": {
-              "1797611940": 4607182418800017408
+              "1797615420": 4607182418800017408
             },
             "bad.leadspaces": {
-              "1797611940": 4618441417868443648
+              "1797615420": 4618441417868443648
             },
             "bad.parens(1)": {
-              "1797611940": 4619567317775286272
+              "1797615420": 4619567317775286272
             },
             "bad.tab\tsep": {
-              "1797611940": 4607182418800017408
+              "1797615420": 4607182418800017408
             }
           },
           "verdict": "pass",
@@ -7097,98 +7071,98 @@
           "input": {
             "prefix": "val.",
             "lines": [
-              "val.inf +Inf 1797611940",
-              "val.ninf -Inf 1797611940",
-              "val.infinity infinity 1797611940",
-              "val.overflow 1e309 1797611940",
-              "val.dotless .5 1797611940",
-              "val.trailingdot 5. 1797611940",
-              "val.plusint +5 1797611940",
-              "val.hexint 0x10 1797611940",
-              "val.expled 1e+3 1797611940",
-              "val.expled2 1E3 1797611940",
-              "val.subnormal 4.9e-324 1797611940",
-              "val.max 1.7976931348623157e308 1797611940",
-              "val.negzero2 -0 1797611940",
-              "val.zeros 0.0 1797611940",
-              "val.bad 1e 1797611940",
-              "val.underscorebad 1__0 1797611940"
+              "val.inf +Inf 1797615420",
+              "val.ninf -Inf 1797615420",
+              "val.infinity infinity 1797615420",
+              "val.overflow 1e309 1797615420",
+              "val.dotless .5 1797615420",
+              "val.trailingdot 5. 1797615420",
+              "val.plusint +5 1797615420",
+              "val.hexint 0x10 1797615420",
+              "val.expled 1e+3 1797615420",
+              "val.expled2 1E3 1797615420",
+              "val.subnormal 4.9e-324 1797615420",
+              "val.max 1.7976931348623157e308 1797615420",
+              "val.negzero2 -0 1797615420",
+              "val.zeros 0.0 1797615420",
+              "val.bad 1e 1797615420",
+              "val.underscorebad 1__0 1797615420"
             ]
           },
           "oracle": {
             "val.dotless": {
-              "1797611940": 4602678819172646912
+              "1797615420": 4602678819172646912
             },
             "val.expled": {
-              "1797611940": 4652007308841189376
+              "1797615420": 4652007308841189376
             },
             "val.expled2": {
-              "1797611940": 4652007308841189376
+              "1797615420": 4652007308841189376
             },
             "val.inf": {
-              "1797611940": 9218868437227405312
+              "1797615420": 9218868437227405312
             },
             "val.infinity": {
-              "1797611940": 9218868437227405312
+              "1797615420": 9218868437227405312
             },
             "val.max": {
-              "1797611940": 9218868437227405311
+              "1797615420": 9218868437227405311
             },
             "val.negzero2": {
-              "1797611940": 9223372036854775808
+              "1797615420": 9223372036854775808
             },
             "val.ninf": {
-              "1797611940": 18442240474082181120
+              "1797615420": 18442240474082181120
             },
             "val.plusint": {
-              "1797611940": 4617315517961601024
+              "1797615420": 4617315517961601024
             },
             "val.subnormal": {
-              "1797611940": 1
+              "1797615420": 1
             },
             "val.trailingdot": {
-              "1797611940": 4617315517961601024
+              "1797615420": 4617315517961601024
             },
             "val.zeros": {
-              "1797611940": 0
+              "1797615420": 0
             }
           },
           "rust": {
             "val.dotless": {
-              "1797611940": 4602678819172646912
+              "1797615420": 4602678819172646912
             },
             "val.expled": {
-              "1797611940": 4652007308841189376
+              "1797615420": 4652007308841189376
             },
             "val.expled2": {
-              "1797611940": 4652007308841189376
+              "1797615420": 4652007308841189376
             },
             "val.inf": {
-              "1797611940": 9218868437227405312
+              "1797615420": 9218868437227405312
             },
             "val.infinity": {
-              "1797611940": 9218868437227405312
+              "1797615420": 9218868437227405312
             },
             "val.max": {
-              "1797611940": 9218868437227405311
+              "1797615420": 9218868437227405311
             },
             "val.negzero2": {
-              "1797611940": 9223372036854775808
+              "1797615420": 9223372036854775808
             },
             "val.ninf": {
-              "1797611940": 18442240474082181120
+              "1797615420": 18442240474082181120
             },
             "val.plusint": {
-              "1797611940": 4617315517961601024
+              "1797615420": 4617315517961601024
             },
             "val.subnormal": {
-              "1797611940": 1
+              "1797615420": 1
             },
             "val.trailingdot": {
-              "1797611940": 4617315517961601024
+              "1797615420": 4617315517961601024
             },
             "val.zeros": {
-              "1797611940": 0
+              "1797615420": 0
             }
           },
           "verdict": "pass",
@@ -7201,58 +7175,58 @@
           "input": {
             "prefix": "dup.",
             "lines": [
-              "dup.same 1 1797611940",
-              "dup.same 2 1797611940",
-              "dup.same 3 1797611940",
-              "dup.same 4 1797611940",
-              "dup.order 2 1797612120",
-              "dup.order 1 1797612000",
-              "dup.order 3 1797611940",
-              "dup.unaligned30 5 1797611970",
-              "dup.unaligned61 6 1797612001",
-              "dup.across 7 1797611940",
-              "dup.across 8 1797612000",
-              "dup.across 9 1797611940"
+              "dup.same 1 1797615420",
+              "dup.same 2 1797615420",
+              "dup.same 3 1797615420",
+              "dup.same 4 1797615420",
+              "dup.order 2 1797615600",
+              "dup.order 1 1797615480",
+              "dup.order 3 1797615420",
+              "dup.unaligned30 5 1797615450",
+              "dup.unaligned61 6 1797615481",
+              "dup.across 7 1797615420",
+              "dup.across 8 1797615480",
+              "dup.across 9 1797615420"
             ]
           },
           "oracle": {
             "dup.across": {
-              "1797611940": 4621256167635550208,
-              "1797612000": 4620693217682128896
+              "1797615420": 4621256167635550208,
+              "1797615480": 4620693217682128896
             },
             "dup.order": {
-              "1797611940": 4613937818241073152,
-              "1797612000": 4607182418800017408,
-              "1797612120": 4611686018427387904
+              "1797615420": 4613937818241073152,
+              "1797615480": 4607182418800017408,
+              "1797615600": 4611686018427387904
             },
             "dup.same": {
-              "1797611940": 4616189618054758400
+              "1797615420": 4616189618054758400
             },
             "dup.unaligned30": {
-              "1797611940": 4617315517961601024
+              "1797615420": 4617315517961601024
             },
             "dup.unaligned61": {
-              "1797612000": 4618441417868443648
+              "1797615480": 4618441417868443648
             }
           },
           "rust": {
             "dup.across": {
-              "1797611940": 4621256167635550208,
-              "1797612000": 4620693217682128896
+              "1797615420": 4621256167635550208,
+              "1797615480": 4620693217682128896
             },
             "dup.order": {
-              "1797611940": 4613937818241073152,
-              "1797612000": 4607182418800017408,
-              "1797612120": 4611686018427387904
+              "1797615420": 4613937818241073152,
+              "1797615480": 4607182418800017408,
+              "1797615600": 4611686018427387904
             },
             "dup.same": {
-              "1797611940": 4616189618054758400
+              "1797615420": 4616189618054758400
             },
             "dup.unaligned30": {
-              "1797611940": 4617315517961601024
+              "1797615420": 4617315517961601024
             },
             "dup.unaligned61": {
-              "1797612000": 4618441417868443648
+              "1797615480": 4618441417868443648
             }
           },
           "verdict": "pass",
@@ -7265,62 +7239,62 @@
           "input": {
             "prefix": "tag.",
             "lines": [
-              "tag.multi;b=2;a=1 10 1797611940",
-              "tag.multi;a=1;b=2 11 1797611940",
-              "tag.dup;b=2;b=1;a=3 12 1797611940",
-              "tag.duporder;c=1;a=2;b=3 13 1797611940",
-              "tag.invalid;broken 14 1797611940",
-              "tag.invalid;=v 15 1797611940",
-              "tag.invalid;k= 16 1797611940",
-              "tag.name;name=other;host=web1 17 1797611940",
-              "tag.eq;b=c=d 18 1797611940",
-              "tag.empty 19 1797611940"
+              "tag.multi;b=2;a=1 10 1797615420",
+              "tag.multi;a=1;b=2 11 1797615420",
+              "tag.dup;b=2;b=1;a=3 12 1797615420",
+              "tag.duporder;c=1;a=2;b=3 13 1797615420",
+              "tag.invalid;broken 14 1797615420",
+              "tag.invalid;=v 15 1797615420",
+              "tag.invalid;k= 16 1797615420",
+              "tag.name;name=other;host=web1 17 1797615420",
+              "tag.eq;b=c=d 18 1797615420",
+              "tag.empty 19 1797615420"
             ]
           },
           "oracle": {
             "tag.dup;a=3;b=1": {
-              "1797611940": 4622945017495814144
+              "1797615420": 4622945017495814144
             },
             "tag.duporder;a=2;b=3;c=1": {
-              "1797611940": 4623507967449235456
+              "1797615420": 4623507967449235456
             },
             "tag.empty": {
-              "1797611940": 4626041242239631360
+              "1797615420": 4626041242239631360
             },
             "tag.eq;b=c=d": {
-              "1797611940": 4625759767262920704
+              "1797615420": 4625759767262920704
             },
             "tag.invalid;k=": {
-              "1797611940": 4625196817309499392
+              "1797615420": 4625196817309499392
             },
             "tag.multi;a=1;b=2": {
-              "1797611940": 4622382067542392832
+              "1797615420": 4622382067542392832
             },
             "tag.name;host=web1;name=other": {
-              "1797611940": 4625478292286210048
+              "1797615420": 4625478292286210048
             }
           },
           "rust": {
             "tag.dup;a=3;b=1": {
-              "1797611940": 4622945017495814144
+              "1797615420": 4622945017495814144
             },
             "tag.duporder;a=2;b=3;c=1": {
-              "1797611940": 4623507967449235456
+              "1797615420": 4623507967449235456
             },
             "tag.empty": {
-              "1797611940": 4626041242239631360
+              "1797615420": 4626041242239631360
             },
             "tag.eq;b=c=d": {
-              "1797611940": 4625759767262920704
+              "1797615420": 4625759767262920704
             },
             "tag.invalid;k=": {
-              "1797611940": 4625196817309499392
+              "1797615420": 4625196817309499392
             },
             "tag.multi;a=1;b=2": {
-              "1797611940": 4622382067542392832
+              "1797615420": 4622382067542392832
             },
             "tag.name;host=web1;name=other": {
-              "1797611940": 4625478292286210048
+              "1797615420": 4625478292286210048
             }
           },
           "verdict": "pass",
@@ -7333,24 +7307,24 @@
           "input": {
             "prefix": "fut.",
             "lines": [
-              "fut.a 1 1797613740",
-              "fut.b 2 1797614940"
+              "fut.a 1 1797617220",
+              "fut.b 2 1797618420"
             ]
           },
           "oracle": {
             "fut.a": {
-              "1797613740": 4607182418800017408
+              "1797617220": 4607182418800017408
             },
             "fut.b": {
-              "1797614940": 4611686018427387904
+              "1797618420": 4611686018427387904
             }
           },
           "rust": {
             "fut.a": {
-              "1797613740": 4607182418800017408
+              "1797617220": 4607182418800017408
             },
             "fut.b": {
-              "1797614940": 4611686018427387904
+              "1797618420": 4611686018427387904
             }
           },
           "verdict": "pass",
@@ -7363,26 +7337,26 @@
           "input": {
             "prefix": "ret.",
             "lines": [
-              "ret.recent 1 1797612060",
-              "ret.mid 2 1797610740",
-              "ret.old 3 1797604740",
-              "ret.older 4 1797521940"
+              "ret.recent 1 1797615540",
+              "ret.mid 2 1797614220",
+              "ret.old 3 1797608220",
+              "ret.older 4 1797525420"
             ]
           },
           "oracle": {
             "ret.mid": {
-              "1797610740": 4611686018427387904
+              "1797614220": 4611686018427387904
             },
             "ret.recent": {
-              "1797612060": 4607182418800017408
+              "1797615540": 4607182418800017408
             }
           },
           "rust": {
             "ret.mid": {
-              "1797610740": 4611686018427387904
+              "1797614220": 4611686018427387904
             },
             "ret.recent": {
-              "1797612060": 4607182418800017408
+              "1797615540": 4607182418800017408
             }
           },
           "verdict": "pass",
@@ -7395,38 +7369,38 @@
           "input": {
             "prefix": "dotcase.",
             "lines": [
-              "dotcase.bad..dots 5 1797611940",
-              "dotcase.a..b 20 1797611940",
-              "dotcase...c 21 1797611940",
-              "dotcase.d.. 22 1797611940"
+              "dotcase.bad..dots 5 1797615420",
+              "dotcase.a..b 20 1797615420",
+              "dotcase...c 21 1797615420",
+              "dotcase.d.. 22 1797615420"
             ]
           },
           "oracle": {
             "dotcase.a.b": {
-              "1797611940": 4626322717216342016
+              "1797615420": 4626322717216342016
             },
             "dotcase.bad.dots": {
-              "1797611940": 4617315517961601024
+              "1797615420": 4617315517961601024
             },
             "dotcase.c": {
-              "1797611940": 4626604192193052672
+              "1797615420": 4626604192193052672
             },
             "dotcase.d.": {
-              "1797611940": 4626885667169763328
+              "1797615420": 4626885667169763328
             }
           },
           "rust": {
             "dotcase...c": {
-              "1797611940": 4626604192193052672
+              "1797615420": 4626604192193052672
             },
             "dotcase.a..b": {
-              "1797611940": 4626322717216342016
+              "1797615420": 4626322717216342016
             },
             "dotcase.bad..dots": {
-              "1797611940": 4617315517961601024
+              "1797615420": 4617315517961601024
             },
             "dotcase.d..": {
-              "1797611940": 4626885667169763328
+              "1797615420": 4626885667169763328
             }
           },
           "verdict": "divergence",
@@ -7441,19 +7415,19 @@
           "input": {
             "prefix": "longcase.",
             "lines": [
-              "longcase.a\u0000b 30 1797611940",
-              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 31 1797611940",
-              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 32 1797611940"
+              "longcase.a\u0000b 30 1797615420",
+              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 31 1797615420",
+              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 32 1797615420"
             ]
           },
           "oracle": {
             "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": {
-              "1797611940": 4629418941960159232
+              "1797615420": 4629418941960159232
             }
           },
           "rust": {
             "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": {
-              "1797611940": 4629418941960159232
+              "1797615420": 4629418941960159232
             }
           },
           "verdict": "pass",
@@ -7476,10 +7450,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:03.801 [INFO] shutting down 127.0.0.1:55687/tcp, closing socket",
-              "2026-12-18 16:50:03.801 [INFO] shutting down 127.0.0.1:55687/udp, closing socket",
-              "2026-12-18 16:50:03.801 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:03.801 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:44.912 [INFO] shutting down 127.0.0.1:36881/tcp, closing socket",
+              "2026-12-18 17:47:44.912 [INFO] shutting down 127.0.0.1:34389/tcp, closing socket",
+              "2026-12-18 17:47:44.912 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:47:44.912 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7503,10 +7477,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:03.925 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:03.925 [INFO] shutting down 127.0.0.1:37809/tcp, closing socket",
-              "2026-12-18 16:50:03.925 [INFO] shutting down 127.0.0.1:37809/udp, closing socket",
-              "2026-12-18 16:50:03.925 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:47:45.036 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:45.036 [INFO] shutting down 127.0.0.1:49041/udp, closing socket",
+              "2026-12-18 17:47:45.036 [INFO] shutting down 127.0.0.1:49041/tcp, closing socket",
+              "2026-12-18 17:47:45.036 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7530,10 +7504,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:04.048 [INFO] shutting down 127.0.0.1:56543/udp, closing socket",
-              "2026-12-18 16:50:04.048 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:04.048 [INFO] shutting down 127.0.0.1:48039/udp, closing socket",
-              "2026-12-18 16:50:04.048 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:47:45.158 [INFO] shutting down 127.0.0.1:54969/tcp, closing socket",
+              "2026-12-18 17:47:45.158 [INFO] shutting down 127.0.0.1:54969/udp, closing socket",
+              "2026-12-18 17:47:45.158 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:45.158 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7557,9 +7531,9 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:04.131 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:04.132 [INFO] initializing routing table...",
-              "2026-12-18 16:50:04.133 [ERROR] must get at least 1 destination for route 'all'"
+              "2026-12-18 17:47:45.239 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:45.240 [INFO] initializing routing table...",
+              "2026-12-18 17:47:45.241 [ERROR] must get at least 1 destination for route 'all'"
             ]
           },
           "rust": {
@@ -7583,9 +7557,9 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:04.237 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:04.238 [INFO] initializing routing table...",
-              "2026-12-18 16:50:04.240 [ERROR] must get at least 1 destination for route 'all'"
+              "2026-12-18 17:47:45.344 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:45.345 [INFO] initializing routing table...",
+              "2026-12-18 17:47:45.346 [ERROR] must get at least 1 destination for route 'all'"
             ]
           },
           "rust": {
@@ -7609,9 +7583,9 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:04.342 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:04.342 [INFO] initializing routing table...",
-              "2026-12-18 16:50:04.343 [ERROR] unrecognized route type 'nonsense'"
+              "2026-12-18 17:47:45.452 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:45.452 [INFO] initializing routing table...",
+              "2026-12-18 17:47:45.453 [ERROR] unrecognized route type 'nonsense'"
             ]
           },
           "rust": {
@@ -7635,10 +7609,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:04.493 [INFO] shutting down 127.0.0.1:53767/udp, closing socket",
-              "2026-12-18 16:50:04.493 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:04.493 [INFO] shutting down 127.0.0.1:59429/udp, closing socket",
-              "2026-12-18 16:50:04.493 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:47:45.600 [INFO] shutting down 127.0.0.1:53411/tcp, closing socket",
+              "2026-12-18 17:47:45.600 [INFO] shutting down 127.0.0.1:37873/tcp, closing socket",
+              "2026-12-18 17:47:45.600 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:47:45.600 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7663,10 +7637,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:04.615 [INFO] shutting down 127.0.0.1:41205/udp, closing socket",
-              "2026-12-18 16:50:04.615 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:04.615 [INFO] shutting down 127.0.0.1:47371/udp, closing socket",
-              "2026-12-18 16:50:04.615 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:45.723 [INFO] Shutting down pickle input",
+              "2026-12-18 17:47:45.723 [INFO] shutting down 127.0.0.1:33961/tcp, closing socket",
+              "2026-12-18 17:47:45.723 [INFO] shutting down 127.0.0.1:33961/udp, closing socket",
+              "2026-12-18 17:47:45.723 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7690,10 +7664,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:04.695 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:04.695 [INFO] initializing routing table...",
-              "2026-12-18 16:50:04.697 [ERROR] Failed to initialize matcher: error parsing regexp: missing closing ): `(`",
-              "2026-12-18 16:50:04.697 [ERROR] could not parse destinations for route 'all'"
+              "2026-12-18 17:47:45.803 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:45.803 [INFO] initializing routing table...",
+              "2026-12-18 17:47:45.804 [ERROR] Failed to initialize matcher: error parsing regexp: missing closing ): `(`",
+              "2026-12-18 17:47:45.804 [ERROR] could not parse destinations for route 'all'"
             ]
           },
           "rust": {
@@ -7720,10 +7694,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:04.801 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:04.801 [INFO] initializing routing table...",
-              "2026-12-18 16:50:04.803 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-18 16:50:04.804 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-18 17:47:45.909 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:45.909 [INFO] initializing routing table...",
+              "2026-12-18 17:47:45.911 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-18 17:47:45.911 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7748,10 +7722,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:04.907 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:04.908 [INFO] initializing routing table...",
-              "2026-12-18 16:50:04.909 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-18 16:50:04.909 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-18 17:47:46.018 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:46.019 [INFO] initializing routing table...",
+              "2026-12-18 17:47:46.020 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-18 17:47:46.020 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7776,10 +7750,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:05.013 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:05.013 [INFO] initializing routing table...",
-              "2026-12-18 16:50:05.015 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-18 16:50:05.015 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-18 17:47:46.123 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:46.123 [INFO] initializing routing table...",
+              "2026-12-18 17:47:46.125 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-18 17:47:46.125 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7804,10 +7778,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:05.118 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:05.118 [INFO] initializing routing table...",
-              "2026-12-18 16:50:05.120 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-18 16:50:05.120 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-18 17:47:46.228 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:46.229 [INFO] initializing routing table...",
+              "2026-12-18 17:47:46.231 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-18 17:47:46.231 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7832,10 +7806,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:05.224 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:05.224 [INFO] initializing routing table...",
-              "2026-12-18 16:50:05.226 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-18 16:50:05.226 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-18 17:47:46.335 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:46.335 [INFO] initializing routing table...",
+              "2026-12-18 17:47:46.337 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-18 17:47:46.337 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7860,10 +7834,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:05.329 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:05.330 [INFO] initializing routing table...",
-              "2026-12-18 16:50:05.332 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-18 16:50:05.332 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-18 17:47:46.440 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:46.440 [INFO] initializing routing table...",
+              "2026-12-18 17:47:46.441 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-18 17:47:46.441 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7888,10 +7862,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:05.479 [INFO] Shutting down pickle input",
-              "2026-12-18 16:50:05.479 [INFO] shutting down 127.0.0.1:39765/tcp, closing socket",
-              "2026-12-18 16:50:05.479 [INFO] shutting down 127.0.0.1:39765/udp, closing socket",
-              "2026-12-18 16:50:05.479 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:46.589 [INFO] shutting down 127.0.0.1:56795/udp, closing socket",
+              "2026-12-18 17:47:46.589 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:47:46.589 [INFO] shutting down 127.0.0.1:43281/udp, closing socket",
+              "2026-12-18 17:47:46.589 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7916,10 +7890,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:05.603 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:05.603 [INFO] shutting down 127.0.0.1:35001/udp, closing socket",
-              "2026-12-18 16:50:05.603 [INFO] shutting down 127.0.0.1:35001/tcp, closing socket",
-              "2026-12-18 16:50:05.603 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:47:46.711 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:46.711 [INFO] shutting down 127.0.0.1:52675/tcp, closing socket",
+              "2026-12-18 17:47:46.711 [INFO] shutting down 127.0.0.1:52675/udp, closing socket",
+              "2026-12-18 17:47:46.711 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7944,10 +7918,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:05.727 [INFO] shutting down 127.0.0.1:41241/udp, closing socket",
-              "2026-12-18 16:50:05.726 [INFO] shutting down 127.0.0.1:41241/tcp, closing socket",
-              "2026-12-18 16:50:05.727 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:05.727 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:46.835 [INFO] shutting down 127.0.0.1:45365/tcp, closing socket",
+              "2026-12-18 17:47:46.835 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:46.835 [INFO] shutting down 127.0.0.1:45365/udp, closing socket",
+              "2026-12-18 17:47:46.835 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7971,10 +7945,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:05.849 [INFO] shutting down 127.0.0.1:54267/tcp, closing socket",
-              "2026-12-18 16:50:05.849 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:05.849 [INFO] shutting down 127.0.0.1:47611/udp, closing socket",
-              "2026-12-18 16:50:05.849 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:46.958 [INFO] shutting down 127.0.0.1:35693/udp, closing socket",
+              "2026-12-18 17:47:46.958 [INFO] shutting down 127.0.0.1:53281/udp, closing socket",
+              "2026-12-18 17:47:46.958 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:47:46.958 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7999,10 +7973,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:05.971 [INFO] shutting down 127.0.0.1:39853/udp, closing socket",
-              "2026-12-18 16:50:05.971 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:05.971 [INFO] shutting down 127.0.0.1:53315/udp, closing socket",
-              "2026-12-18 16:50:05.971 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:47.082 [INFO] shutting down 127.0.0.1:53119/udp, closing socket",
+              "2026-12-18 17:47:47.082 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:47.082 [INFO] shutting down 127.0.0.1:53119/tcp, closing socket",
+              "2026-12-18 17:47:47.082 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8027,10 +8001,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:06.094 [INFO] shutting down 127.0.0.1:56417/udp, closing socket",
-              "2026-12-18 16:50:06.094 [INFO] shutting down 127.0.0.1:50671/udp, closing socket",
-              "2026-12-18 16:50:06.094 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:06.094 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:47.205 [INFO] shutting down 127.0.0.1:38913/udp, closing socket",
+              "2026-12-18 17:47:47.205 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:47.205 [INFO] shutting down 127.0.0.1:44165/udp, closing socket",
+              "2026-12-18 17:47:47.205 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8055,10 +8029,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:06.217 [INFO] shutting down 127.0.0.1:52993/tcp, closing socket",
-              "2026-12-18 16:50:06.217 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:06.217 [INFO] shutting down 127.0.0.1:35253/tcp, closing socket",
-              "2026-12-18 16:50:06.217 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:47.331 [INFO] shutting down 127.0.0.1:45777/tcp, closing socket",
+              "2026-12-18 17:47:47.331 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:47.331 [INFO] shutting down 127.0.0.1:45777/udp, closing socket",
+              "2026-12-18 17:47:47.331 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8083,10 +8057,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:06.340 [INFO] shutting down 127.0.0.1:57305/udp, closing socket",
-              "2026-12-18 16:50:06.340 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:06.340 [INFO] shutting down 127.0.0.1:57137/udp, closing socket",
-              "2026-12-18 16:50:06.340 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:47.454 [INFO] shutting down 127.0.0.1:44523/tcp, closing socket",
+              "2026-12-18 17:47:47.454 [INFO] shutting down 127.0.0.1:44523/udp, closing socket",
+              "2026-12-18 17:47:47.454 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:47.454 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8110,10 +8084,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:06.462 [INFO] shutting down 127.0.0.1:36695/udp, closing socket",
-              "2026-12-18 16:50:06.462 [INFO] shutting down 127.0.0.1:59609/tcp, closing socket",
-              "2026-12-18 16:50:06.462 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:06.462 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:47.578 [INFO] shutting down 127.0.0.1:43775/tcp, closing socket",
+              "2026-12-18 17:47:47.578 [INFO] shutting down 127.0.0.1:42469/udp, closing socket",
+              "2026-12-18 17:47:47.578 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:47.578 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8137,10 +8111,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:06.541 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:06.542 [INFO] initializing routing table...",
-              "2026-12-18 16:50:06.544 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-18 16:50:06.544 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-18 17:47:47.662 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:47.662 [INFO] initializing routing table...",
+              "2026-12-18 17:47:47.666 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-18 17:47:47.666 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -8164,10 +8138,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:06.647 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:06.648 [INFO] initializing routing table...",
-              "2026-12-18 16:50:06.650 [ERROR] unrecognized option 'Line: 1, Column: 13, bogus=1'",
-              "2026-12-18 16:50:06.650 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-18 17:47:47.767 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:47.767 [INFO] initializing routing table...",
+              "2026-12-18 17:47:47.770 [ERROR] unrecognized option 'Line: 1, Column: 13, bogus=1'",
+              "2026-12-18 17:47:47.770 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -8191,10 +8165,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:06.796 [INFO] shutting down 127.0.0.1:53777/tcp, closing socket",
-              "2026-12-18 16:50:06.796 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:06.796 [INFO] shutting down 127.0.0.1:53777/udp, closing socket",
-              "2026-12-18 16:50:06.796 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:47:47.915 [INFO] shutting down 127.0.0.1:52671/tcp, closing socket",
+              "2026-12-18 17:47:47.915 [INFO] shutting down 127.0.0.1:52671/udp, closing socket",
+              "2026-12-18 17:47:47.915 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:47.915 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8218,10 +8192,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:06.919 [INFO] shutting down 127.0.0.1:37663/tcp, closing socket",
-              "2026-12-18 16:50:06.919 [INFO] shutting down 127.0.0.1:36987/udp, closing socket",
-              "2026-12-18 16:50:06.919 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:06.919 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:47:48.038 [INFO] shutting down 127.0.0.1:54413/tcp, closing socket",
+              "2026-12-18 17:47:48.038 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:48.038 [INFO] shutting down 127.0.0.1:58965/tcp, closing socket",
+              "2026-12-18 17:47:48.038 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8245,10 +8219,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:06.998 [INFO] initializing routing table...",
-              "2026-12-18 16:50:06.999 [INFO] applying: addRoute bogus route",
-              "2026-12-18 16:50:07.000 [ERROR] could not apply init cmd #1: unrecognized command \"addRoute\"",
-              "2026-12-18 16:50:07.000 [ERROR] could not apply init cmd #1"
+              "2026-12-18 17:47:48.120 [INFO] initializing routing table...",
+              "2026-12-18 17:47:48.120 [INFO] applying: addRoute bogus route",
+              "2026-12-18 17:47:48.122 [ERROR] could not apply init cmd #1: unrecognized command \"addRoute\"",
+              "2026-12-18 17:47:48.122 [ERROR] could not apply init cmd #1"
             ]
           },
           "rust": {
@@ -8272,10 +8246,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:07.104 [INFO] initializing routing table...",
-              "2026-12-18 16:50:07.105 [INFO] applying: frobnicate x",
-              "2026-12-18 16:50:07.107 [ERROR] could not apply init cmd #1: unrecognized command \"frobnicate\"",
-              "2026-12-18 16:50:07.107 [ERROR] could not apply init cmd #1"
+              "2026-12-18 17:47:48.226 [INFO] initializing routing table...",
+              "2026-12-18 17:47:48.227 [INFO] applying: frobnicate x",
+              "2026-12-18 17:47:48.228 [ERROR] could not apply init cmd #1: unrecognized command \"frobnicate\"",
+              "2026-12-18 17:47:48.228 [ERROR] could not apply init cmd #1"
             ]
           },
           "rust": {
@@ -8299,10 +8273,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:07.253 [INFO] shutting down 127.0.0.1:52717/tcp, closing socket",
-              "2026-12-18 16:50:07.253 [INFO] shutting down 127.0.0.1:52717/udp, closing socket",
-              "2026-12-18 16:50:07.253 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:07.253 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:48.376 [INFO] shutting down 127.0.0.1:34503/udp, closing socket",
+              "2026-12-18 17:47:48.376 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:48.376 [INFO] shutting down 127.0.0.1:60463/tcp, closing socket",
+              "2026-12-18 17:47:48.376 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8324,9 +8298,9 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-18 16:50:07.334 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:07.334 [INFO] initializing routing table...",
-              "2026-12-18 16:50:07.335 [ERROR] unrecognized route type 'sendallmatch'"
+              "2026-12-18 17:47:48.460 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:47:48.460 [INFO] initializing routing table...",
+              "2026-12-18 17:47:48.461 [ERROR] unrecognized route type 'sendallmatch'"
             ]
           },
           "rust": {
@@ -8350,10 +8324,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:07.482 [INFO] shutting down 127.0.0.1:52705/tcp, closing socket",
-              "2026-12-18 16:50:07.482 [INFO] shutting down 127.0.0.1:40903/udp, closing socket",
-              "2026-12-18 16:50:07.483 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:07.482 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:47:48.607 [INFO] shutting down 127.0.0.1:50611/udp, closing socket",
+              "2026-12-18 17:47:48.607 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:47:48.607 [INFO] shutting down 127.0.0.1:33835/tcp, closing socket",
+              "2026-12-18 17:47:48.607 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8377,10 +8351,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-18 16:50:07.606 [INFO] shutting down 127.0.0.1:47485/tcp, closing socket",
-              "2026-12-18 16:50:07.606 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:07.606 [INFO] shutting down 127.0.0.1:44701/udp, closing socket",
-              "2026-12-18 16:50:07.606 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:47:48.729 [INFO] shutting down 127.0.0.1:49795/udp, closing socket",
+              "2026-12-18 17:47:48.729 [INFO] shutting down 127.0.0.1:37563/udp, closing socket",
+              "2026-12-18 17:47:48.729 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:47:48.729 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8435,10 +8409,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-18 16:50:08.689 [INFO] shutting down 127.0.0.1:57573/udp, closing socket",
-              "2026-12-18 16:50:08.689 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:08.689 [INFO] shutting down 127.0.0.1:57975/udp, closing socket",
-              "2026-12-18 16:50:08.690 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:47:49.817 [INFO] shutting down 127.0.0.1:52073/tcp, closing socket",
+              "2026-12-18 17:47:49.817 [INFO] shutting down 127.0.0.1:52073/udp, closing socket",
+              "2026-12-18 17:47:49.817 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:49.817 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8474,10 +8448,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-18 16:50:10.611 [INFO] shutting down 127.0.0.1:34935/tcp, closing socket",
-              "2026-12-18 16:50:10.611 [INFO] shutting down 127.0.0.1:55553/udp, closing socket",
-              "2026-12-18 16:50:10.611 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:10.611 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:47:51.742 [INFO] Shutting down pickle input",
+              "2026-12-18 17:47:51.742 [INFO] shutting down 127.0.0.1:60959/tcp, closing socket",
+              "2026-12-18 17:47:51.742 [INFO] shutting down 127.0.0.1:60959/udp, closing socket",
+              "2026-12-18 17:47:51.742 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8526,10 +8500,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-18 16:50:12.634 [INFO] shutting down 127.0.0.1:34119/udp, closing socket",
-              "2026-12-18 16:50:12.634 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:12.634 [INFO] shutting down 127.0.0.1:34119/tcp, closing socket",
-              "2026-12-18 16:50:12.634 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:53.774 [INFO] shutting down 127.0.0.1:47459/udp, closing socket",
+              "2026-12-18 17:47:53.774 [INFO] shutting down 127.0.0.1:58299/udp, closing socket",
+              "2026-12-18 17:47:53.774 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:53.774 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8571,7 +8545,7 @@
               []
             ],
             "log_tail": [
-              "time=\"2026-12-18T16:50:13Z\" level=fatal msg=\"Invalid config file \\\"/tmp/pc-e045f9ee-fskhI7/adversarial-relay-wire-0uuc0qkc/relay.ini\\\": Near line 14 (last key parsed 'route.sub'): Expected value but found \\\"a\\\" instead.\""
+              "time=\"2026-12-18T17:47:54Z\" level=fatal msg=\"Invalid config file \\\"/tmp/pc-ced8aba8-lI7HDV/adversarial-relay-wire-3x7c651n/relay.ini\\\": Near line 14 (last key parsed 'route.sub'): Expected value but found \\\"a\\\" instead.\""
             ]
           },
           "rust": {
@@ -8609,10 +8583,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-18 16:50:16.567 [INFO] shutting down 127.0.0.1:35269/udp, closing socket",
-              "2026-12-18 16:50:16.568 [INFO] shutting down 127.0.0.1:35463/udp, closing socket",
-              "2026-12-18 16:50:16.568 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:16.568 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:47:57.610 [INFO] shutting down 127.0.0.1:34731/tcp, closing socket",
+              "2026-12-18 17:47:57.610 [INFO] shutting down 127.0.0.1:59811/udp, closing socket",
+              "2026-12-18 17:47:57.610 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:47:57.610 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8647,10 +8621,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-18 16:50:18.585 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:18.585 [INFO] shutting down 127.0.0.1:41889/tcp, closing socket",
-              "2026-12-18 16:50:18.585 [INFO] shutting down 127.0.0.1:41889/udp, closing socket",
-              "2026-12-18 16:50:18.585 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:47:59.631 [INFO] shutting down 127.0.0.1:56109/udp, closing socket",
+              "2026-12-18 17:47:59.631 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:47:59.631 [INFO] shutting down 127.0.0.1:46709/udp, closing socket",
+              "2026-12-18 17:47:59.631 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8689,10 +8663,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-18 16:50:20.605 [INFO] shutting down 127.0.0.1:60989/tcp, closing socket",
-              "2026-12-18 16:50:20.605 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:20.605 [INFO] shutting down 127.0.0.1:60989/udp, closing socket",
-              "2026-12-18 16:50:20.605 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:48:01.652 [INFO] shutting down 127.0.0.1:40397/udp, closing socket",
+              "2026-12-18 17:48:01.652 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:48:01.652 [INFO] shutting down 127.0.0.1:53897/tcp, closing socket",
+              "2026-12-18 17:48:01.653 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8732,10 +8706,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-18 16:50:22.624 [INFO] shutting down 127.0.0.1:57899/udp, closing socket",
-              "2026-12-18 16:50:22.624 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:22.624 [INFO] shutting down 127.0.0.1:57899/tcp, closing socket",
-              "2026-12-18 16:50:22.624 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:48:03.675 [INFO] shutting down 127.0.0.1:52219/udp, closing socket",
+              "2026-12-18 17:48:03.675 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:48:03.675 [INFO] shutting down 127.0.0.1:56987/udp, closing socket",
+              "2026-12-18 17:48:03.675 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8774,10 +8748,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-18 16:50:24.641 [INFO] shutting down 127.0.0.1:45163/udp, closing socket",
-              "2026-12-18 16:50:24.641 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:24.641 [INFO] shutting down 127.0.0.1:45163/tcp, closing socket",
-              "2026-12-18 16:50:24.641 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:48:05.695 [INFO] shutting down 127.0.0.1:57119/udp, closing socket",
+              "2026-12-18 17:48:05.695 [INFO] shutting down 127.0.0.1:54567/udp, closing socket",
+              "2026-12-18 17:48:05.695 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:48:05.695 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8817,10 +8791,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-18 16:50:26.658 [INFO] shutting down 127.0.0.1:58383/udp, closing socket",
-              "2026-12-18 16:50:26.658 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:26.658 [INFO] shutting down 127.0.0.1:35343/udp, closing socket",
-              "2026-12-18 16:50:26.658 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:48:07.722 [INFO] shutting down 127.0.0.1:46099/udp, closing socket",
+              "2026-12-18 17:48:07.722 [INFO] shutting down 127.0.0.1:54467/udp, closing socket",
+              "2026-12-18 17:48:07.722 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:48:07.723 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8852,9 +8826,9 @@
               []
             ],
             "log_tail": [
-              "2026-12-18 16:50:27.680 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:27.681 [INFO] initializing routing table...",
-              "2026-12-18 16:50:27.683 [ERROR] must get at least 2 destination for route 'h'"
+              "2026-12-18 17:48:08.747 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:48:08.748 [INFO] initializing routing table...",
+              "2026-12-18 17:48:08.750 [ERROR] must get at least 2 destination for route 'h'"
             ]
           },
           "rust": {
@@ -8889,10 +8863,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-18 16:50:30.486 [INFO] shutting down 127.0.0.1:47615/tcp, closing socket",
-              "2026-12-18 16:50:30.486 [INFO] shutting down 127.0.0.1:47615/udp, closing socket",
-              "2026-12-18 16:50:30.486 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:30.486 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:48:11.553 [INFO] shutting down 127.0.0.1:54703/udp, closing socket",
+              "2026-12-18 17:48:11.553 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:48:11.553 [INFO] shutting down 127.0.0.1:39305/tcp, closing socket",
+              "2026-12-18 17:48:11.554 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8926,10 +8900,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-18 16:50:31.511 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-18 16:50:31.511 [INFO] initializing routing table...",
-              "2026-12-18 16:50:31.514 [ERROR] unrecognized option 'Line: 1, Column: 27, bogus=1'",
-              "2026-12-18 16:50:31.514 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-18 17:48:12.582 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-18 17:48:12.582 [INFO] initializing routing table...",
+              "2026-12-18 17:48:12.584 [ERROR] unrecognized option 'Line: 1, Column: 27, bogus=1'",
+              "2026-12-18 17:48:12.584 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -8959,10 +8933,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-18 16:50:33.322 [INFO] initializing routing table...",
-              "2026-12-18 16:50:33.323 [INFO] applying: addRoute sendAllMatch initroute 127.0.0.1:34273 flush=100 prefix=a.",
-              "2026-12-18 16:50:33.325 [ERROR] could not apply init cmd #1: unrecognized option '127.0.0.1:34273'",
-              "2026-12-18 16:50:33.325 [ERROR] could not apply init cmd #1"
+              "2026-12-18 17:48:14.396 [INFO] initializing routing table...",
+              "2026-12-18 17:48:14.397 [INFO] applying: addRoute sendAllMatch initroute 127.0.0.1:45453 flush=100 prefix=a.",
+              "2026-12-18 17:48:14.398 [ERROR] could not apply init cmd #1: unrecognized option '127.0.0.1:45453'",
+              "2026-12-18 17:48:14.398 [ERROR] could not apply init cmd #1"
             ]
           },
           "rust": {
@@ -8970,7 +8944,7 @@
               []
             ],
             "log_tail": [
-              "unsupported init command: addRoute sendAllMatch initroute 127.0.0.1:44121 flush=100 prefix=a."
+              "unsupported init command: addRoute sendAllMatch initroute 127.0.0.1:37775 flush=100 prefix=a."
             ]
           },
           "verdict": "pass",
@@ -8993,10 +8967,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-18 16:50:36.025 [INFO] shutting down 127.0.0.1:34389/tcp, closing socket",
-              "2026-12-18 16:50:36.026 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:36.026 [INFO] shutting down 127.0.0.1:34389/udp, closing socket",
-              "2026-12-18 16:50:36.026 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:48:17.200 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:48:17.200 [INFO] shutting down 127.0.0.1:43201/udp, closing socket",
+              "2026-12-18 17:48:17.200 [INFO] shutting down 127.0.0.1:43201/tcp, closing socket",
+              "2026-12-18 17:48:17.200 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9027,10 +9001,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-18 16:50:37.842 [INFO] shutting down 127.0.0.1:36811/tcp, closing socket",
-              "2026-12-18 16:50:37.842 [INFO] shutting down 127.0.0.1:35203/tcp, closing socket",
-              "2026-12-18 16:50:37.842 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:37.842 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:48:19.019 [INFO] shutting down 127.0.0.1:39115/udp, closing socket",
+              "2026-12-18 17:48:19.020 [INFO] pickle input finished shutdown successfully",
+              "2026-12-18 17:48:19.019 [INFO] shutting down 127.0.0.1:54489/udp, closing socket",
+              "2026-12-18 17:48:19.020 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9061,10 +9035,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-18 16:50:39.658 [INFO] shutting down 127.0.0.1:37949/udp, closing socket",
-              "2026-12-18 16:50:39.658 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:39.658 [INFO] shutting down 127.0.0.1:41559/tcp, closing socket",
-              "2026-12-18 16:50:39.658 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:48:20.837 [INFO] shutting down 127.0.0.1:44679/tcp, closing socket",
+              "2026-12-18 17:48:20.837 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:48:20.837 [INFO] shutting down 127.0.0.1:58469/udp, closing socket",
+              "2026-12-18 17:48:20.838 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9096,10 +9070,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-18 16:50:41.475 [INFO] shutting down 127.0.0.1:41955/udp, closing socket",
-              "2026-12-18 16:50:41.474 [INFO] shutting down 127.0.0.1:35671/udp, closing socket",
-              "2026-12-18 16:50:41.475 [INFO] plain input finished shutdown successfully",
-              "2026-12-18 16:50:41.475 [INFO] pickle input finished shutdown successfully"
+              "2026-12-18 17:48:22.656 [INFO] shutting down 127.0.0.1:35565/tcp, closing socket",
+              "2026-12-18 17:48:22.656 [INFO] shutting down 127.0.0.1:35565/udp, closing socket",
+              "2026-12-18 17:48:22.656 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:48:22.656 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9137,10 +9111,10 @@
               "spool.a4 4 1700000000"
             ],
             "log_tail": [
-              "2026-12-18 16:50:43.746 [INFO] shutting down 127.0.0.1:41595/udp, closing socket",
-              "2026-12-18 16:50:43.746 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:43.746 [INFO] shutting down 127.0.0.1:44313/udp, closing socket",
-              "2026-12-18 16:50:43.746 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:48:24.926 [INFO] shutting down 127.0.0.1:59323/udp, closing socket",
+              "2026-12-18 17:48:24.926 [INFO] shutting down 127.0.0.1:38447/tcp, closing socket",
+              "2026-12-18 17:48:24.926 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:48:24.926 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9152,10 +9126,10 @@
               "spool.a4 4 1700000000"
             ],
             "log_tail": [
-              "dest 127.0.0.1:58705: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:58705: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:58705: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:58705: connect failed: Connection refused (os error 111)"
+              "dest 127.0.0.1:39311: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:39311: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:39311: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:39311: connect failed: Connection refused (os error 111)"
             ]
           },
           "verdict": "pass",
@@ -9234,25 +9208,28 @@
               "spool.b8 8 1700000000",
               "spool.b9 9 1700000000",
               "spool.b10 10 1700000000",
-              "spool.b20 20 1700000000",
-              "spool.b21 21 1700000000",
-              "spool.b22 22 1700000000",
-              "spool.b23 23 1700000000",
-              "spool.b24 24 1700000000",
-              "spool.b25 25 1700000000",
-              "spool.b26 26 1700000000",
-              "spool.b27 27 1700000000",
-              "spool.b45 45 1700000000",
-              "spool.b46 46 1700000000",
-              "spool.b47 47 1700000000",
-              "spool.b48 48 1700000000",
-              "spool.b49 49 1700000000"
+              "spool.b30 30 1700000000",
+              "spool.b31 31 1700000000",
+              "spool.b32 32 1700000000",
+              "spool.b33 33 1700000000",
+              "spool.b34 34 1700000000",
+              "spool.b35 35 1700000000",
+              "spool.b36 36 1700000000",
+              "spool.b37 37 1700000000",
+              "spool.b38 38 1700000000",
+              "spool.b39 39 1700000000",
+              "spool.b40 40 1700000000",
+              "spool.b41 41 1700000000",
+              "spool.b42 42 1700000000",
+              "spool.b43 43 1700000000",
+              "spool.b44 44 1700000000",
+              "spool.b48 48 1700000000"
             ],
             "log_tail": [
-              "2026-12-18 16:50:47.464 [INFO] shutting down 127.0.0.1:49459/udp, closing socket",
-              "2026-12-18 16:50:47.464 [INFO] shutting down 127.0.0.1:48447/tcp, closing socket",
-              "2026-12-18 16:50:47.464 [INFO] pickle input finished shutdown successfully",
-              "2026-12-18 16:50:47.464 [INFO] plain input finished shutdown successfully"
+              "2026-12-18 17:48:28.645 [INFO] shutting down 127.0.0.1:43753/udp, closing socket",
+              "2026-12-18 17:48:28.645 [INFO] shutting down 127.0.0.1:50465/tcp, closing socket",
+              "2026-12-18 17:48:28.645 [INFO] plain input finished shutdown successfully",
+              "2026-12-18 17:48:28.645 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9309,10 +9286,10 @@
               "spool.b49 49 1700000000"
             ],
             "log_tail": [
-              "dest 127.0.0.1:40449: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:40449: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:40449: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:40449: connect failed: Connection refused (os error 111)"
+              "dest 127.0.0.1:34365: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:34365: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:34365: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:34365: connect failed: Connection refused (os error 111)"
             ]
           },
           "verdict": "deliberate_difference",
@@ -9325,9 +9302,9 @@
     },
     "stack": {
       "timebase": {
-        "reference_now": 1797612648,
-        "now_floor": 1797612600,
-        "base": 1797612000
+        "reference_now": 1797616110,
+        "now_floor": 1797616080,
+        "base": 1797615480
       },
       "cases": [
         {
@@ -9340,11 +9317,11 @@
               ],
               [
                 "from",
-                "1797612000"
+                "1797615480"
               ],
               [
                 "until",
-                "1797612300"
+                "1797615780"
               ],
               [
                 "format",
@@ -9352,19 +9329,19 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.full\", \"tags\": {\"name\": \"st.full\"}, \"datapoints\": [[1.0, 1797612060], [2.0, 1797612120], [3.0, 1797612180], [4.0, 1797612240], [null, 1797612300]]}]"
+            "body": "[{\"target\": \"st.full\", \"tags\": {\"name\": \"st.full\"}, \"datapoints\": [[1.0, 1797615540], [2.0, 1797615600], [3.0, 1797615660], [4.0, 1797615720], [null, 1797615780]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.full\",\"datapoints\":[[1.0,1797612060],[2.0,1797612120],[3.0,1797612180],[4.0,1797612240],[null,1797612300]],\"tags\":{\"name\":\"st.full\"}}]"
+            "body": "[{\"target\":\"st.full\",\"datapoints\":[[1.0,1797615540],[2.0,1797615600],[3.0,1797615660],[4.0,1797615720],[null,1797615780]],\"tags\":{\"name\":\"st.full\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9381,11 +9358,11 @@
               ],
               [
                 "from",
-                "1797612000"
+                "1797615480"
               ],
               [
                 "until",
-                "1797612300"
+                "1797615780"
               ],
               [
                 "format",
@@ -9393,26 +9370,25 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.gap\", \"tags\": {\"name\": \"st.gap\"}, \"datapoints\": [[null, 1797612060], [null, 1797612120], [5.0, 1797612180], [7.0, 1797612240], [null, 1797612300]]}]"
+            "body": "[{\"target\": \"st.gap\", \"tags\": {\"name\": \"st.gap\"}, \"datapoints\": [[null, 1797615540], [null, 1797615600], [5.0, 1797615660], [7.0, 1797615720], [null, 1797615780]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.gap\",\"datapoints\":[[5.0,1797612180],[7.0,1797612240],[null,1797612300]],\"tags\":{\"name\":\"st.gap\"}}]"
+            "body": "[{\"target\":\"st.gap\",\"datapoints\":[[null,1797615540],[null,1797615600],[5.0,1797615660],[7.0,1797615720],[null,1797615780]],\"tags\":{\"name\":\"st.gap\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
-          "disposition_note": "End-to-end render grid leading-null/empty-window behavior follows the tracked graphite-api-rs DROP-API-02 contract conflict",
-          "follow_up": "BRO-49"
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "stack-scale-name",
@@ -9424,11 +9400,11 @@
               ],
               [
                 "from",
-                "1797612000"
+                "1797615480"
               ],
               [
                 "until",
-                "1797612300"
+                "1797615780"
               ],
               [
                 "format",
@@ -9436,19 +9412,19 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"scale(st.full,1e+06)\", \"tags\": {\"name\": \"st.full\", \"scale\": \"1000000.0\"}, \"datapoints\": [[1000000.0, 1797612060], [2000000.0, 1797612120], [3000000.0, 1797612180], [4000000.0, 1797612240], [null, 1797612300]]}]"
+            "body": "[{\"target\": \"scale(st.full,1e+06)\", \"tags\": {\"name\": \"st.full\", \"scale\": \"1000000.0\"}, \"datapoints\": [[1000000.0, 1797615540], [2000000.0, 1797615600], [3000000.0, 1797615660], [4000000.0, 1797615720], [null, 1797615780]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"scale(st.full,1e+06)\",\"datapoints\":[[1000000.0,1797612060],[2000000.0,1797612120],[3000000.0,1797612180],[4000000.0,1797612240],[null,1797612300]],\"tags\":{\"name\":\"st.full\",\"scale\":\"1000000.0\"}}]"
+            "body": "[{\"target\":\"scale(st.full,1e+06)\",\"datapoints\":[[1000000.0,1797615540],[2000000.0,1797615600],[3000000.0,1797615660],[4000000.0,1797615720],[null,1797615780]],\"tags\":{\"name\":\"st.full\",\"scale\":\"1000000.0\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9465,11 +9441,11 @@
               ],
               [
                 "from",
-                "1797612000"
+                "1797615480"
               ],
               [
                 "until",
-                "1797612300"
+                "1797615780"
               ],
               [
                 "format",
@@ -9477,19 +9453,19 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"sumSeries(st.full,st.gap)\", \"tags\": {\"name\": \"sumSeries(st.full,st.gap)\", \"aggregatedBy\": \"sum\"}, \"datapoints\": [[1.0, 1797612060], [2.0, 1797612120], [8.0, 1797612180], [11.0, 1797612240], [null, 1797612300]]}]"
+            "body": "[{\"target\": \"sumSeries(st.full,st.gap)\", \"tags\": {\"name\": \"sumSeries(st.full,st.gap)\", \"aggregatedBy\": \"sum\"}, \"datapoints\": [[1.0, 1797615540], [2.0, 1797615600], [8.0, 1797615660], [11.0, 1797615720], [null, 1797615780]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"sumSeries(st.full,st.gap)\",\"datapoints\":[[1.0,1797612060],[2.0,1797612120],[8.0,1797612180],[11.0,1797612240],[null,1797612300]],\"tags\":{\"aggregatedBy\":\"sum\",\"name\":\"sumSeries(st.full,st.gap)\"}}]"
+            "body": "[{\"target\":\"sumSeries(st.full,st.gap)\",\"datapoints\":[[1.0,1797615540],[2.0,1797615600],[8.0,1797615660],[11.0,1797615720],[null,1797615780]],\"tags\":{\"aggregatedBy\":\"sum\",\"name\":\"sumSeries(st.full,st.gap)\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9506,11 +9482,11 @@
               ],
               [
                 "from",
-                "1797612000"
+                "1797615480"
               ],
               [
                 "until",
-                "1797612300"
+                "1797615780"
               ],
               [
                 "format",
@@ -9518,26 +9494,25 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"summarize(st.gap, \\\"2min\\\", \\\"sum\\\")\", \"tags\": {\"name\": \"st.gap\", \"summarize\": \"2min\", \"summarizeFunction\": \"sum\"}, \"datapoints\": [[null, 1797612000], [5.0, 1797612120], [7.0, 1797612240], [null, 1797612360]]}]"
+            "body": "[{\"target\": \"summarize(st.gap, \\\"2min\\\", \\\"sum\\\")\", \"tags\": {\"name\": \"st.gap\", \"summarize\": \"2min\", \"summarizeFunction\": \"sum\"}, \"datapoints\": [[null, 1797615480], [5.0, 1797615600], [7.0, 1797615720], [null, 1797615840]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(st.gap, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[5.0,1797612120],[7.0,1797612240]],\"tags\":{\"name\":\"st.gap\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
+            "body": "[{\"target\":\"summarize(st.gap, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[null,1797615480],[5.0,1797615600],[7.0,1797615720],[null,1797615840]],\"tags\":{\"name\":\"st.gap\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
-          "disposition_note": "End-to-end render grid leading-null/empty-window behavior follows the tracked graphite-api-rs DROP-API-02 contract conflict",
-          "follow_up": "BRO-49"
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "stack-tags-seriesByTag",
@@ -9549,11 +9524,11 @@
               ],
               [
                 "from",
-                "1797612000"
+                "1797615480"
               ],
               [
                 "until",
-                "1797612180"
+                "1797615660"
               ],
               [
                 "format",
@@ -9561,19 +9536,19 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.tagged.cpu;host=web1;region=us\", \"tags\": {\"host\": \"web1\", \"region\": \"us\", \"name\": \"st.tagged.cpu\"}, \"datapoints\": [[10.0, 1797612060], [12.0, 1797612120], [null, 1797612180]]}]"
+            "body": "[{\"target\": \"st.tagged.cpu;host=web1;region=us\", \"tags\": {\"host\": \"web1\", \"region\": \"us\", \"name\": \"st.tagged.cpu\"}, \"datapoints\": [[10.0, 1797615540], [12.0, 1797615600], [null, 1797615660]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.tagged.cpu;host=web1;region=us\",\"datapoints\":[[10.0,1797612060],[12.0,1797612120],[null,1797612180]],\"tags\":{\"host\":\"web1\",\"name\":\"st.tagged.cpu\",\"region\":\"us\"}}]"
+            "body": "[{\"target\":\"st.tagged.cpu;host=web1;region=us\",\"datapoints\":[[10.0,1797615540],[12.0,1797615600],[null,1797615660]],\"tags\":{\"host\":\"web1\",\"name\":\"st.tagged.cpu\",\"region\":\"us\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9590,11 +9565,11 @@
               ],
               [
                 "from",
-                "1797612000"
+                "1797615480"
               ],
               [
                 "until",
-                "1797612180"
+                "1797615660"
               ],
               [
                 "format",
@@ -9602,19 +9577,19 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.tagged.cpu;host=web1;region=us\", \"tags\": {\"host\": \"web1\", \"region\": \"us\", \"name\": \"st.tagged.cpu\"}, \"datapoints\": [[10.0, 1797612060], [12.0, 1797612120], [null, 1797612180]]}]"
+            "body": "[{\"target\": \"st.tagged.cpu;host=web1;region=us\", \"tags\": {\"host\": \"web1\", \"region\": \"us\", \"name\": \"st.tagged.cpu\"}, \"datapoints\": [[10.0, 1797615540], [12.0, 1797615600], [null, 1797615660]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.tagged.cpu;host=web1;region=us\",\"datapoints\":[[10.0,1797612060],[12.0,1797612120],[null,1797612180]],\"tags\":{\"host\":\"web1\",\"name\":\"st.tagged.cpu\",\"region\":\"us\"}}]"
+            "body": "[{\"target\":\"st.tagged.cpu;host=web1;region=us\",\"datapoints\":[[10.0,1797615540],[12.0,1797615600],[null,1797615660]],\"tags\":{\"host\":\"web1\",\"name\":\"st.tagged.cpu\",\"region\":\"us\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9631,11 +9606,11 @@
               ],
               [
                 "from",
-                "1797612000"
+                "1797615480"
               ],
               [
                 "until",
-                "1797612180"
+                "1797615660"
               ],
               [
                 "format",
@@ -9643,19 +9618,19 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.dup\", \"tags\": {\"name\": \"st.dup\"}, \"datapoints\": [[9.0, 1797612060], [null, 1797612120], [null, 1797612180]]}]"
+            "body": "[{\"target\": \"st.dup\", \"tags\": {\"name\": \"st.dup\"}, \"datapoints\": [[9.0, 1797615540], [null, 1797615600], [null, 1797615660]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.dup\",\"datapoints\":[[9.0,1797612060],[null,1797612120],[null,1797612180]],\"tags\":{\"name\":\"st.dup\"}}]"
+            "body": "[{\"target\":\"st.dup\",\"datapoints\":[[9.0,1797615540],[null,1797615600],[null,1797615660]],\"tags\":{\"name\":\"st.dup\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9672,11 +9647,11 @@
               ],
               [
                 "from",
-                "1797610700"
+                "1797614180"
               ],
               [
                 "until",
-                "1797610900"
+                "1797614380"
               ],
               [
                 "format",
@@ -9684,26 +9659,25 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.recent\", \"tags\": {\"name\": \"st.recent\"}, \"datapoints\": [[null, 1797610740], [11.0, 1797610800], [null, 1797610860]]}]"
+            "body": "[{\"target\": \"st.recent\", \"tags\": {\"name\": \"st.recent\"}, \"datapoints\": [[null, 1797614220], [11.0, 1797614280], [null, 1797614340]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.recent\",\"datapoints\":[[11.0,1797610800],[null,1797610860]],\"tags\":{\"name\":\"st.recent\"}}]"
+            "body": "[{\"target\":\"st.recent\",\"datapoints\":[[null,1797614220],[11.0,1797614280],[null,1797614340]],\"tags\":{\"name\":\"st.recent\"}}]"
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "series or values differ",
-          "tags_match": null,
-          "disposition_note": "End-to-end render grid leading-null/empty-window behavior follows the tracked graphite-api-rs DROP-API-02 contract conflict",
-          "follow_up": "BRO-49"
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "series match",
+          "tags_match": true,
+          "disposition_note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)"
         },
         {
           "id": "stack-retention-old",
@@ -9715,11 +9689,11 @@
               ],
               [
                 "from",
-                "1797604700"
+                "1797608180"
               ],
               [
                 "until",
-                "1797604900"
+                "1797608380"
               ],
               [
                 "format",
@@ -9727,7 +9701,7 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
@@ -9756,11 +9730,11 @@
               ],
               [
                 "from",
-                "1797614300"
+                "1797617780"
               ],
               [
                 "until",
-                "1797614500"
+                "1797617980"
               ],
               [
                 "format",
@@ -9768,7 +9742,7 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
@@ -9797,11 +9771,11 @@
               ],
               [
                 "from",
-                "1797612000"
+                "1797615480"
               ],
               [
                 "until",
-                "1797612180"
+                "1797615660"
               ],
               [
                 "format",
@@ -9809,19 +9783,19 @@
               ],
               [
                 "now",
-                "1797612600"
+                "1797616080"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.inf\", \"tags\": {\"name\": \"st.inf\"}, \"datapoints\": [[1.0, 1797612060], [1e9999, 1797612120], [null, 1797612180]]}]"
+            "body": "[{\"target\": \"st.inf\", \"tags\": {\"name\": \"st.inf\"}, \"datapoints\": [[1.0, 1797615540], [1e9999, 1797615600], [null, 1797615660]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.inf\",\"datapoints\":[[1.0,1797612060],[null,1797612120],[null,1797612180]],\"tags\":{\"name\":\"st.inf\"}}]"
+            "body": "[{\"target\":\"st.inf\",\"datapoints\":[[1.0,1797615540],[null,1797615600],[null,1797615660]],\"tags\":{\"name\":\"st.inf\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9834,8 +9808,8 @@
   "summary": {
     "api": {
       "total": 157,
-      "passed": 101,
-      "divergences": 56,
+      "passed": 127,
+      "divergences": 30,
       "deliberate_differences": 0
     },
     "cache": {
@@ -9852,8 +9826,8 @@
     },
     "stack": {
       "total": 12,
-      "passed": 9,
-      "divergences": 3,
+      "passed": 12,
+      "divergences": 0,
       "deliberate_differences": 0
     }
   }

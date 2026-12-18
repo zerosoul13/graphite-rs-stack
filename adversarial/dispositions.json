@@ -20,24 +20,20 @@
     "status": "tracked"
   },
   "api:graphite-api:gaps-keepLastValue": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:gaps-keepLastValue-limit": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:gaps-transformNull": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:gaps-transformNull-negative": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:movingAverage-negative-error": {
     "issue": "BRO-50",
@@ -73,14 +69,12 @@
     "status": "fixed"
   },
   "api:graphite-api:raw-leading-gap": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:raw-no-samples-window": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:raw-reversed-bounds": {
     "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
@@ -95,39 +89,32 @@
     "status": "fixed"
   },
   "api:graphite-api:summarize-1min": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:summarize-avg": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:summarize-gap": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:summarize-last": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:summarize-max": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:summarize-min": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:summarize-sum": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-api:syntax-numeric-target": {
     "issue": "BRO-50",
@@ -198,24 +185,20 @@
     "status": "tracked"
   },
   "api:graphite-web:gaps-keepLastValue": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:gaps-keepLastValue-limit": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:gaps-transformNull": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:gaps-transformNull-negative": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:movingAverage-negative-error": {
     "issue": "BRO-50",
@@ -251,14 +234,12 @@
     "status": "fixed"
   },
   "api:graphite-web:raw-leading-gap": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:raw-no-samples-window": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:raw-reversed-bounds": {
     "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
@@ -273,39 +254,32 @@
     "status": "fixed"
   },
   "api:graphite-web:summarize-1min": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:summarize-avg": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:summarize-gap": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:summarize-last": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:summarize-max": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:summarize-min": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:summarize-sum": {
-    "issue": "BRO-49",
-    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "api:graphite-web:syntax-numeric-target": {
     "issue": "BRO-50",
@@ -429,18 +403,15 @@
     "status": "deliberate-out-of-scope"
   },
   "stack:stack-leading-gap": {
-    "issue": "BRO-49",
-    "note": "End-to-end render grid leading-null/empty-window behavior follows the tracked graphite-api-rs DROP-API-02 contract conflict",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "stack:stack-retention-recent": {
-    "issue": "BRO-49",
-    "note": "End-to-end render grid leading-null/empty-window behavior follows the tracked graphite-api-rs DROP-API-02 contract conflict",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   },
   "stack:stack-summarize-gap": {
-    "issue": "BRO-49",
-    "note": "End-to-end render grid leading-null/empty-window behavior follows the tracked graphite-api-rs DROP-API-02 contract conflict",
-    "status": "tracked"
+    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
   }
 }
