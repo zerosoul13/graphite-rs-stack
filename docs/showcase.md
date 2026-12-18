@@ -274,7 +274,9 @@ make demo
 
 That is `make up && make verify`:
 
-1. `podman compose -f compose.yaml up -d --build` — builds and starts all eight services
+1. `make up` auto-detects the Compose command (preferring `podman compose`, falling
+   back to `docker compose`, `podman-compose`, or `docker-compose`) and runs
+   `-f compose.yaml up -d --build` — builds and starts all eight services
    (ClickHouse, ingest, relay, Graphite API, graphite-web, exporter, Prometheus, Grafana).
 2. `scripts/ready.py` — waits for every health endpoint.
 3. `scripts/seed.py` — sends 80 Carbon lines through the relay into ClickHouse.
@@ -286,6 +288,23 @@ That is `make up && make verify`:
 **Prerequisites:** Podman with a `podman compose` provider (or `make demo COMPOSE="docker compose"`),
 `python3`, network access for the first build, and ~4 GB RAM / ~5 GB disk. See the
 [README](../README.md) for the full list.
+
+**CI coverage:** every pull request and push to `main` runs the literal `make demo`
+target from a clean checkout in the `rust-compose` job of
+`.github/workflows/conformance.yml`; it asserts the selected Compose line, all five
+`PASS` sections, and `Verification passed.`, then tears down with `make down`.
+
+The Podman-default stack is **not** run in CI. GitHub-hosted `ubuntu-24.04` runners
+ship Podman 4.9.3, and `podman compose version` succeeds there only because Podman
+delegates to the Docker Compose plugin; with no rootless Podman service socket running,
+an actual `podman compose` call fails (`Cannot connect to the Docker daemon at
+unix:///run/user/1001/podman/podman.sock`). CI therefore passes
+`COMPOSE="docker compose"` as the explicit Docker Compose proxy for the quickstart,
+and records the runner's provider versions in `reports/ci/compose-providers.txt`.
+The Podman path stays manual, while the provider auto-detection order (prefer
+`podman compose` when it works, then fall back) is covered by
+[`tests/test_compose_selection.py`](../tests/test_compose_selection.py) in the unit
+job.
 
 ### The two-minute walkthrough
 
