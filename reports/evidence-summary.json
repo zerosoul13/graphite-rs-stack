@@ -51,7 +51,7 @@
     "go-carbon-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-18",
-      "behavior_fingerprint": "518ff3973d20b4728bf1baa2fe8e76f7fb06db2f090ac819589d3e69af70509f",
+      "behavior_fingerprint": "e8d6c60c98558ed4e1769ae8bf86bfca5335158e1446c46abe552356d6c7855a",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -100,9 +100,9 @@
       "lean_theorem_count": 128,
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
-      "pinned_code_commit": "e2d86c4391203e3794ff306dc266f0bb88dceaf9",
-      "readme_ref": "e2d86c4391203e3794ff306dc266f0bb88dceaf9",
-      "readme_sha256": "b1806c8abdf444134d5a97e5f2097956fa834a0e695811dec782b6f6c68eacfb",
+      "pinned_code_commit": "ef52b30aa89c0921495422d561dbc17bf38d5a15",
+      "readme_ref": "ef52b30aa89c0921495422d561dbc17bf38d5a15",
+      "readme_sha256": "181b718697aedf2660e143549b29cf4de5433d2e9bdd3784dd3db23181c1ca6d",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 16,
       "row_counts": {
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "b55fabb2198233ed159b84345a6bfa4fcce9295cdb6dc18dc738ab3200761d08",
+    "behavior": "59064ba69e375b73905794c98707651408559f5a7137e038eac830fabf183f72",
     "lean": "77e3eb0d3e3a6fe3f8a41d4bcc8723e4731c50bf9ceae13c54e37ef84f5baf9b",
     "reports": "a7a58ca5aba26243cc82828509245e64bc3df552f5b530b74c2983cacfae3b45"
   },
-  "generated_at": "2026-12-18T19:31:58Z",
+  "generated_at": "2026-12-18T19:45:27Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -541,7 +541,7 @@
     "go-carbon-rs": {
       "arg": "GO_CARBON_RS_REF",
       "dockerfile": "docker/go-carbon-rs.Dockerfile",
-      "value": "e2d86c4391203e3794ff306dc266f0bb88dceaf9"
+      "value": "ef52b30aa89c0921495422d561dbc17bf38d5a15"
     },
     "graphite-api-rs": {
       "arg": "GRAPHITE_API_REF",

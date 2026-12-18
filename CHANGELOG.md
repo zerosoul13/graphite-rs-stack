@@ -18,7 +18,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   and later dropped during rollup alignment or shutdown stay counted as
   accepted and also increment `rejected_total` by reason. Stored rows remain
   `brownfield_ingest_clickhouse_rows_written_total`; the stack-health dashboard
-  annotates the accepted and rejected ingest panels accordingly.
+  annotates the accepted and rejected ingest panels accordingly. Re-pinned
+  `docker/go-carbon-rs.Dockerfile` (`GO_CARBON_RS_REF`), README, and the proof
+  wall to merged go-carbon-rs `ef52b30` so the stack image emits the corrected
+  accepted counter.
 - Contract §6 explicit exclusions now record metric names containing invalid
   UTF-8 bytes as out of domain (DEF-007): ClickHouse `String` columns and the
   Graphite HTTP/JSON query API are UTF-8, so go-carbon-rs rejects/drops them
