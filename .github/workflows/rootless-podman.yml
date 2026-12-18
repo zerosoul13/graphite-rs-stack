@@ -34,9 +34,7 @@ jobs:
           set -euxo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            uidmap conmon crun slirp4netns fuse-overlayfs \
-            containernetworking-plugins containers-common \
-            libgpgme11t64 libsubid4 libdevmapper1.02.1
+            podman uidmap fuse-overlayfs containernetworking-plugins
           curl -fsSL -o /tmp/podman431.deb \
             "https://deb.debian.org/debian/pool/main/libp/libpod/podman_4.3.1+ds1-8+deb12u1+b3_amd64.deb"
           dpkg-deb -x /tmp/podman431.deb /tmp/podman431
