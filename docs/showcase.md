@@ -141,7 +141,7 @@ is proven by running both binaries side by side and comparing the bytes delivere
 Against the combined `go-carbon-rs` + `graphite-api-rs` + ClickHouse stack, the
 conformance suite passes **16/16 starter signals** — plaintext and pickle ingest,
 render, tags/`seriesByTag`, ClickHouse storage, and config checks. Evidence:
-[`reports/local/go-carbon-rs.json`](reports/local/go-carbon-rs.json).
+[`reports/local/go-carbon-rs.json`](../reports/local/go-carbon-rs.json).
 
 The golden end-to-end check is equally concrete: **80/80 rows land in ClickHouse**,
 and **12/12 Graphite function targets** return the expected series and values through
@@ -183,6 +183,22 @@ Query the raw rows directly over HTTP:
 curl -s 'http://localhost:8123/' --data-binary \
   "SELECT metric, value, timestamp FROM graphite.metrics WHERE metric = 'golden.gauge.cpu' ORDER BY timestamp DESC LIMIT 5"
 ```
+
+### 5. A cutover kit for moving a real deployment over
+
+When you're ready to move an existing Graphite deployment, the
+[cutover kit](cutover/README.md) walks the switch end to end:
+
+- **Config audit** — [`scripts/audit_config.py`](../scripts/audit_config.py) classifies
+  every option in your Go configs as accepted, mapped, inert or rejected, with named
+  errors ([guide](cutover/config-auditor.md)).
+- **Go spool drain** — [`scripts/go_spool.py`](../scripts/go_spool.py) inspects, drains
+  and replays a `carbon-relay-ng` disk spool, since the Rust spool format is
+  deliberately different ([guide](cutover/spool-drain-and-replay.md)).
+- **Shadow and rollback** — dual-run the Rust path beside the Go path, compare, and
+  roll back without losing data ([runbook](cutover/shadow-and-rollback.md)).
+- **Retention and backfill** — map `storage-schemas.conf` retentions, TTLs and rollups
+  to ClickHouse ([guide](cutover/clickhouse-retention-backfill.md)).
 
 ---
 
@@ -231,8 +247,9 @@ The point of the north star is an honest map, so here is what is **not** done:
 - **Relay** (`carbon-relay-rs`): no admin/HTTP interfaces; only counters are reported to
   Graphite (timers/histograms/meters are pending); aggregation, rewriters, blocklists,
   AMQP and Kafka/Pub/Sub/CloudWatch routes are refused at startup; the on-disk spool
-  format is deliberately different, so the Go spool must drain before cutover. **Not yet
-  run on production traffic.** See the
+  format is deliberately different, so the Go spool must drain before cutover (the
+  [cutover kit](cutover/README.md) ships that drain). **Not yet run on production
+  traffic.** See the
   [compatibility matrix and callouts](https://github.com/zerosoul13/carbon-relay-rs#compatibility-matrix).
 - **Ingest** (`go-carbon-rs`): a slice, not a full replacement — it writes ClickHouse
   instead of Whisper, does not serve `[carbonserver]`, does not apply Whisper rollups or
