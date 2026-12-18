@@ -29,11 +29,13 @@ scrape configuration, dashboard, and verification rules live in
 The north star for the modernization is **Verified Drop-in Coverage (VDC)**: the
 weighted share of catalogued, in-scope capabilities that are Proven drop-in.
 **Current (2026-12-18): 2.2%** — 1 proven of 46 in-scope capabilities across the
-relay, cache and API replacements (30 tested, 3 partial, 12 gap; 13 out-of-scope
+relay, cache and API replacements (28 tested, 5 partial, 12 gap; 13 out-of-scope
 excluded). BRO-47 added `cache.config.write-strategy-rejection` as **Proven
 drop-in** with the `go-carbon-rs` `DROP-CFG-02` implementation-refinement proof
-(`refines_DROP_CFG_02`) and `config-invalid` conformance. A capability counts
-only when it is implemented, parity-tested, Lean-proven and README-visible.
+(`refines_DROP_CFG_02`) and `config-invalid` conformance. BRO-48 downgraded
+`api.render` and `cache.ingest.plaintext` to **Partial** after adversarial
+divergences tracked in BRO-49/BRO-51. A capability counts only when it is
+implemented, parity-tested, Lean-proven and README-visible.
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1
 (`9a857e8fb988b2ca75d15669d789f617ab014328`), `Graphite-web` 1.1.10
@@ -77,6 +79,53 @@ on pull requests, pushes to `main`, and weekly on a schedule.
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a857e8`), `Graphite-web` 1.1.10 (`6d5d845`), `graphite-api` 1.1.3 (`00a0e5b`), `Whisper` 1.1.10 (`51f798f`).
 <!-- proof-freshness:end -->
+
+## Adversarial parity (BRO-48)
+
+The hostile, oracle-vs-Rust parity corpus lives in [`adversarial/`](adversarial/README.md)
+and is run with `make adversarial` (or `python3 adversarial/run.py ...`); the
+committed evidence artifact is [`reports/adversarial.json`](reports/adversarial.json).
+It attacks the "Tested (proof pending)" claims with non-golden inputs against the
+pinned oracles (carbon-relay-ng v1.5.22, go-carbon v0.19.1, Graphite-web 1.1.10,
+graphite-api 1.1.3, Whisper 1.1.10) across all three components and the stack path.
+
+Latest committed run (2026-12-18):
+
+| Component | Cases | Pass | Divergence | Deliberate |
+| --- | ---: | ---: | ---: | ---: |
+| api (Graphite-web + graphite-api profiles) | 157 | 101 | 56 | 0 |
+| cache | 9 | 8 | 1 | 0 |
+| relay | 55 | 54 | 0 | 1 |
+| stack | 12 | 9 | 3 | 0 |
+
+Every divergence has a disposition in [`adversarial/dispositions.json`](adversarial/dispositions.json).
+Small divergences were fixed with regression tests in the affected components:
+non-finite stored values no longer fail a render with 503, `scale`/`offset`/
+`transformNull` canonical `%g` names, zero-width/reversed render windows,
+Graphite-web `tags` maps (implicit `name` and function argument tags),
+case-sensitive function lookup, Graphite-invalid duration units, go-carbon-rs
+NUL/over-long metric-name drops, and carbon-relay-rs destination matcher/option
+parsing (empty matcher values reject; zero numeric options accepted). All relay
+config and wire cases pass, including malformed pickle frames and spool outage
+replay; the 50-line outage burst is an ADR 0005 deliberate difference.
+
+Tracked divergences (affected README/proof-status rows downgraded to **Partial**;
+no claim was upgraded):
+
+- **BRO-49** — render grid leading nulls, empty-data windows, and `summarize`
+  null-bucket span conflict with contract DROP-API-02/DROP-FN-05 wording
+  (contract §9 review required); also accounts for the three stack divergences.
+- **BRO-50** — render error/argument-handling edges (non-positive
+  `movingAverage` windows, out-of-range `aliasByNode`, malformed/numeric
+  targets, oracle 500 vs Rust 400 statuses, ATTime/timezone edges, legacy
+  graphite-api `now-` quirk).
+- **BRO-51** — go-carbon-rs metric-name normalization for empty dot segments
+  versus the oracle's Whisper path layout.
+
+`maxDataPoints`/`noNullPoints` and non-JSON formats remain out of contract scope
+(contract §6). Go-carbon config accept/reject edges are coordinated with BRO-32
+and covered by the conformance config signals; multi-archive rollups remain
+covered by the go-carbon-rs parity harness.
 
 ## Cutover kit
 

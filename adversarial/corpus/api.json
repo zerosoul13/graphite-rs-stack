@@ -1,0 +1,1073 @@
+{
+  "schema": 1,
+  "component": "api",
+  "base": 1700000040,
+  "now": 1700003640,
+  "dataset": [
+    {
+      "name": "adv.full",
+      "points": [
+        [
+          60,
+          1.0
+        ],
+        [
+          120,
+          2.0
+        ],
+        [
+          180,
+          3.0
+        ],
+        [
+          240,
+          4.0
+        ]
+      ]
+    },
+    {
+      "name": "adv.gap",
+      "points": [
+        [
+          180,
+          5.0
+        ],
+        [
+          240,
+          7.0
+        ]
+      ]
+    },
+    {
+      "name": "adv.counter",
+      "points": [
+        [
+          60,
+          100.0
+        ],
+        [
+          120,
+          110.0
+        ],
+        [
+          180,
+          105.0
+        ],
+        [
+          240,
+          120.0
+        ],
+        [
+          300,
+          130.0
+        ]
+      ]
+    },
+    {
+      "name": "adv.zeros",
+      "points": [
+        [
+          60,
+          0.0
+        ],
+        [
+          120,
+          0.0
+        ],
+        [
+          180,
+          0.0
+        ],
+        [
+          240,
+          0.0
+        ]
+      ]
+    },
+    {
+      "name": "adv.neg",
+      "points": [
+        [
+          60,
+          -3.0
+        ],
+        [
+          120,
+          -1.5
+        ],
+        [
+          180,
+          0.0
+        ],
+        [
+          240,
+          -0.0
+        ]
+      ]
+    },
+    {
+      "name": "adv.large",
+      "points": [
+        [
+          60,
+          1e+300
+        ],
+        [
+          120,
+          -1e+300
+        ],
+        [
+          180,
+          1e+20
+        ],
+        [
+          240,
+          -1e+20
+        ]
+      ]
+    },
+    {
+      "name": "adv.small",
+      "points": [
+        [
+          60,
+          5e-324
+        ],
+        [
+          120,
+          -5e-324
+        ],
+        [
+          180,
+          1e-300
+        ],
+        [
+          240,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "adv.mixed",
+      "points": [
+        [
+          60,
+          1.0
+        ],
+        [
+          120,
+          "nan"
+        ],
+        [
+          180,
+          "inf"
+        ],
+        [
+          240,
+          "-inf"
+        ]
+      ]
+    },
+    {
+      "name": "adv.allnan",
+      "points": [
+        [
+          60,
+          "nan"
+        ],
+        [
+          120,
+          "nan"
+        ]
+      ]
+    },
+    {
+      "name": "grp.a",
+      "points": [
+        [
+          60,
+          10.0
+        ],
+        [
+          120,
+          11.0
+        ],
+        [
+          180,
+          12.0
+        ],
+        [
+          240,
+          13.0
+        ]
+      ]
+    },
+    {
+      "name": "grp.b",
+      "points": [
+        [
+          60,
+          20.0
+        ],
+        [
+          120,
+          21.0
+        ],
+        [
+          180,
+          22.0
+        ],
+        [
+          240,
+          23.0
+        ]
+      ]
+    },
+    {
+      "name": "grp.c",
+      "points": [
+        [
+          60,
+          30.0
+        ],
+        [
+          120,
+          31.0
+        ],
+        [
+          180,
+          32.0
+        ],
+        [
+          240,
+          33.0
+        ]
+      ]
+    },
+    {
+      "name": "adv.tagged.cpu;host=web1;region=us",
+      "points": [
+        [
+          60,
+          10.0
+        ],
+        [
+          120,
+          12.0
+        ],
+        [
+          180,
+          14.0
+        ]
+      ],
+      "tagged": true
+    },
+    {
+      "name": "adv.tagged.cpu;host=web2;region=us",
+      "points": [
+        [
+          60,
+          20.0
+        ],
+        [
+          120,
+          22.0
+        ],
+        [
+          180,
+          24.0
+        ]
+      ],
+      "tagged": true
+    },
+    {
+      "name": "adv.tagged.invalid;broken",
+      "points": [
+        [
+          60,
+          99.0
+        ]
+      ],
+      "invalid_tags": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "raw-full",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-from-excluded",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE+60",
+        "until": "@BASE+240",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-unaligned-bounds",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE+61",
+        "until": "@BASE+241",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-leading-gap",
+      "params": {
+        "target": "adv.gap",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-empty-equal-bounds",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE+120",
+        "until": "@BASE+120",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-reversed-bounds",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE+240",
+        "until": "@BASE+60",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-future-window",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE+10000",
+        "until": "@BASE+10060",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-until-past-now-clamped",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE",
+        "until": "@NOW+600",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-missing-metric",
+      "params": {
+        "target": "adv.missing",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-wildcard",
+      "params": {
+        "target": "grp.*",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-multiple-targets",
+      "params": {
+        "target": [
+          "grp.b",
+          "grp.a"
+        ],
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-duplicate-target",
+      "params": {
+        "target": [
+          "adv.full",
+          "adv.full"
+        ],
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "raw-no-samples-window",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE+250",
+        "until": "@BASE+290",
+        "format": "json"
+      }
+    },
+    {
+      "id": "scale-large-factor",
+      "params": {
+        "target": "scale(adv.full,1000000)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "scale-small-factor",
+      "params": {
+        "target": "scale(adv.full,0.000001)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "offset-small-factor",
+      "params": {
+        "target": "offset(adv.full,0.000001)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "scale-integer",
+      "params": {
+        "target": "scale(adv.full,2)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "scale-fraction",
+      "params": {
+        "target": "scale(adv.full,2.5)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "scale-zero",
+      "params": {
+        "target": "scale(adv.full,0)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "scale-negative",
+      "params": {
+        "target": "scale(adv.full,-1.5)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "scale-overflow",
+      "params": {
+        "target": "scale(adv.large,1e300)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "offset-negative",
+      "params": {
+        "target": "offset(adv.neg,5)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "combine-sum",
+      "params": {
+        "target": "sumSeries(adv.full,grp.a)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "combine-average",
+      "params": {
+        "target": "averageSeries(adv.full,grp.a)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "combine-max",
+      "params": {
+        "target": "maxSeries(adv.full,grp.a)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "combine-min",
+      "params": {
+        "target": "minSeries(adv.full,grp.a)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "combine-diff",
+      "params": {
+        "target": "diffSeries(adv.full,grp.a)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "combine-missing-operand",
+      "params": {
+        "target": "sumSeries(adv.full,adv.gap)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "combine-wildcard",
+      "params": {
+        "target": "averageSeries(grp.*)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "combine-scalar-arg-error",
+      "params": {
+        "target": "sumSeries(adv.full,2)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "gaps-keepLastValue",
+      "params": {
+        "target": "keepLastValue(adv.gap)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "gaps-keepLastValue-limit",
+      "params": {
+        "target": "keepLastValue(adv.gap,1)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "gaps-transformNull",
+      "params": {
+        "target": "transformNull(adv.gap)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "gaps-transformNull-negative",
+      "params": {
+        "target": "transformNull(adv.gap,-1)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "counter-derivative",
+      "params": {
+        "target": "derivative(adv.counter)",
+        "from": "@BASE",
+        "until": "@BASE+360",
+        "format": "json"
+      }
+    },
+    {
+      "id": "counter-nonNegativeDerivative",
+      "params": {
+        "target": "nonNegativeDerivative(adv.counter)",
+        "from": "@BASE",
+        "until": "@BASE+360",
+        "format": "json"
+      }
+    },
+    {
+      "id": "divide-zero",
+      "params": {
+        "target": "divideSeries(adv.full,adv.zeros)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "divide-missing-divisor",
+      "params": {
+        "target": "divideSeries(adv.full,adv.missing)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "divide-multiple-divisors-error",
+      "params": {
+        "target": "divideSeries(adv.full,grp.*)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "movingAverage-2",
+      "params": {
+        "target": "movingAverage(adv.full,2)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "movingAverage-3",
+      "params": {
+        "target": "movingAverage(adv.full,3)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "movingAverage-duration",
+      "params": {
+        "target": "movingAverage(adv.full,\"2min\")",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "movingAverage-zero-error",
+      "params": {
+        "target": "movingAverage(adv.full,0)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "movingAverage-negative-error",
+      "params": {
+        "target": "movingAverage(adv.full,-1)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "movingAverage-legacy",
+      "params": {
+        "target": "movingAverage(adv.full,2)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      },
+      "profiles": [
+        "graphite-api"
+      ]
+    },
+    {
+      "id": "summarize-sum",
+      "params": {
+        "target": "summarize(adv.full,\"2min\",\"sum\")",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "summarize-gap",
+      "params": {
+        "target": "summarize(adv.gap,\"2min\",\"sum\")",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "summarize-avg",
+      "params": {
+        "target": "summarize(adv.full,\"2min\",\"avg\")",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "summarize-min",
+      "params": {
+        "target": "summarize(adv.full,\"2min\",\"min\")",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "summarize-max",
+      "params": {
+        "target": "summarize(adv.full,\"2min\",\"max\")",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "summarize-last",
+      "params": {
+        "target": "summarize(adv.full,\"2min\",\"last\")",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "summarize-1min",
+      "params": {
+        "target": "summarize(adv.full,\"1min\",\"sum\")",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "alias",
+      "params": {
+        "target": "alias(adv.full,'CPU')",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "aliasByNode-0",
+      "params": {
+        "target": "aliasByNode(adv.full,0)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "aliasByNode-1",
+      "params": {
+        "target": "aliasByNode(adv.full,1)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "aliasByNode-negative",
+      "params": {
+        "target": "aliasByNode(adv.full,-1)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "aliasByNode-multi",
+      "params": {
+        "target": "aliasByNode(adv.full,0,1)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "aliasByNode-out-of-range-error",
+      "params": {
+        "target": "aliasByNode(adv.full,9)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "tags-direct",
+      "params": {
+        "target": "adv.tagged.cpu;host=web1;region=us",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      },
+      "profiles": [
+        "graphite-web"
+      ]
+    },
+    {
+      "id": "tags-direct-unsorted-query",
+      "params": {
+        "target": "adv.tagged.cpu;region=us;host=web1",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      },
+      "profiles": [
+        "graphite-web"
+      ]
+    },
+    {
+      "id": "tags-seriesByTag-name",
+      "params": {
+        "target": "seriesByTag('name=adv.tagged.cpu')",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      },
+      "profiles": [
+        "graphite-web"
+      ]
+    },
+    {
+      "id": "tags-seriesByTag-host",
+      "params": {
+        "target": "seriesByTag('name=adv.tagged.cpu','host=web1')",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      },
+      "profiles": [
+        "graphite-web"
+      ]
+    },
+    {
+      "id": "tags-seriesByTag-missing",
+      "params": {
+        "target": "seriesByTag('name=adv.missing')",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      },
+      "profiles": [
+        "graphite-web"
+      ]
+    },
+    {
+      "id": "tags-seriesByTag-invalid-expr",
+      "params": {
+        "target": "seriesByTag('broken')",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      },
+      "profiles": [
+        "graphite-web"
+      ]
+    },
+    {
+      "id": "syntax-whitespace",
+      "params": {
+        "target": "sumSeries(adv.full, grp.a)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "syntax-uppercase-function",
+      "params": {
+        "target": "SCALE(adv.full,2)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "syntax-unknown-function",
+      "params": {
+        "target": "madeUpFunction(adv.full)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "syntax-unterminated",
+      "params": {
+        "target": "scale(adv.full,2",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "syntax-numeric-target",
+      "params": {
+        "target": "42",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "time-relative",
+      "params": {
+        "target": "adv.full",
+        "from": "-1h",
+        "until": "-50min",
+        "format": "json"
+      }
+    },
+    {
+      "id": "time-now-offset",
+      "params": {
+        "target": "adv.full",
+        "from": "now-1h",
+        "until": "now-50min",
+        "format": "json"
+      }
+    },
+    {
+      "id": "time-invalid-unit",
+      "params": {
+        "target": "adv.full",
+        "from": "-60m",
+        "until": "-50min",
+        "format": "json"
+      },
+      "note": "Graphite-web rejects unit m; Rust accepts it as minutes"
+    },
+    {
+      "id": "time-midnight",
+      "params": {
+        "target": "adv.full",
+        "from": "midnight",
+        "until": "@BASE+300",
+        "format": "json"
+      },
+      "note": "graphite ATTime formats beyond Unix/relative are outside contract 3.2"
+    },
+    {
+      "id": "time-tz-invalid",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json",
+        "tz": "Bogus/Zone"
+      },
+      "note": "profile-dependent: graphite-api 400, graphite-web ignores tz"
+    },
+    {
+      "id": "values-nonfinite",
+      "params": {
+        "target": "adv.mixed",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "values-allnonfinite",
+      "params": {
+        "target": "adv.allnan",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "jsonp",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json",
+        "jsonp": "cb"
+      },
+      "note": "JSONP wrapping"
+    },
+    {
+      "id": "format-bogus",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "bogus"
+      }
+    },
+    {
+      "id": "option-noNullPoints",
+      "params": {
+        "target": "adv.gap",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json",
+        "noNullPoints": "1"
+      },
+      "out_of_scope": true
+    },
+    {
+      "id": "option-maxDataPoints-2",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json",
+        "maxDataPoints": "2"
+      },
+      "out_of_scope": true
+    },
+    {
+      "id": "option-maxDataPoints-0",
+      "params": {
+        "target": "adv.full",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json",
+        "maxDataPoints": "0"
+      },
+      "out_of_scope": true
+    },
+    {
+      "id": "error-missing-target",
+      "params": {
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      },
+      "note": "graphite-web returns 200 [], graphite-api 400"
+    }
+  ]
+}

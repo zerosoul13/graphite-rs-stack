@@ -1,0 +1,446 @@
+{
+  "api:graphite-api:aliasByNode-out-of-range-error": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:combine-scalar-arg-error": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:divide-multiple-divisors-error": {
+    "issue": "BRO-50",
+    "note": "Legacy graphite-api 1.1.3 error/status or wall-clock `now` behavior differs from Rust; tracked with the edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:format-bogus": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:gaps-keepLastValue": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:gaps-keepLastValue-limit": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:gaps-transformNull": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:gaps-transformNull-negative": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:movingAverage-negative-error": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:movingAverage-zero-error": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:offset-small-factor": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-api:option-maxDataPoints-0": {
+    "issue": "BRO-48",
+    "note": "Contract \u00a76 explicitly excludes query options not exercised by the suite (maxDataPoints/noNullPoints); recorded as known divergence, no claim upgrade or downgrade",
+    "status": "out-of-scope"
+  },
+  "api:graphite-api:option-maxDataPoints-2": {
+    "issue": "BRO-48",
+    "note": "Contract \u00a76 explicitly excludes query options not exercised by the suite (maxDataPoints/noNullPoints); recorded as known divergence, no claim upgrade or downgrade",
+    "status": "out-of-scope"
+  },
+  "api:graphite-api:option-noNullPoints": {
+    "issue": "BRO-48",
+    "note": "Contract \u00a76 explicitly excludes query options not exercised by the suite (maxDataPoints/noNullPoints); recorded as known divergence, no claim upgrade or downgrade",
+    "status": "out-of-scope"
+  },
+  "api:graphite-api:raw-empty-equal-bounds": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-api:raw-leading-gap": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:raw-no-samples-window": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:raw-reversed-bounds": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-api:scale-large-factor": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-api:scale-small-factor": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-api:summarize-1min": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:summarize-avg": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:summarize-gap": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:summarize-last": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:summarize-max": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:summarize-min": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:summarize-sum": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-api:syntax-numeric-target": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:syntax-unknown-function": {
+    "issue": "BRO-50",
+    "note": "Legacy graphite-api 1.1.3 error/status or wall-clock `now` behavior differs from Rust; tracked with the edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:syntax-unterminated": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:syntax-uppercase-function": {
+    "issue": "BRO-50",
+    "note": "Legacy graphite-api 1.1.3 error/status or wall-clock `now` behavior differs from Rust; tracked with the edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:time-invalid-unit": {
+    "issue": "BRO-50",
+    "note": "Legacy graphite-api 1.1.3 error/status or wall-clock `now` behavior differs from Rust; tracked with the edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:time-midnight": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:time-now-offset": {
+    "issue": "BRO-50",
+    "note": "Legacy graphite-api 1.1.3 error/status or wall-clock `now` behavior differs from Rust; tracked with the edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:time-tz-invalid": {
+    "issue": "BRO-50",
+    "note": "Legacy graphite-api 1.1.3 error/status or wall-clock `now` behavior differs from Rust; tracked with the edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:values-allnonfinite": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-api:values-nonfinite": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:aliasByNode-out-of-range-error": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-web:combine-scalar-arg-error": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-web:error-missing-target": {
+    "issue": "BRO-50",
+    "note": "graphite-web returns 200 [] for a missing target while legacy graphite-api and Rust return 400; profile error-semantics decision tracked",
+    "status": "tracked"
+  },
+  "api:graphite-web:format-bogus": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-web:gaps-keepLastValue": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:gaps-keepLastValue-limit": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:gaps-transformNull": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:gaps-transformNull-negative": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:movingAverage-negative-error": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-web:movingAverage-zero-error": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-web:offset-small-factor": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:option-maxDataPoints-0": {
+    "issue": "BRO-48",
+    "note": "Contract \u00a76 explicitly excludes query options not exercised by the suite (maxDataPoints/noNullPoints); recorded as known divergence, no claim upgrade or downgrade",
+    "status": "out-of-scope"
+  },
+  "api:graphite-web:option-maxDataPoints-2": {
+    "issue": "BRO-48",
+    "note": "Contract \u00a76 explicitly excludes query options not exercised by the suite (maxDataPoints/noNullPoints); recorded as known divergence, no claim upgrade or downgrade",
+    "status": "out-of-scope"
+  },
+  "api:graphite-web:option-noNullPoints": {
+    "issue": "BRO-48",
+    "note": "Contract \u00a76 explicitly excludes query options not exercised by the suite (maxDataPoints/noNullPoints); recorded as known divergence, no claim upgrade or downgrade",
+    "status": "out-of-scope"
+  },
+  "api:graphite-web:raw-empty-equal-bounds": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:raw-leading-gap": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:raw-no-samples-window": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:raw-reversed-bounds": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:scale-large-factor": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:scale-small-factor": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:summarize-1min": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:summarize-avg": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:summarize-gap": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:summarize-last": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:summarize-max": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:summarize-min": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:summarize-sum": {
+    "issue": "BRO-49",
+    "note": "Pinned oracle render-grid behavior conflicts with contract DROP-API-02/DROP-FN-05 wording; contract change-control decision required before changing Rust semantics",
+    "status": "tracked"
+  },
+  "api:graphite-web:syntax-numeric-target": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-web:syntax-unterminated": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-web:syntax-uppercase-function": {
+    "note": "Rust function lookup is now case-sensitive like Graphite's registry; `SCALE(...)` returns HTTP 400",
+    "status": "fixed"
+  },
+  "api:graphite-web:tags-direct": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:tags-direct-unsorted-query": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:tags-seriesByTag-host": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:tags-seriesByTag-invalid-expr": {
+    "issue": "BRO-50",
+    "note": "Invalid tag expression raises HTTP 500 in graphite-web vs 400 JSON error in Rust; tracked with the error-semantics edge list",
+    "status": "tracked"
+  },
+  "api:graphite-web:tags-seriesByTag-missing": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:tags-seriesByTag-name": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:time-invalid-unit": {
+    "note": "Rust now rejects Graphite-invalid duration unit `m` with HTTP 400 like graphite-web",
+    "status": "fixed"
+  },
+  "api:graphite-web:time-midnight": {
+    "issue": "BRO-50",
+    "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
+    "status": "tracked"
+  },
+  "api:graphite-web:values-allnonfinite": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "api:graphite-web:values-nonfinite": {
+    "note": "Matched pinned oracle after BRO-48 fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "cache:name-edge-dot-segments": {
+    "issue": "BRO-51",
+    "note": "Oracle Whisper path layout collapses empty dot segments; ClickHouse stores raw metric names; decision tracked for go-carbon-rs",
+    "status": "tracked"
+  },
+  "cache:name-edge-nul-and-length": {
+    "note": "NUL-byte and over-long Whisper path/filename names are now dropped like go-carbon v0.19.1 (regression tests in go-carbon-rs)",
+    "status": "fixed"
+  },
+  "cache:plaintext-malformed": {
+    "note": "Malformed-line handling matches oracle across the hostile line matrix",
+    "status": "fixed"
+  },
+  "relay:config:empty-destination-matcher-notPrefix": {
+    "note": "Empty destination matcher values now fail startup like the pinned carbon-relay-ng tokenizer",
+    "status": "fixed"
+  },
+  "relay:config:empty-destination-matcher-notRegex": {
+    "note": "Empty destination matcher values now fail startup like the pinned carbon-relay-ng tokenizer",
+    "status": "fixed"
+  },
+  "relay:config:empty-destination-matcher-notSub": {
+    "note": "Empty destination matcher values now fail startup like the pinned carbon-relay-ng tokenizer",
+    "status": "fixed"
+  },
+  "relay:config:empty-destination-matcher-prefix": {
+    "note": "Empty destination matcher values now fail startup like the pinned carbon-relay-ng tokenizer",
+    "status": "fixed"
+  },
+  "relay:config:empty-destination-matcher-regex": {
+    "note": "Empty destination matcher values now fail startup like the pinned carbon-relay-ng tokenizer",
+    "status": "fixed"
+  },
+  "relay:config:empty-destination-matcher-sub": {
+    "note": "Empty destination matcher values now fail startup like the pinned carbon-relay-ng tokenizer",
+    "status": "fixed"
+  },
+  "relay:config:zero-flush": {
+    "note": "Zero values for numeric destination options are now accepted where upstream accepts them (reconn=0 still fails fast like upstream's startup panic)",
+    "status": "fixed"
+  },
+  "relay:config:zero-iobuf": {
+    "note": "Zero values for numeric destination options are now accepted where upstream accepts them (reconn=0 still fails fast like upstream's startup panic)",
+    "status": "fixed"
+  },
+  "relay:config:zero-spoolbuf": {
+    "note": "Zero values for numeric destination options are now accepted where upstream accepts them (reconn=0 still fails fast like upstream's startup panic)",
+    "status": "fixed"
+  },
+  "relay:config:zero-spoolmaxbytesperfile": {
+    "note": "Zero values for numeric destination options are now accepted where upstream accepts them (reconn=0 still fails fast like upstream's startup panic)",
+    "status": "fixed"
+  },
+  "relay:config:zero-spoolsyncevery": {
+    "note": "Zero values for numeric destination options are now accepted where upstream accepts them (reconn=0 still fails fast like upstream's startup panic)",
+    "status": "fixed"
+  },
+  "relay:config:zero-spoolsyncperiod": {
+    "note": "Zero values for numeric destination options are now accepted where upstream accepts them (reconn=0 still fails fast like upstream's startup panic)",
+    "status": "fixed"
+  },
+  "relay:wire:spool-outage-burst-50": {
+    "note": "ADR 0005 deliberate difference: upstream 10-slot intake drops burst points during an outage (45/50 delivered) while Rust absorbs and replays all 50; not a defect and not part of the drop-in claim",
+    "status": "deliberate-out-of-scope"
+  },
+  "stack:stack-leading-gap": {
+    "issue": "BRO-49",
+    "note": "End-to-end render grid leading-null/empty-window behavior follows the tracked graphite-api-rs DROP-API-02 contract conflict",
+    "status": "tracked"
+  },
+  "stack:stack-retention-recent": {
+    "issue": "BRO-49",
+    "note": "End-to-end render grid leading-null/empty-window behavior follows the tracked graphite-api-rs DROP-API-02 contract conflict",
+    "status": "tracked"
+  },
+  "stack:stack-summarize-gap": {
+    "issue": "BRO-49",
+    "note": "End-to-end render grid leading-null/empty-window behavior follows the tracked graphite-api-rs DROP-API-02 contract conflict",
+    "status": "tracked"
+  }
+}
