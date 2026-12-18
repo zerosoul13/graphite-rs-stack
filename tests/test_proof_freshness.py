@@ -621,17 +621,41 @@ class ProofFreshnessTests(unittest.TestCase):
         )
         git("add", ".")
         git("commit", "-q", "-m", "behavior change")
+        evidence_date = subprocess.run(
+            [
+                "git",
+                "log",
+                "-1",
+                "--format=%cs",
+                "--",
+                "crates/relay/src",
+                "docs/contract",
+                "docs/adr",
+            ],
+            cwd=str(relay),
+            env=env,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
         code, output = self.fx.run(
             "--component",
             "relay",
             "--base-ref",
             "HEAD~1",
+            "--today",
+            evidence_date,
         )
         self.assertEqual(code, 1)
         self.assertIn("[behavior-drift]", output)
         # Updating the matrix/evidence in the same PR clears the drift gate.
-        (relay / "README.md").write_text(
-            (relay / "README.md").read_text() + "\nEvidence refreshed.\n"
+        readme = relay / "README.md"
+        readme.write_text(
+            readme.read_text().replace(
+                "Proof last verified `2026-12-17`",
+                f"Proof last verified `{evidence_date}`",
+            )
+            + "\nEvidence refreshed.\n"
         )
         git("add", ".")
         git("commit", "-q", "-m", "update matrix")
@@ -640,6 +664,8 @@ class ProofFreshnessTests(unittest.TestCase):
             "relay",
             "--base-ref",
             "HEAD~2",
+            "--today",
+            evidence_date,
         )
         self.assertEqual(code, 0, output)
 
