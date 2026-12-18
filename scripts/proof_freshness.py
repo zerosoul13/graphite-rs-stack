@@ -604,15 +604,24 @@ def load_reports(ctx: Context) -> None:
             if not isinstance(commit, str) or not HEX40_RE.fullmatch(commit):
                 ctx.error("report", f"report {report_id} has no full component commit")
             else:
+                pin_refresh = data.get("pin_refresh")
+                known_pins = _component_pin_commits(ctx)
                 for comp in ctx.manifest.get("components", []):
                     if comp["name"] in info["components"]:
                         expected = comp.get("code_pin", {}).get("value")
                         if expected and commit != expected:
-                            ctx.error(
-                                "oracle-pin",
-                                f"report {report_id} commit {commit} does not match "
-                                f"{comp['name']} pin {expected}",
+                            historical = (
+                                isinstance(pin_refresh, dict)
+                                and pin_refresh.get("status") == "not-rerun"
+                                and pin_refresh.get("current_pin") == expected
+                                and commit in known_pins
                             )
+                            if not historical:
+                                ctx.error(
+                                    "oracle-pin",
+                                    f"report {report_id} commit {commit} does not match "
+                                    f"{comp['name']} pin {expected}",
+                                )
             results = data.get("results")
             if not isinstance(results, dict) or not results:
                 ctx.error("report", f"report {report_id} has no recorded results")

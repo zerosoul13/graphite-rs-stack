@@ -3,7 +3,7 @@
 
 Checks performed against a running Compose stack:
 
-1. Baseline: ingest `/readyz` and carbon-relay `/readyz` are 200 and
+1. Baseline: ingest, carbon-relay, and graphite-api `/readyz` are 200 and
    (optionally) every Compose service reports healthy.
 2. ClickHouse outage: stop the ClickHouse container, wait for ingest
    `/readyz` to turn 503 (and, with ``--require-container-health``, for the
@@ -11,8 +11,9 @@ Checks performed against a running Compose stack:
    wait for 200/healthy again.
 3. Write-path outage while reads still work: rename the metrics table so a
    shallow ``SELECT 1`` ping would still succeed while writes/table access are
-   broken. Wait for ingest `/readyz` to turn 503 (and unhealthy), rename the
-   table back, then wait for 200/healthy again.
+   broken. Wait for ingest and graphite-api `/readyz` to turn 503 (and both
+   container healths to become unhealthy), rename the table back, then wait for
+   200/healthy again on both.
 4. Relay destination outage: stop the ingest container so the relay's
    configured TCP destination is unreachable. Wait for carbon-relay `/readyz`
    to turn 503 (and, with ``--require-container-health``, for the carbon-relay
@@ -169,11 +170,13 @@ def compose_health(
     return health
 
 
-def readyz(urls: Dict[str, str]) -> Tuple[Optional[int], str]:
+def readyz(
+    urls: Dict[str, str], service: str = "ingest"
+) -> Tuple[Optional[int], str]:
     try:
-        # go-carbon-rs probes ClickHouse with its configured timeout (10s in
-        # deploy/go-carbon/go-carbon.conf), so allow more than that here.
-        response = http_request(urls["ingest"] + "/readyz", timeout=15.0)
+        # go-carbon-rs and graphite-api-rs probe ClickHouse with their
+        # configured timeouts (10s/15s), so allow more than that here.
+        response = http_request(urls[service] + "/readyz", timeout=15.0)
         return response.status, body_snippet(response, 300)
     except Exception as error:  # noqa: BLE001 - collect as diagnostic
         return None, str(error)
@@ -216,9 +219,15 @@ def _wait_probe(
 
 
 def wait_readyz(
-    urls: Dict[str, str], expected: int, timeout: float
+    urls: Dict[str, str],
+    expected: int,
+    timeout: float,
+    service: str = "ingest",
 ) -> Tuple[int, str]:
-    return _wait_probe(lambda: readyz(urls), "ingest /readyz", expected, timeout)
+    label = service.replace("_", "-")
+    return _wait_probe(
+        lambda: readyz(urls, service), f"{label} /readyz", expected, timeout
+    )
 
 
 def wait_relay_readyz(
@@ -227,7 +236,6 @@ def wait_relay_readyz(
     return _wait_probe(
         lambda: relay_readyz(urls), "carbon-relay /readyz", expected, timeout
     )
-
 
 def wait_health(
     compose_cmd: str,
@@ -304,17 +312,21 @@ def execute_gate(
     try:
         status, body = wait_readyz(urls, 200, timeout)
         relay_status, relay_body = wait_relay_readyz(urls, 200, timeout)
+        api_status, api_body = wait_readyz(
+            urls, 200, timeout, service="graphite_api"
+        )
         if require_container_health:
             observed = wait_all_healthy(compose_cmd, compose_files, max(timeout, 60.0))
             checks.append(
                 _check(
                     "baseline-healthy",
-                    "All Compose services, ingest /readyz and carbon-relay /readyz report healthy.",
+                    "All Compose services, ingest, carbon-relay, and graphite-api /readyz report healthy.",
                     True,
                     "all healthy",
                     observed,
                     f"all {len(EXPECTED_SERVICES)} services healthy; ingest /readyz HTTP {status} "
-                    f"{body!r}; carbon-relay /readyz HTTP {relay_status} {relay_body!r}",
+                    f"{body!r}; carbon-relay /readyz HTTP {relay_status} {relay_body!r}; "
+                    f"graphite-api /readyz HTTP {api_status} {api_body!r}",
                 )
             )
         else:
@@ -329,6 +341,16 @@ def execute_gate(
                     f"carbon-relay /readyz HTTP {relay_status} {relay_body!r}",
                 )
             )
+        checks.append(
+            _check(
+                "baseline-graphite-api-ready",
+                "Graphite API /readyz reports ready before faults are injected.",
+                True,
+                200,
+                api_status,
+                f"graphite-api /readyz HTTP {api_status} {api_body!r}",
+            )
+        )
 
         # --- ClickHouse outage -------------------------------------------------
         stop = compose_run(compose_cmd, compose_files, ["stop", "clickhouse"])
@@ -415,6 +437,32 @@ def execute_gate(
                 detail,
             )
         )
+        api_status, api_body = wait_readyz(
+            urls, 503, min(timeout, 20.0), service="graphite_api"
+        )
+        api_detail = (
+            f"graphite-api /readyz HTTP {api_status} {api_body!r} with {table} renamed "
+            "(SELECT 1 would still succeed)"
+        )
+        if require_container_health:
+            wait_health(
+                compose_cmd,
+                compose_files,
+                "graphite-api",
+                "unhealthy",
+                max(timeout, 45.0),
+            )
+            api_detail += "; container health unhealthy"
+        checks.append(
+            _check(
+                "write-path-api-unhealthy",
+                "Renaming the metrics table makes graphite-api /readyz (and container health) fail.",
+                True,
+                503,
+                api_status,
+                api_detail,
+            )
+        )
         rename_table(hold_ref, table_ref)
         table_renamed = False
         status, body = wait_readyz(urls, 200, max(timeout, 30.0))
@@ -436,6 +484,31 @@ def execute_gate(
                 200,
                 status,
                 detail,
+            )
+        )
+        api_status, api_body = wait_readyz(
+            urls, 200, max(timeout, 30.0), service="graphite_api"
+        )
+        api_detail = (
+            f"graphite-api /readyz HTTP {api_status} {api_body!r} after restoring {table}"
+        )
+        if require_container_health:
+            wait_health(
+                compose_cmd,
+                compose_files,
+                "graphite-api",
+                "healthy",
+                max(timeout, 45.0),
+            )
+            api_detail += "; container health healthy"
+        checks.append(
+            _check(
+                "write-path-api-recovery",
+                "Restoring the metrics table returns graphite-api to ready and healthy.",
+                True,
+                200,
+                api_status,
+                api_detail,
             )
         )
 

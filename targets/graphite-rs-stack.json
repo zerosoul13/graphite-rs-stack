@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "graphite-rs-stack",
-  "description": "Brownfield graphite-rs-stack Compose deployment: go-carbon-rs ingestion port (pinned commit), graphite-api-rs Graphite query/render API (pinned commit 7935366), ClickHouse, graphite-web, Prometheus, and Grafana. Claims plaintext and pickle ingest, render, tags/seriesByTag, ClickHouse storage, and go-carbon-rs config checks.",
+  "description": "Brownfield graphite-rs-stack Compose deployment: go-carbon-rs ingestion port (pinned commit), graphite-api-rs Graphite query/render API (pinned commit ae8557b), ClickHouse, graphite-web, Prometheus, and Grafana. Claims plaintext and pickle ingest, render, tags/seriesByTag, ClickHouse storage, and go-carbon-rs config checks.",
   "profile": "graphite-web",
   "oracles": {
     "expected": "reference-graphite",
