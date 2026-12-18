@@ -252,6 +252,17 @@ Lean 4 proofs should model these normative obligations directly, with the pinned
 
 A proof may abstract away implementation details, but it MUST not contradict a clause or uncovered behavior without a recorded contract change. The executable suite is the release cross-check for the Lean model.
 
+Model-level theorems in `proofs/lean` and component proof directories do **not**
+by themselves establish that the Rust implementation refines the model. A
+capability may be labelled **Proven drop-in** only after an implementation
+refinement proof exists and CI validates it under
+[ADR 0002](../adr/0002-lean-implementation-refinement-proof-bar.md) and
+[`docs/plan/lean-implementation-refinement.md`](../plan/lean-implementation-refinement.md).
+Each component maintains one proof-status table per contract clause in
+`docs/proof-status.md`; the README Proof Wall and clause table use only the
+five shared statuses (`Proven drop-in / Tested (proof pending) / Partial / Gap /
+Out of scope`).
+
 ## 9. Change Control and Review
 
 The contract uses semantic-like versioning:
@@ -268,6 +279,7 @@ Rules:
 4. A target is release-ready only when CI runs the applicable signals and produces exit code `0` with no failed or errored observations.
 5. Product-owner approval on `BRO-1` on 2026-12-17 records this version as the reviewed contract. Any later semantic change requires a new contract version and must update the referenced port and proof tasks together.
 6. An oracle pin change MUST be reviewed under this section, recorded in an ADR under `docs/adr/`, and applied together to `oracles/pins.json`, `docs/oracle-matrix.md`, the pin tables in Section 2, target `oracles` metadata, reference Dockerfiles, and component oracle build scripts. `scripts/check_oracle_pins.py` enforces this consistency in CI, and the nightly drift watch reports newer upstream releases without silently upgrading any pin.
+7. A contract change, new clause, or evidence change MUST update the affected component's `docs/proof-status.md` clause table and README compatibility matrix in the same change. A **Proven drop-in** row requires a machine-checked Lean implementation-refinement proof recorded in `proofs/lean/refinement-manifest.json` with matching Rust source hashes; `scripts/proof_freshness.py` enforces the clause table schema, complete clause coverage, status vocabulary, evidence references, and the no-false-proven rule. Removing or weakening a clause's proof obligation requires an ADR amendment under this section.
 
 Review checklist:
 
