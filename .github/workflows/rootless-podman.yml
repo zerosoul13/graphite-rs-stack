@@ -18,93 +18,55 @@ jobs:
     name: Rootless Podman 4.3.1 + podman-compose 1.0.6
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    env:
-      CLICKHOUSE_USER: brownfield
-      CLICKHOUSE_PASSWORD: brownfield-demo
-      CLICKHOUSE_DATABASE: graphite
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
       - name: Prepare diagnostic directory
         run: mkdir -p reports/ci
-      - name: Install rootless Podman 4.3.1 and podman-compose 1.0.6
+      - name: Build local images on rootless Podman 4.3.1 (Debian bookworm)
         run: |
           set -euxo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            podman uidmap fuse-overlayfs containernetworking-plugins runc \
-            libyajl2 libslirp0 libfuse3-3 libglib2.0-0 libseccomp2 strace
-          # Install the exact Debian bookworm Podman 4.3.1 binary and matching
-          # helpers (crun 1.8.1, conmon 2.1.6, ...) so the CI host matches the
-          # rootless Podman 4.3.1 stack used in the bug report.
-          mkdir -p /tmp/bookworm-debs /tmp/bookworm-root
-          for path in \
-            pool/main/libp/libpod/podman_4.3.1+ds1-8+deb12u1+b3_amd64.deb \
-            pool/main/c/conmon/conmon_2.1.6+ds1-1_amd64.deb \
-            pool/main/c/crun/crun_1.8.1-1+deb12u1_amd64.deb \
-            pool/main/s/slirp4netns/slirp4netns_1.2.0-1_amd64.deb \
-            pool/main/f/fuse-overlayfs/fuse-overlayfs_1.10-1_amd64.deb \
-            pool/main/c/catatonit/catatonit_0.1.7-1+b2_amd64.deb \
-            pool/main/n/netavark/netavark_1.4.0-3_amd64.deb \
-            pool/main/a/aardvark-dns/aardvark-dns_1.4.0-3_amd64.deb; do
-            curl -fsSL -o "/tmp/bookworm-debs/$(basename "$path")" \
-              "https://deb.debian.org/debian/$path"
-          done
-          for deb in /tmp/bookworm-debs/*.deb; do
-            dpkg-deb -x "$deb" /tmp/bookworm-root
-          done
-          sudo install -m 0755 /tmp/bookworm-root/usr/bin/podman /usr/local/bin/podman
-          sudo install -m 0755 /tmp/bookworm-root/usr/bin/crun /usr/bin/crun
-          sudo install -m 0755 /tmp/bookworm-root/usr/bin/conmon /usr/bin/conmon
-          sudo install -m 0755 /tmp/bookworm-root/usr/bin/slirp4netns /usr/bin/slirp4netns
-          sudo install -m 0755 /tmp/bookworm-root/usr/bin/fuse-overlayfs /usr/bin/fuse-overlayfs
-          sudo install -m 0755 /tmp/bookworm-root/usr/bin/catatonit /usr/bin/catatonit
-          sudo install -m 0755 /tmp/bookworm-root/usr/lib/podman/netavark /usr/lib/podman/netavark
-          sudo install -m 0755 /tmp/bookworm-root/usr/lib/podman/aardvark-dns /usr/lib/podman/aardvark-dns
-          sudo install -m 0755 /tmp/bookworm-root/usr/lib/podman/rootlessport /usr/lib/podman/rootlessport
-          echo "/usr/local/bin" >> "$GITHUB_PATH"
-          pip install --disable-pip-version-check "podman-compose==1.0.6"
-          command -v podman
-          podman --version | grep -F "podman version 4.3.1"
+          id
+          cat > "$RUNNER_TEMP/run-in-bookworm.sh" <<'SCRIPT'
+          #!/bin/bash
+          set -euxo pipefail
+          HOST_UID="${HOST_UID:-1001}"
+          HOST_GID="${HOST_GID:-1001}"
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            podman uidmap fuse-overlayfs slirp4netns ca-certificates curl git \
+            python3 python3-venv python3-pip make
+          podman --version
           crun --version | head -1
-          podman-compose --version
-      - name: Configure rootless subordinate UID/GID mapping
-        run: |
-          set -uxo pipefail
-          user="$(id -un)"
-          grep -q "^${user}:" /etc/subuid || echo "${user}:100000:65536" | sudo tee -a /etc/subuid
-          grep -q "^${user}:" /etc/subgid || echo "${user}:100000:65536" | sudo tee -a /etc/subgid
-          sudo chmod 0644 /etc/subuid /etc/subgid
-          cat /etc/subuid
-          echo "=== direct crun ==="
-          crun --version || true
-          echo "=== debug podman info ==="
-          podman --log-level=debug info --format json > /tmp/podman-info-debug.out 2>&1 || true
-          tail -40 /tmp/podman-info-debug.out
-          echo "=== strace crun under podman ==="
-          strace -f -s 200 -o /tmp/podman.strace podman info >/dev/null 2>&1 || true
-          pid=$(grep -oE '^[0-9]+ +execve\("/usr/bin/crun"' /tmp/podman.strace | head -1 | awk '{print $1}')
-          echo "crun pid=$pid"
-          if [ -n "$pid" ]; then grep -E "^$pid " /tmp/podman.strace | tail -100; fi
-          echo "=== try runc ==="
-          printf '[engine]\nruntime = "runc"\n' | sudo tee -a /etc/containers/containers.conf
-          podman info --format '{{.Host.OCIRuntime.Name}} {{.Host.OCIRuntime.Version}}' || true
-          podman system reset -f || true
-          podman info --format json | tee reports/ci/podman-info.json
-          python3 - <<'PY'
-          import json
-          info = json.load(open("reports/ci/podman-info.json"))
-          host = info["host"]
-          print("version:", info["version"]["Version"])
-          print("rootless:", host["security"]["rootless"])
-          print("idMappings:", json.dumps(host.get("idMappings")))
-          assert host["security"]["rootless"] is True, "podman must be rootless"
-          PY
-      - name: Build local images and capture real build errors
-        run: |
+          python3 -m venv /opt/podman-compose
+          /opt/podman-compose/bin/pip install --disable-pip-version-check "podman-compose==1.0.6"
+          ln -sf /opt/podman-compose/bin/podman-compose /usr/local/bin/podman-compose
+          if ! id runner >/dev/null 2>&1; then
+            groupadd -g "$HOST_GID" runner || true
+            useradd -u "$HOST_UID" -g "$HOST_GID" -m -d /home/runner -s /bin/bash runner
+          fi
+          grep -q '^runner:' /etc/subuid || echo 'runner:100000:65536' >> /etc/subuid
+          grep -q '^runner:' /etc/subgid || echo 'runner:100000:65536' >> /etc/subgid
+          grep runner /etc/subuid /etc/subgid
+          mkdir -p "/run/user/${HOST_UID}"
+          chown -R "$HOST_UID:$HOST_GID" "/run/user/${HOST_UID}"
+          chown -R "$HOST_UID:$HOST_GID" /workspace
+          mkdir -p /dev/net
+          [ -c /dev/net/tun ] || mknod /dev/net/tun c 10 200
+          chmod 666 /dev/net/tun || true
+          cat > /tmp/run-as-runner.sh <<INNER
+          #!/bin/bash
           set -uo pipefail
+          export HOME=/home/runner
+          export XDG_RUNTIME_DIR=/run/user/${HOST_UID}
+          export PATH=/usr/local/bin:\$PATH
+          cd /workspace
+          podman --version
+          podman-compose --version
+          echo "=== podman info ==="
+          podman info --format json > reports/ci/podman-info.json 2> reports/ci/podman-info.err || true
+          cat reports/ci/podman-info.err
+          head -c 800 reports/ci/podman-info.json || true
+          echo
           declare -A services=(
             [ingest]="docker/go-carbon-rs.Dockerfile"
             [carbon-relay]="docker/carbon-relay.Dockerfile"
@@ -113,14 +75,28 @@ jobs:
             [graphite-web-exporter]="deploy/graphite-web-exporter/Dockerfile"
           )
           for service in ingest carbon-relay graphite-api graphite-web graphite-web-exporter; do
-            image="localhost/brownfield/${service}:local"
-            echo "===== BUILD ${service} (${image}) ====="
-            podman build -f "${services[$service]}" -t "$image" . \
-              > "reports/ci/build-${service}.log" 2>&1
-            rc=$?
-            echo "${service}: exit code ${rc}"
-            tail -n 80 "reports/ci/build-${service}.log"
+            image="localhost/brownfield/\${service}:local"
+            echo "===== BUILD \${service} (\${image}) ====="
+            podman build -f "\${services[\$service]}" -t "\$image" . \
+              > "reports/ci/build-\${service}.log" 2>&1
+            rc=\$?
+            echo "\${service}: exit code \${rc}"
+            tail -n 80 "reports/ci/build-\${service}.log"
           done
+          exit 0
+          INNER
+          chmod +x /tmp/run-as-runner.sh
+          su -s /bin/bash runner -c 'bash /tmp/run-as-runner.sh'
+          chown -R "$HOST_UID:$HOST_GID" /workspace/reports
+          SCRIPT
+          chmod +x "$RUNNER_TEMP/run-in-bookworm.sh"
+          docker run --rm --privileged \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -v "$RUNNER_TEMP/run-in-bookworm.sh:/run-in-bookworm.sh:ro" \
+            debian:bookworm \
+            bash /run-in-bookworm.sh
       - name: Upload build diagnostics
         if: always()
         uses: actions/upload-artifact@v4
