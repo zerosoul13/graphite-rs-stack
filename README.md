@@ -199,7 +199,7 @@ podman compose -f compose.yaml up -d --build
 python3 scripts/ready.py
 python3 scripts/seed.py
 ./scripts/verify.sh
-podman compose -f compose.yaml down --remove-orphans
+make down
 ```
 
 To use a different Compose command or extra Compose files:

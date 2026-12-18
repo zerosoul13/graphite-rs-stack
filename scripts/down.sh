@@ -21,7 +21,10 @@ done
 COMPOSE_CMD="$(require_compose_cmd)"
 COMPOSE_FILES="${COMPOSE_FILES:--f compose.yaml}"
 
-DOWN_ARGS=(down --remove-orphans)
+DOWN_ARGS=(down)
+if compose_supports_flag "$COMPOSE_CMD" --remove-orphans down; then
+  DOWN_ARGS+=(--remove-orphans)
+fi
 if [ "$VOLUMES" -eq 1 ]; then
   DOWN_ARGS+=(-v)
 fi

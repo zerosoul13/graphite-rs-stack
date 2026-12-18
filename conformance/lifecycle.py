@@ -49,7 +49,12 @@ def resolve_compose_command(target: Target) -> List[str]:
     if configured is not None:
         candidates = [list(configured)]
     else:
-        candidates = [["docker", "compose"], ["podman", "compose"], ["docker-compose"]]
+        candidates = [
+            ["docker", "compose"],
+            ["podman", "compose"],
+            ["docker-compose"],
+            ["podman-compose"],
+        ]
     failures: List[str] = []
     for candidate in candidates:
         if not _candidate_exists(candidate):
@@ -68,6 +73,20 @@ def resolve_compose_command(target: Target) -> List[str]:
         "no usable Compose command found; set lifecycle.compose_command in the target config "
         f"({'; '.join(failures)})"
     )
+
+
+def _supports_subcommand_flag(
+    base_command: List[str],
+    cwd: Path,
+    subcommand: str,
+    flag: str,
+) -> bool:
+    try:
+        result = _run_command(base_command + [subcommand, "--help"], cwd, 15.0)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    output = (result.stdout or "") + "\n" + (result.stderr or "")
+    return flag in output
 
 
 def _probe_ready(probe: Dict[str, Any]) -> Tuple[bool, str]:
@@ -177,7 +196,10 @@ class LifecycleSession:
         if self.target.lifecycle is None or self.compose_command is None:
             self.started = False
             return None
-        command = self._base_command() + ["down", "-v", "--remove-orphans"]
+        base_command = self._base_command()
+        command = base_command + ["down", "-v"]
+        if _supports_subcommand_flag(base_command, self.target.root, "down", "--remove-orphans"):
+            command.append("--remove-orphans")
         try:
             result = _run_command(command, self.target.root, self.target.lifecycle["down_timeout_seconds"])
         except (OSError, subprocess.TimeoutExpired) as exc:

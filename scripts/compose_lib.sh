@@ -55,3 +55,17 @@ Or pass the command explicitly:
 MSG
   return 1
 }
+
+compose_supports_flag() {
+  local cmd="$1"
+  local flag="$2"
+  shift 2
+  local help
+  # Word splitting is intentional so cmd can be "podman compose" or "docker compose".
+  # shellcheck disable=SC2086
+  help="$($cmd "$@" --help 2>&1 || true)"
+  case "$help" in
+    *"$flag"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
