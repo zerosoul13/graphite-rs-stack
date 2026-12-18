@@ -28,6 +28,16 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
+      - name: Audit starter configs with the cutover kit
+        run: |
+          python3 scripts/audit_config.py \
+            deploy/carbon-relay/relay.ini \
+            deploy/go-carbon/go-carbon.conf \
+            signals/config-valid/go-carbon.conf
+          if python3 scripts/audit_config.py signals/config-invalid/go-carbon.conf; then
+            echo "expected signals/config-invalid/go-carbon.conf to be rejected" >&2
+            exit 1
+          fi
 
   oracle-pins:
     name: Oracle pin matrix

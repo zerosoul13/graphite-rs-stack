@@ -281,7 +281,7 @@ class ReleaseGateTests(unittest.TestCase):
         write(
             self.stack / "compose.yaml",
             "services:\n  clickhouse:\n    image: clickhouse/clickhouse-server:26.3.78.119\n"
-            "  local:\n    image: brownfield/go-carbon-rs:local\n",
+            "  local:\n    image: localhost/brownfield/go-carbon-rs:local\n",
         )
         sbom = rg.build_sbom(
             "graphite-rs-stack",
@@ -296,7 +296,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertIn("serde", names)
         self.assertIn("clickhouse/clickhouse-server", names)
         self.assertIn("carbon-relay-rs", names)
-        self.assertNotIn("brownfield/go-carbon-rs", names)
+        self.assertNotIn("localhost/brownfield/go-carbon-rs", names)
         serde = next(item for item in sbom["components"] if item["name"] == "serde")
         self.assertEqual(serde["purl"], "pkg:cargo/serde@1.0.0")
         self.assertEqual(serde["hashes"][0]["alg"], "SHA-256")

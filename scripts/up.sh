@@ -15,11 +15,15 @@ for arg in "$@"; do
   esac
 done
 
-COMPOSE_CMD="${COMPOSE_CMD:-${COMPOSE:-podman compose}}"
+# shellcheck source=scripts/compose_lib.sh
+. "$ROOT/scripts/compose_lib.sh"
+
 COMPOSE_FILES="${COMPOSE_FILES:--f compose.yaml}"
 
 if [ "$WAIT_ONLY" -eq 0 ]; then
-  echo "Starting the Brownfield Graphite stack..."
+  COMPOSE_CMD="$(require_compose_cmd)"
+  python3 scripts/preflight.py "$COMPOSE_CMD"
+  echo "Starting the Brownfield Graphite stack with: $COMPOSE_CMD"
   # Word splitting is intentional so COMPOSE_CMD can be "podman compose" or "docker compose".
   # shellcheck disable=SC2086
   $COMPOSE_CMD $COMPOSE_FILES up -d --build

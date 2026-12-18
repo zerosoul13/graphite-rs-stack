@@ -9,6 +9,24 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Added
 
+- BRO-14 proof-gap closure: `docs/adr/0002-lean-implementation-refinement-proof-bar.md`
+  records the five-status proof bar, the definition of Lean implementation
+  refinement, clause-level scope, change control, and the accepted wording
+  sign-off; `docs/plan/lean-implementation-refinement.md` defines the
+  model-to-code relation, trusted computing base, phased plan, and cost
+  estimates.
+- Per-clause proof-status tables (`docs/proof-status.md`) in carbon-relay-rs,
+  go-carbon-rs, and graphite-api-rs, validated by
+  `scripts/proof_freshness.py`: exact schema, complete clause coverage from
+  `docs/proof-wall.json`, status vocabulary, evidence resolution, and
+  `refinement-manifest.json` enforcement (theorem name + Rust source hashes)
+  for any row labelled **Proven drop-in**.
+- `proofs/lean/refinement-manifest.json` is the required record for future
+  implementation-refinement proofs; no clause is **Proven drop-in** yet.
+- Contract change control (`docs/contract/drop-in.md` §8–§9) now states that
+  model-level proofs are not implementation refinement, **Proven drop-in**
+  requires the refinement manifest and gate checks, and contract/evidence
+  changes must update the component clause table and README matrix together.
 - Single enforced release gate for every component and stack-contract tag:
   `scripts/release_gate.py` validates tag/version/CHANGELOG/stack-pin
   consistency, renders release notes with proven surface and known gaps, and
@@ -38,6 +56,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Fixed
 
+- Podman builds no longer fail on unqualified base-image short names: all
+  Compose and Dockerfile images use explicit `docker.io/` references. `apt-get`
+  calls pass `-o APT::Sandbox::User=root` so rootless/nested Podman builds do
+  not fail on `setgroups`/`setegid` when apt drops to `_apt`.
+- Locally built Compose images now use `localhost/brownfield/...` tags, so
+  Podman 4.x does not try to resolve them as registry short names at container
+  start. `scripts/preflight.py` checks rootless Podman subordinate UID/GID
+  mappings before `make up` and exits with host fix instructions when non-root
+  containers would fail with `crun: setgroups: Invalid argument`.
 - `docker/graphite-web.Dockerfile` creates `/opt/graphite` before unpacking the
   fixed `graphite-web` release.
 

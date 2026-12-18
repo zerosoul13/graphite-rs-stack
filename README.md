@@ -53,12 +53,19 @@ and the pinned oracle references below. Missing, stale, or failing evidence is a
 failure, and no row may be labelled **Proven drop-in** without a Lean
 implementation-refinement proof.
 
+Each component also owns a per-clause proof-status table (`docs/proof-status.md`),
+checked by the same gate: exact schema, complete contract-clause coverage, the shared
+status vocabulary, evidence links, and the no-false-proven rule. The definition of
+implementation refinement, model-to-code plan, cost estimates, and the decision are
+recorded in [ADR 0002](docs/adr/0002-lean-implementation-refinement-proof-bar.md) and
+[`docs/plan/lean-implementation-refinement.md`](docs/plan/lean-implementation-refinement.md).
+
 Run the check locally with `make proof-check` (or `python3 scripts/proof_freshness.py`);
 refresh the evidence summary and this table with `make proof-refresh`. The workflow runs
 on pull requests, pushes to `main`, and weekly on a schedule.
 
 <!-- proof-freshness:start -->
-**Proof-freshness check: PASS** — verified 2026-12-17. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
+**Proof-freshness check: PASS** — verified 2026-12-18. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
 
 | Component | Status banner | Matrix link | Latest conformance/parity report | Lean proof status | North-star score |
 | --- | --- | --- | --- | --- | --- |
@@ -68,6 +75,32 @@ on pull requests, pushes to `main`, and weekly on a schedule.
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a857e8`), `Graphite-web` 1.1.10 (`6d5d845`), `graphite-api` 1.1.3 (`00a0e5b`), `Whisper` 1.1.10 (`51f798f`).
 <!-- proof-freshness:end -->
+
+## Cutover kit
+
+Before switching an existing `go-carbon` / `graphite-api` / `carbon-relay-ng`
+deployment, start with the **[cutover kit](docs/cutover/README.md)** — a
+checklist plus runnable tools that surface unsupported or inert options before
+cutover:
+
+| Tool | Command | What it does |
+| --- | --- | --- |
+| Config compatibility auditor | `python3 scripts/audit_config.py <config>... [--json]` | Reads relay TOML, go-carbon TOML and legacy graphite-api YAML/Python configs and reports `accepted`, `mapped`, `inert` and `rejected` options with named errors; exits 1 on any rejection. |
+| Go spool drain/replay | `python3 scripts/go_spool.py inspect <spool_dir>` / `replay ...` | Inspects `nsqd.DiskQueue` spool metadata/records and replays them to a Carbon plaintext endpoint before `carbon-relay-rs` starts (ADR 0002). |
+| Runbooks | [shadow & rollback](docs/cutover/shadow-and-rollback.md), [retention & backfill](docs/cutover/clickhouse-retention-backfill.md) | Dual-run comparison, outage checks, rollback steps, and ClickHouse TTL/backfill alignment. |
+
+```sh
+python3 scripts/audit_config.py \
+  deploy/carbon-relay/relay.ini \
+  deploy/go-carbon/go-carbon.conf \
+  signals/config-valid/go-carbon.conf
+python3 scripts/go_spool.py inspect /var/spool/carbon-relay-ng
+```
+
+The starter configs, mixed fixtures and spool-format fixtures are exercised in
+CI by `tests/test_cutover_audit.py` and `tests/test_cutover_spool.py`; see
+[the cutover kit index](docs/cutover/README.md) for the full checklist and each
+component README for current proof status.
 
 ## Architecture
 
@@ -145,7 +178,8 @@ Build stages use `rust:1.100.1-bookworm` and `debian:bookworm-slim` for the Rust
 
 ## Prerequisites
 
-- Podman with a working `podman compose` provider (Podman 5's Compose provider or `podman-compose`).
+- Podman with a working Compose provider (`podman-compose` or the `podman compose` provider in Podman 4.9+/5) **or** Docker with Compose v2 (`docker compose`). `make up`, `make down`, and `make build` auto-detect the first working command among `podman compose`, `docker compose`, `podman-compose`, and `docker-compose`; override it with `COMPOSE="..."` if needed.
+- Rootless Podman needs a subordinate UID/GID range for your user in `/etc/subuid` and `/etc/subgid` (the stack runs images as non-root users, including `nobody`). `make up` checks this before starting containers and prints the exact host fix if the mapping is missing or too small.
 - `python3` 3.9 or newer on the host for the readiness, seed, and verification scripts. They use only the Python standard library.
 - `make` is optional; the shell scripts work directly.
 - Network access during the first run to pull container images, build crate dependencies, and install graphite-web Python dependencies.
@@ -162,7 +196,9 @@ make demo              # make up && make verify
 make down              # remove containers by default; no volumes are deleted
 ```
 
-The equivalent raw Compose flow is:
+`make up` prints which Compose command it selected. If none of `podman compose`, `docker compose`, `podman-compose`, or `docker-compose` works, it exits with install instructions instead of an opaque Podman flag error.
+
+The equivalent raw Compose flow is (use `docker compose` in place of `podman compose` if you use Docker):
 
 ```bash
 podman compose -f compose.yaml up -d --build
@@ -585,13 +621,19 @@ measured environment is made.
 ## Troubleshooting
 
 ```bash
-podman compose -f compose.yaml ps
-podman compose -f compose.yaml logs -f clickhouse ingest graphite-api graphite-web grafana
+./scripts/compose.sh -f compose.yaml ps
+./scripts/compose.sh -f compose.yaml logs -f clickhouse ingest graphite-api graphite-web grafana
 python3 scripts/ready.py
 ./scripts/verify.sh
 ```
 
-- **`podman compose` not found**: install a Compose provider for Podman or pass `COMPOSE="docker compose"` to `make`.
+- **`Error: unknown shorthand flag: 'f' in -f` (from `podman compose`)**: your Podman build is older than 4.9 and has no `compose` subcommand, or has no Compose provider configured. Pull the latest `graphite-rs-stack` and re-run `make up`; it now auto-detects `podman compose`, `docker compose`, `podman-compose`, and `docker-compose` and prints the command it selected. If nothing is installed, install `podman-compose` (`pip install podman-compose` or `apt install podman-compose`) or Docker Compose v2, or pass `COMPOSE="docker compose"` / `COMPOSE="podman-compose"` to `make`.
+- **No working Compose command found**: check `podman --version`, `podman compose version`, `docker compose version`, and `podman-compose version`; install one of the options above or pass `COMPOSE="..."` to `make`.
+- **`short-name "rust:1.100.1-bookworm" did not resolve to an alias`**: your Podman has no unqualified-search registry configured. Pull the latest `graphite-rs-stack` and re-run `make up`; every Compose and Dockerfile image is now fully qualified (`docker.io/...`), so Podman never needs a short-name alias. (An older checkout can work around it by adding `unqualified-search-registries = ["docker.io"]` to `/etc/containers/registries.conf`.)
+- **`E: setgroups 65534 failed` / `E: setegid 65534 failed` during `apt-get`**: rootless or nested Podman starts the build process in a user namespace where `apt` cannot drop to its `_apt` sandbox user. Pull the latest `graphite-rs-stack` and re-run `make up`; every Dockerfile now passes `-o APT::Sandbox::User=root` to `apt-get`, which skips the failing privilege drop.
+- **`short-name "brownfield/..."` or `short-name "graphite-rs-stack_..."` did not resolve**: locally built Compose images now carry explicit `localhost/brownfield/...` tags, so Podman never asks a registry to resolve them. Pull the latest `graphite-rs-stack` and re-run `make up`.
+- **`crun: setgroups: Invalid argument` or `lchown ... invalid argument` when starting containers**: rootless Podman cannot map the non-root container users because your user has no (or too small) subordinate UID/GID range. Check with `podman info --format '{{json .Host.IDMappings}}'`. If `/etc/subuid` or `/etc/subgid` has no entry for you, run `sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$USER"` (or add `$USER:100000:65536` to both files), then `podman system migrate`. Remove stale stack containers/volumes (`make down`, `podman volume prune -f`) and re-run `make up`. If storage ownership errors persist, reset Podman storage with `podman system reset -f` (this deletes all Podman images, containers, and volumes) and run `make up` again.
+- **`unable to get systemd connection to add healthchecks` / `failed to connect to syslog`**: Podman 4.x on WSL without a systemd user session cannot register container healthcheck timers; this is noisy but does not stop the stack because `make up` waits via direct HTTP/TCP probes in `scripts/ready.py`. Enable systemd in WSL (`[boot] systemd=true`) if you want container-level healthchecks.
 - **A service never becomes healthy**: check its logs above. ClickHouse initialization runs `deploy/clickhouse/init/001-schema.sql`; graphite-web runs `migrate` and `collectstatic` on startup; the relay image builds `carbon-relay-rs` from GitHub at a pinned commit.
 - **Port already in use**: change the left side of the host port mapping in `compose.yaml` and set the matching `*_URL` host variables for `scripts/ready.py`, `seed.py`, and `verify.py`.
 - **graphite-web shows no metrics**: confirm the seed window in `.run/seed-window.json`, check ClickHouse credentials match `.env`, and inspect `graphite-web` logs for remote API errors.

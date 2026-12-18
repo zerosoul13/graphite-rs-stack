@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Shared Compose command resolution for the stack scripts.
+
+resolve_compose_cmd() {
+  if [ -n "${COMPOSE_CMD:-}" ]; then
+    printf '%s\n' "$COMPOSE_CMD"
+    return 0
+  fi
+  if [ -n "${COMPOSE:-}" ]; then
+    printf '%s\n' "$COMPOSE"
+    return 0
+  fi
+  if command -v podman >/dev/null 2>&1 && podman compose version >/dev/null 2>&1; then
+    printf '%s\n' "podman compose"
+    return 0
+  fi
+  if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+    printf '%s\n' "docker compose"
+    return 0
+  fi
+  if command -v podman-compose >/dev/null 2>&1 && podman-compose version >/dev/null 2>&1; then
+    printf '%s\n' "podman-compose"
+    return 0
+  fi
+  if command -v docker-compose >/dev/null 2>&1 && docker-compose version >/dev/null 2>&1; then
+    printf '%s\n' "docker-compose"
+    return 0
+  fi
+  return 1
+}
+
+require_compose_cmd() {
+  local cmd
+  if cmd="$(resolve_compose_cmd)"; then
+    printf '%s\n' "$cmd"
+    return 0
+  fi
+  cat >&2 <<'MSG'
+error: no working Compose command found.
+
+Tried, in order:
+  podman compose version
+  docker compose version
+  podman-compose version
+  docker-compose version
+
+Install one of:
+  - Docker with Compose v2: docker compose (https://docs.docker.com/compose/install/)
+  - podman-compose: pip install podman-compose (or apt install podman-compose)
+  - Podman 4.9+ with a Compose provider (docker-compose or podman-compose)
+
+Or pass the command explicitly:
+  make up COMPOSE="docker compose"
+  make up COMPOSE="podman-compose"
+MSG
+  return 1
+}

@@ -1,0 +1,41 @@
+# Mixed go-carbon fixture for the config compatibility auditor.
+[common]
+metric-endpoint = "local"
+graph-prefix = "carbon.agents.example"
+max-cpu = 2
+
+[whisper]
+data-dir = "/var/lib/graphite/whisper"
+schemas-file = "storage-schemas.conf"
+aggregation-file = "storage-aggregation.conf"
+workers = 2
+enabled = true
+compressed = true
+
+[cache]
+write-strategy = "bogus"
+bloom-size = 1024
+
+[carbonserver]
+listen = "0.0.0.0:48080"
+enabled = true
+
+[prometheus]
+enabled = true
+endpoint = "/metrics"
+listen = "0.0.0.0:9100"
+
+[clickhouse]
+url = "http://clickhouse:8123"
+database = "graphite"
+table = "metrics"
+batch-size = 500
+flush-interval = "500ms"
+
+[tcp]
+listen = "0.0.0.0:2003"
+enabled = true
+compression = "zstd"
+
+[unknown-section]
+enabled = true

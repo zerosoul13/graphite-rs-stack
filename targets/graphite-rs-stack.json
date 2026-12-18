@@ -115,7 +115,7 @@
       "/signal/{signal}",
       "-v",
       "{signal_dir}:/signal/{signal}:ro",
-      "brownfield/go-carbon-rs:local",
+      "localhost/brownfield/go-carbon-rs:local",
       "-config",
       "{filename}",
       "-check-config"

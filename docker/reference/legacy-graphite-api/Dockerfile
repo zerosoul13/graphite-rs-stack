@@ -1,4 +1,4 @@
-FROM python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
+FROM docker.io/library/python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
 
 ARG GRAPHITE_API_REF=00a0e5bae2c03b9b824b6e22341525ef7ee0a91c
 
@@ -7,8 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     GRAPHITE_API_CONFIG=/etc/graphite-api.yaml
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates git libcairo2 \
+RUN apt-get -o APT::Sandbox::User=root update \
+    && apt-get -o APT::Sandbox::User=root install -y --no-install-recommends ca-certificates git libcairo2 \
     && rm -rf /var/lib/apt/lists/*
 
 # Dependencies are pinned to the versions verified with the pinned graphite-api

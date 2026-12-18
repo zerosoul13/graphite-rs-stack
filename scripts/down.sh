@@ -15,7 +15,10 @@ for arg in "$@"; do
   esac
 done
 
-COMPOSE_CMD="${COMPOSE_CMD:-${COMPOSE:-podman compose}}"
+# shellcheck source=scripts/compose_lib.sh
+. "$ROOT/scripts/compose_lib.sh"
+
+COMPOSE_CMD="$(require_compose_cmd)"
 COMPOSE_FILES="${COMPOSE_FILES:--f compose.yaml}"
 
 DOWN_ARGS=(down --remove-orphans)
