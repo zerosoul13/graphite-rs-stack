@@ -57,6 +57,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   `compose stop ingest` must turn carbon-relay `/readyz` and container health
   unhealthy while `/health` stays 200, and `compose start ingest` must restore
   200/healthy and reconnect the relay destination.
+- Readiness gate now also proves `graphite-api` `/readyz` is not false-green
+  (BRO-55 / DEF-002): `scripts/readiness_gate_check.py` asserts baseline
+  graphite-api readiness, then during the metrics-table rename fault requires
+  both ingest and graphite-api `/readyz` (and, with
+  `--require-container-health`, both container healths) to flip to 503/unhealthy
+  and recover to 200/healthy after the table is restored. Unit tests cover the
+  new assertions and a graphite-api-stays-green regression scenario.
 - Refreshed the stale `graphite-api` image pin in `docker/graphite-api.Dockerfile`
   to `graphite-api-rs` main `7935366` (BRO-54 / DEF-001),
   picking up the BRO-48/49 render fixes. Stored `+Inf` samples now render HTTP

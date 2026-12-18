@@ -166,7 +166,7 @@ jobs:
         run: |
           set -o pipefail
           make render-regression 2>&1 | tee reports/ci/render-regression.log
-      - name: Prove readiness healthcheck fails on ClickHouse outage and table loss, then recovers
+      - name: Prove ingest and graphite-api readiness fail on ClickHouse outage and table loss, then recover
         run: |
           set -o pipefail
           python3 scripts/readiness_gate_check.py \

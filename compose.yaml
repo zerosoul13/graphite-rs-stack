@@ -110,6 +110,8 @@ services:
       DEFAULT_STEP_SECONDS: "60"
       MAX_RANGE_SECONDS: "2678400"
     healthcheck:
+      # graphite-api /readyz probes ClickHouse connectivity and the configured
+      # table, so a missing/unreadable table makes the container unhealthy.
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/readyz"]
       interval: 3s
       timeout: 5s
