@@ -29,13 +29,17 @@ scrape configuration, dashboard, and verification rules live in
 The north star for the modernization is **Verified Drop-in Coverage (VDC)**: the
 weighted share of catalogued, in-scope capabilities that are Proven drop-in.
 **Current (2026-12-18): 2.2%** — 1 proven of 46 in-scope capabilities across the
-relay, cache and API replacements (28 tested, 5 partial, 12 gap; 13 out-of-scope
+relay, cache and API replacements (29 tested, 4 partial, 12 gap; 13 out-of-scope
 excluded). BRO-47 added `cache.config.write-strategy-rejection` as **Proven
 drop-in** with the `go-carbon-rs` `DROP-CFG-02` implementation-refinement proof
 (`refines_DROP_CFG_02`) and `config-invalid` conformance. BRO-48 downgraded
 `api.render` and `cache.ingest.plaintext` to **Partial** after adversarial
-divergences tracked in BRO-49/BRO-51. A capability counts only when it is
-implemented, parity-tested, Lean-proven and README-visible.
+divergences tracked in BRO-49/BRO-51; BRO-49 resolved the render grid, empty
+window, and summarize-span divergences under contract v0.3.0, returning
+`api.render` to **Tested (proof pending)** (implementation refinement still
+pending; `cache.ingest.plaintext` remains Partial for BRO-51). A capability
+counts only when it is implemented, parity-tested, Lean-proven and
+README-visible.
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1
 (`9a857e8fb988b2ca75d15669d789f617ab014328`), `Graphite-web` 1.1.10
@@ -93,10 +97,10 @@ Latest committed run (2026-12-18):
 
 | Component | Cases | Pass | Divergence | Deliberate |
 | --- | ---: | ---: | ---: | ---: |
-| api (Graphite-web + graphite-api profiles) | 157 | 101 | 56 | 0 |
+| api (Graphite-web + graphite-api profiles) | 157 | 127 | 30 | 0 |
 | cache | 9 | 8 | 1 | 0 |
 | relay | 55 | 54 | 0 | 1 |
-| stack | 12 | 9 | 3 | 0 |
+| stack | 12 | 12 | 0 | 0 |
 
 Every divergence has a disposition in [`adversarial/dispositions.json`](adversarial/dispositions.json).
 Small divergences were fixed with regression tests in the affected components:
@@ -107,14 +111,15 @@ case-sensitive function lookup, Graphite-invalid duration units, go-carbon-rs
 NUL/over-long metric-name drops, and carbon-relay-rs destination matcher/option
 parsing (empty matcher values reject; zero numeric options accepted). All relay
 config and wire cases pass, including malformed pickle frames and spool outage
-replay; the 50-line outage burst is an ADR 0005 deliberate difference.
+replay; the 50-line outage burst is an ADR 0005 deliberate difference. BRO-49
+aligned the render grid (leading nulls from the first aligned slot after
+`from`, existing series over empty-data windows rendering the aligned null
+grid, and `summarize` buckets spanning the aligned grid including empty and
+trailing null buckets); the 26 api and 3 stack divergences it tracked now pass
+against both pinned oracles.
 
-Tracked divergences (affected README/proof-status rows downgraded to **Partial**;
-no claim was upgraded):
+Tracked divergences (affected README/proof-status rows remain **Partial**):
 
-- **BRO-49** — render grid leading nulls, empty-data windows, and `summarize`
-  null-bucket span conflict with contract DROP-API-02/DROP-FN-05 wording
-  (contract §9 review required); also accounts for the three stack divergences.
 - **BRO-50** — render error/argument-handling edges (non-positive
   `movingAverage` windows, out-of-range `aliasByNode`, malformed/numeric
   targets, oracle 500 vs Rust 400 statuses, ATTime/timezone edges, legacy
@@ -291,7 +296,7 @@ make down COMPOSE="podman compose" COMPOSE_FILES="-f compose.yaml"
 
 ## Golden-signal suite and drop-in contract
 
-The approved v0.1.0 contract lives in `docs/contract/drop-in.md`, with the exact starter function results in `docs/contract/functions.md`. The executable suite in `conformance/` and `signals/` is the shared oracle for the Rust ports, CI, and Lean proofs.
+The current contract v0.3.0 (aligned-grid revision of v0.1.0) lives in `docs/contract/drop-in.md`, with the exact starter function results in `docs/contract/functions.md`. The executable suite in `conformance/` and `signals/` is the shared oracle for the Rust ports, CI, and Lean proofs.
 
 ```bash
 # Run all unit tests for the runner, adapters, smokes, and target validation
@@ -517,11 +522,11 @@ graphite-api-rs-only run passed 13/13 applicable signals with the three
 go-carbon capabilities skipped), and the golden `scripts/verify.py` checks passed
 for ClickHouse (`80/80` stored rows), the Rust Graphite API (`12/12` golden
 function targets and discovery), and graphite-web 1.2.1-pre2 using the Rust
-backend (`12/12` golden function targets end to end). `graphite-api-rs` returns
-leading-null grid alignment only for graphite-web `RemoteReader` fetches
-(`local=1`/`noCache=1`) so functions graphite-web evaluates locally match the
-reference; direct API and conformance clients keep the contract grid. Reports
-are recorded in `reports/local/bro4-local-*.json`.
+backend (`12/12` golden function targets end to end). `graphite-api-rs` now returns the aligned grid with leading nulls for every
+render client (contract `DROP-API-02` v0.3.0), so graphite-web `RemoteReader`
+fetches (`local=1`/`noCache=1`) and direct API/conformance clients share the
+same grid; the former padding-only-for-`RemoteReader` shim was removed under
+BRO-49. Reports are recorded in `reports/local/bro4-local-*.json`.
 
 With the real `go-carbon-rs` (`4c77347`) and `graphite-api-rs` (`6d6d829`) ports
 wired in, the full `scripts/verify.py` pass was re-confirmed against native

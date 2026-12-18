@@ -1,7 +1,7 @@
 import ContractProofs.Model
 
 /-!
-# Formal model of the starter Graphite function contract (v0.1.0)
+# Formal model of the starter Graphite function contract (v0.3.0)
 
 This module models the observable decisions in `docs/contract/functions.md`
 and the parent contract clauses `DROP-FN-01` through `DROP-FN-07`, plus the
@@ -236,26 +236,24 @@ theorem fixture_nonNegativeDerivative :
 def bucketStart (timestamp width : Timestamp) : Timestamp :=
   Int.ediv timestamp width * width
 
-def flushBucket : Option (Timestamp × FixtureValue) → FixtureSeries
-  | none => []
-  | some (bucket, total) => [(bucket, some total)]
-
-def summarizeSumAux (width : Int) (current : Option (Timestamp × FixtureValue)) :
-    FixtureSeries → FixtureSeries
-  | [] => flushBucket current
-  | (_, none) :: rest => summarizeSumAux width current rest
-  | (ts, some value) :: rest =>
-      let bucket := bucketStart ts width
-      match current with
-      | none => summarizeSumAux width (some (bucket, value)) rest
-      | some (openBucket, total) =>
-          if bucket = openBucket then
-            summarizeSumAux width (some (openBucket, total + value)) rest
-          else
-            (openBucket, some total) :: summarizeSumAux width (some (bucket, value)) rest
-
-def summarizeSum (width : Int) (series : FixtureSeries) : FixtureSeries :=
-  summarizeSumAux width none series
+/-- `summarize` over the aligned grid: buckets span from the bucket containing
+the first grid timestamp through the bucket containing the last grid timestamp,
+emitting `none` for empty buckets and trailing buckets. -/
+def summarizeSpan (width : Timestamp) (series : FixtureSeries) : FixtureSeries :=
+  match series with
+  | [] => []
+  | (firstTs, _) :: rest =>
+      let lastTs := rest.foldl (fun acc entry => max acc entry.1) firstTs
+      let start := bucketStart firstTs width
+      let endBucket := bucketStart lastTs width
+      let count :=
+        if start ≤ endBucket then ((endBucket - start) / width).toNat + 1 else 0
+      (List.range count).map (fun k =>
+        let bucket := start + Int.ofNat k * width
+        let values :=
+          (series.filter (fun entry => bucketStart entry.1 width = bucket)).filterMap
+            (fun entry => entry.2)
+        (bucket, if values.isEmpty then none else some values.sum))
 
 theorem summarize_epoch_alignment :
     bucketStart (-240) 120 = -240 ∧
@@ -265,11 +263,21 @@ theorem summarize_epoch_alignment :
       bucketStart 0 120 = 0 := by
   decide
 
-theorem summarize_ignores_empty_steps :
-    summarizeSum 120 [(-60, none)] = [] := by decide
+/-- An all-null series still emits its aligned bucket as `null` rather than
+dropping the bucket. -/
+theorem summarize_emits_empty_bucket :
+    summarizeSpan 120 [(-60, none)] = [(-120, none)] := by decide
+
+/-- Buckets span the aligned grid, including an empty interior bucket and a
+trailing null bucket with no stored samples. -/
+theorem summarize_trailing_null_buckets :
+    summarizeSpan 120
+      [(-240, some 420), (-180, some 450), (0, some 260), (60, none), (120, none)] =
+      [(-240, some 870), (-120, none), (0, some 260), (120, none)] := by
+  decide
 
 theorem fixture_summarize :
-    summarizeSum 120 counterFixture =
+    summarizeSpan 120 counterFixture =
       [(-240, some 420), (-120, some 450), (0, some 260)] := by
   decide
 

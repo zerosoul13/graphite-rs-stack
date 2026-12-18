@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Contract version | `0.2.0` (additive revision of approved `0.1.0`) |
+| Contract version | `0.3.0` (semantic revision of `0.2.0`, which added `DROP-STO-03` over approved `0.1.0`) |
 | Suite version | `0.1.0` |
-| Status | `0.1.0` approved by product owner on `2026-12-17`; `0.2.0` adds `DROP-STO-03` for review under BRO-30 |
+| Status | `0.1.0` approved by product owner on `2026-12-17`; `0.2.0` adds `DROP-STO-03`; `0.3.0` amends `DROP-API-02`, `DROP-FN-03`, and `DROP-FN-05` to pinned-oracle behavior per the 2026-12-18 product ruling under BRO-49 |
 | Last updated | 2026-12-18 |
 | Suite home | `zerosoul13/graphite-rs-stack` repository root |
 | Primary oracle profile | `graphite-web` |
@@ -133,7 +133,7 @@ These clauses apply when a target claims the `tags` capability under the `graphi
 
 **`DROP-API-01` — Graphite JSON shape.** A Graphite-style render endpoint MUST accept repeated `target` query parameters plus Unix `from`, `until`, and `format=json`, and return a JSON list of objects with `target` and `datapoints` where each datapoint is `[value, timestamp]`. The runner also supports the carbonserver `metrics` response shape through the target's `render.style` setting.
 
-**`DROP-API-02` — Query grid and null padding.** On the reference 60-second schema, a non-empty render series begins at the first stored sample strictly after `from` and emits steps through `until`, with `null` for missing steps. Leading steps before the first in-window sample are not emitted. A sample exactly at `from` is excluded by that query; the same sample is included when it lies strictly inside `(from, until]`. An empty query window returns no series.
+**`DROP-API-02` — Query grid and null padding.** On the reference 60-second schema, an existing render series is emitted on the aligned query grid: its first slot is the first step-aligned timestamp strictly after `from`, and it continues through `until` with `null` for missing steps. Leading steps before the first stored sample are emitted as `null` (the series does not start at the first stored sample). A sample exactly at `from` is excluded by that query; the same sample is included when it lies strictly inside `(from, until]`. When `from` and `until` fall in the same step interval, the oracle's zero-length range still includes the next aligned slot as its single datapoint. An existing series queried over a window with no stored samples returns the aligned grid of `null` datapoints rather than no series. A metric that does not exist, a window entirely in the future, or a window entirely older than the effective retention window returns no series.
 
 **`DROP-API-03` — Series identity.** Each returned series MUST have the exact Graphite target name expected by the query. Aliasing functions change the name as defined in `docs/contract/functions.md`. A target MUST NOT return duplicate series names, unexpected extra series, or missing expected series.
 
@@ -149,11 +149,11 @@ The starter set is normative at the exact signatures, output names, and results 
 
 **`DROP-FN-02` — Value and alias transforms.** `scale`, `offset`, `aliasByNode`, and unchanged raw-series naming preserve timestamps and emit the expected values and names.
 
-**`DROP-FN-03` — Gap functions.** `keepLastValue` carries the previous value forward across missing steps, and `transformNull` replaces missing steps with the specified replacement value.
+**`DROP-FN-03` — Gap functions.** Gap functions operate on the aligned grid from `DROP-API-02`. `keepLastValue` carries the previous value forward across missing steps, while leading `null` steps before any stored value remain `null`. `transformNull` replaces missing steps, including leading grid `null` steps, with the specified replacement value.
 
 **`DROP-FN-04` — Counter function.** `nonNegativeDerivative` follows [Section 4.6](#46-counters-and-derivative-semantics).
 
-**`DROP-FN-05` — Summarize.** `summarize(metric, "2min", "sum")` groups samples into epoch-aligned two-minute buckets and emits one summed value per non-empty bucket at the bucket start timestamp.
+**`DROP-FN-05` — Summarize.** `summarize(metric, "2min", "sum")` groups samples into epoch-aligned two-minute buckets spanning the aligned grid and emits one value per bucket at the bucket start timestamp, including empty and trailing `null` buckets. The bucket span starts at the interval-aligned bucket containing the first grid slot and ends at the interval-aligned bucket after the grid's exclusive end (`series.end` rounded up to the next interval boundary); a bucket with no stored samples emits `null`.
 
 **`DROP-FN-06` — Moving average profile override.** `movingAverage(metric, 2)` uses the trailing two-point window including the current step on `graphite-web`: the first point is available. Under the legacy `graphite-api` profile the expected result has `null` at the first point and lags by one step; this divergence is pinned by `profile_overrides.graphite-api` in the fixture.
 
@@ -191,7 +191,7 @@ Every starter signal maps to one or more normative clauses. The suite currently 
 
 | Signal | Clauses | Capabilities | Profiles | Purpose |
 | --- | --- | --- | --- | --- |
-| `plaintext-gauge` | `DROP-ING-01`, `DROP-API-02` | `ingest.plaintext`, `render` | all | Plaintext gauge values, boundary exclusion, trailing null grid |
+| `plaintext-gauge` | `DROP-ING-01`, `DROP-API-02` | `ingest.plaintext`, `render` | all | Plaintext gauge values, boundary exclusion, aligned null grid |
 | `pickle-ingest` | `DROP-ING-03` | `ingest.pickle`, `render` | all | Pickle protocol 2 framing and duplicate collapse |
 | `timestamp-duplicates` | `DROP-TIME-01` | `ingest.plaintext`, `render` | all | Out-of-order acceptance and last-write-wins |
 | `malformed-lines` | `DROP-ING-02` | `ingest.plaintext`, `render` | all | Per-line rejection without corrupting valid points |
@@ -200,9 +200,9 @@ Every starter signal maps to one or more normative clauses. The suite currently 
 | `tags-normalization` | `DROP-TAG-01`, `DROP-TAG-02` | `ingest.plaintext`, `render`, `tags` | `graphite-web` | Tag ordering, duplicate tags, invalid segments, `seriesByTag` |
 | `function-combine` | `DROP-FN-01`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | Combine operand alignment and missing-operand behavior |
 | `function-transforms` | `DROP-FN-02`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | Scale, offset, alias, and raw naming |
-| `function-gaps` | `DROP-FN-03`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | `keepLastValue` and `transformNull` |
+| `function-gaps` | `DROP-FN-03`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | `keepLastValue` and `transformNull` on the aligned grid |
 | `function-counter` | `DROP-VAL-01`, `DROP-FN-04` | `ingest.plaintext`, `render` | all | Non-negative derivative and reset suppression |
-| `function-summarize` | `DROP-FN-05`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | Epoch-aligned two-minute buckets |
+| `function-summarize` | `DROP-FN-05`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | Epoch-aligned two-minute buckets spanning the aligned grid |
 | `function-moving-average` | `DROP-FN-06`, `DROP-FN-07` | `ingest.plaintext`, `render` | all | Trailing window and legacy profile override |
 | `config-valid` | `DROP-CFG-01` | `config.check` | all | Reference go-carbon configuration accepted |
 | `config-invalid` | `DROP-CFG-02` | `config.check` | all | Unsupported cache strategy rejected |
@@ -237,7 +237,7 @@ These items were recorded at contract version `0.1.0` and must be resolved or ex
 2. **Container execution is verified in CI; the local sandbox has no Docker/Podman runtime.** Local evidence was produced with the pinned go-carbon, Graphite-web, and legacy graphite-api processes and Whisper. The Compose definitions run in GitHub Actions on `.github/workflows/conformance.yml` in the required `rust-compose` job (`make up`, `scripts/verify.sh`, conformance against `targets/graphite-rs-stack.json`, and `make metric-smoke`); the green main run at https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541 passes all 16 starter signals with exit code `0` plus `5/5` verify checks and `35/35` metric-smoke checks.
 3. **ClickHouse runtime smoke runs in CI.** The storage adapter passes its unit tests, and CI runs `scripts/clickhouse_smoke.py` against the pinned ClickHouse container. A local container smoke remains optional for contributors with Docker or Podman installed.
 4. **ClickHouse retention mismatch.** The example ClickHouse DDL uses a 30-day TTL while the reference retention signal requires an effective 24-hour window. See `DROP-STO-02`; implementers must enforce the configured retention policy rather than assuming the TTL removes data in time.
-5. **Rust stack coverage is partial (starter slice passes).** `targets/graphite-rs-stack.json` defines the concrete Compose target and claims plaintext/pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon config checks. `go-carbon-rs` supplies ingestion, tag normalization, effective 24-hour retention, storage writes, and go-carbon config acceptance; `graphite-api-rs` supplies the starter function set, tags/`seriesByTag`, the `(from, until]` grid (`DROP-API-02`), and future clipping. Combined local conformance passes all 16 starter signals, and the containerized CI stack passes all 16 starter signals in the same suite with exit code `0` ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)). Implementation-refinement proofs are not yet checked, so no release claim may say "drop-in" until the applicable suite passes in CI and the Lean proof obligations are complete.
+5. **Rust stack coverage is partial (starter slice passes).** `targets/graphite-rs-stack.json` defines the concrete Compose target and claims plaintext/pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon config checks. `go-carbon-rs` supplies ingestion, tag normalization, effective 24-hour retention, storage writes, and go-carbon config acceptance; `graphite-api-rs` supplies the starter function set, tags/`seriesByTag`, the aligned `(from, until]` grid with leading nulls and empty-window null series (`DROP-API-02`), and future clipping. Combined local conformance passes all 16 starter signals, and the containerized CI stack passes all 16 starter signals in the same suite with exit code `0` ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)). Implementation-refinement proofs are not yet checked, so no release claim may say "drop-in" until the applicable suite passes in CI and the Lean proof obligations are complete.
 6. **Coverage is intentionally small.** The starter set prioritizes a reviewable weekend milestone. Additional functions, protocols, config options, and storage paths require new fixtures and a contract revision where they add or tighten obligations.
 7. **Rollup equivalence is parity-evidenced but not yet a starter signal or refinement-proved.** Contract `0.2.0` adds `DROP-STO-03`. The `go-carbon-rs` parity scenario `storage_aggregation_rollups` covers the aggregation methods, `xFilesFactor` threshold, and multi-archive propagation against go-carbon v0.19.1, and `proofs/lean/ContractProofs/Aggregation.lean` models the same decisions; no starter conformance signal exercises rollups yet, and implementation refinement is not proved.
 
@@ -255,7 +255,7 @@ Lean 4 proofs should model these normative obligations directly, with the pinned
 
 - **Ingest model:** prove that plaintext and pickle decoders accept the covered valid inputs, reject malformed/non-finite/non-integer-timestamp inputs without affecting neighbors, and apply last-write-wins on `(metric, timestamp)`.
 - **Tag model:** prove canonical tag ordering, last duplicate tag value, invalid-segment rejection, and `seriesByTag` selection.
-- **Time model:** prove `(from, until]` window membership, 60-second grid generation with `null` padding, out-of-order sorting, 24-hour retention behavior, and clipping of future samples from render output.
+- **Time model:** prove `(from, until]` window membership, 60-second aligned grid generation with leading and missing `null` padding (including the empty-data-window null series), out-of-order sorting, 24-hour retention behavior, and clipping of future samples from render output.
 - **Function model:** prove each starter function's result, output name, missing-operand behavior, and the `graphite-web` versus `graphite-api` `movingAverage` distinction from `docs/contract/functions.md`.
 - **Storage model:** prove insertion and duplicate replacement for `graphite.metrics` and prove that out-of-retention rows are unobservable in the effective query view when `storage` is claimed.
 - **Storage aggregation model:** model the `storage-aggregation.conf` methods (`average`/`avg`, `sum`, `min`, `max`, `last`), the `xFilesFactor` propagation threshold, and multi-archive cascade rules, and prove the fixture aggregate values used by `storage_aggregation_rollups`.

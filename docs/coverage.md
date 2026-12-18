@@ -419,9 +419,11 @@ Commands and results:
 A local graphite-web 1.2.1-pre2 process (`/tmp/native/gw-src`, `gw-venv`, port
 18000) used the Rust API as its remote finder/fetcher. Its `RemoteReader`
 expects grid-aligned raw series with leading nulls and evaluates functions
-locally, so `graphite-api-rs` pads leading nulls only for requests carrying
-`local=1`/`noCache=1`; direct API and conformance requests keep the
-`DROP-API-02` first-in-window-sample start. Evidence is in
+locally, so at the time `graphite-api-rs` padded leading nulls only for
+requests carrying `local=1`/`noCache=1` and direct API/conformance requests
+kept the older first-in-window-sample start. BRO-49/contract v0.3.0 aligned
+every render response to the full grid, so the padding shim was removed (see
+`graphite-api-rs` README). Evidence is in
 `reports/local/bro4-local-graphite-web.json`.
 
 Remaining non-BRO-4 skips and caveats at the time of the local BRO-4 run:

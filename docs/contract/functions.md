@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Contract version | `0.1.0` (approved 2026-12-17) |
+| Contract version | `0.3.0` (revision of approved `0.1.0`; aligned-grid revision under BRO-49, 2026-12-18) |
 | Parent contract | `docs/contract/drop-in.md` |
 | Scope | Starter query functions covered end to end by the golden-signal suite |
 
 ## 1. Conventions
 
-Every function below is queried through the Graphite render API with repeated `target` parameters and absolute Unix `from`/`until` bounds. Fixture offsets are relative to the run timebase. On the reference 60-second schema, returned series use the grid described in `DROP-API-02`: the first in-window sample starts the series, missing steps become `null`, and the grid continues through `until`.
+Every function below is queried through the Graphite render API with repeated `target` parameters and absolute Unix `from`/`until` bounds. Fixture offsets are relative to the run timebase. On the reference 60-second schema, returned series use the aligned grid described in `DROP-API-02`: the series starts at the first step-aligned slot strictly after `from` (leading steps before the first stored sample become `null`), missing steps become `null`, and the grid continues through `until`. An existing series over a window with no stored samples returns the aligned grid of `null` datapoints rather than no series.
 
 Output series names are part of the contract. The runner compares them exactly, including Graphite's canonical spacing, quoting, and argument text. `aliasByNode` is the one starter function that deliberately replaces the name.
 
@@ -105,8 +105,8 @@ Rules:
 
 Rules:
 
-- `keepLastValue` carries the most recent non-null value across missing steps. Only the default behavior without a max-gap argument is in scope.
-- `transformNull` replaces each missing step with the supplied numeric replacement; present values are unchanged.
+- `keepLastValue` carries the most recent non-null value across missing steps; leading grid `null` slots before any stored value remain `null`. Only the default behavior without a max-gap argument is in scope.
+- `transformNull` replaces each missing step, including leading grid `null` slots, with the supplied numeric replacement; present values are unchanged.
 - The signal requires exact series order: `keepLastValue`, then `transformNull`.
 
 ## 6. Counter Derivative
@@ -146,8 +146,9 @@ Output name: `summarize(gold.summarize.counter, "2min", "sum")` (note Graphite a
 Rules:
 
 - Buckets are aligned to the epoch grid at the configured 120-second interval; the run timebase alignment guarantees deterministic boundaries.
-- Only non-empty buckets are emitted, at the bucket start timestamp.
+- Buckets span the aligned grid: the first bucket starts at the interval-aligned bucket containing the first grid slot, and the last bucket is the interval-aligned bucket covering the grid's exclusive end. Every bucket in that span is emitted at its bucket start timestamp, including empty and trailing buckets with a `null` value.
 - Aggregation is `sum`; other summarize functions and intervals are outside this starter contract.
+- The starter fixture's grid ends at bucket start `0` (its last stored step), so its three buckets are all populated; the empty-bucket and trailing-null-bucket rules are exercised by the BRO-49 adversarial corpus and regression tests.
 
 ## 8. Moving Average
 

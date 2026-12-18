@@ -1,5 +1,5 @@
 /-!
-# Formal model of the Brownfield drop-in compatibility contract (v0.1.0)
+# Formal model of the Brownfield drop-in compatibility contract (v0.3.0)
 
 This module models the observable semantics in `docs/contract/drop-in.md` that
 are covered by the starter golden-signal suite. The model is intentionally
@@ -603,26 +603,47 @@ def withinRetention (now ts : Timestamp) : Bool :=
 def renderVisible (now lo hi ts : Timestamp) : Bool :=
   inWindow lo hi ts && withinRetention now ts && decide (ts ≤ now)
 
-/-- Grid offsets from `start` through `until` at 60-second steps. -/
+/-- Grid offsets from `start` through `hi` at 60-second steps. -/
 def gridOffsets (start hi : Timestamp) : List Timestamp :=
   if start > hi then []
   else
     let count := ((hi - start) / 60).toNat + 1
     (List.range count).map (fun k => start + Int.ofNat k * 60)
 
+/-- First step-aligned slot strictly after an aligned `lo` bound. -/
+def alignedGridStart (lo : Timestamp) : Timestamp := lo + 60
+
+/-- Slots of the aligned window grid from `lo + 60` through `hi` inclusive. -/
+def windowGridOffsets (lo hi : Timestamp) : List Timestamp :=
+  gridOffsets (alignedGridStart lo) hi
+
 def storedInWindow (lo hi : Timestamp) (store : MetricStore) : List (Timestamp × Value) :=
   (effectiveSamples store).filter (fun entry => inWindow lo hi entry.1)
 
-/-- Render output grid: empty when nothing is in window; otherwise grid from the first
-in-window sample through `hi`, with `none` for missing steps. -/
+/-- Whisper fetch bounds: a window is queryable unless it is entirely in the
+future or entirely older than the retention archive. -/
+def queryableWindow (now lo hi : Timestamp) : Bool :=
+  decide (lo ≤ now) && decide (now - RetentionSeconds ≤ hi)
+
+/-- Whisper clips a window whose `from` precedes the retention archive. -/
+def effectiveLo (now lo : Timestamp) : Timestamp :=
+  if lo < now - RetentionSeconds then now - RetentionSeconds else lo
+
+/-- Render output grid: an existing series renders the full aligned grid from
+the first aligned slot strictly after `from` through `hi` (leading and missing
+steps are `none`/`null`), even when the window contains no stored samples;
+windows outside the retention/future fetch bounds return no series. -/
 def renderGrid (now lo hi : Timestamp) (store : MetricStore) :
     List (Timestamp × Option Value) :=
-  let visible := (storedInWindow lo hi store).filter
-    (fun entry => withinRetention now entry.1 && decide (entry.1 ≤ now))
-  match visible with
-  | [] => []
-  | first :: _ =>
-      (gridOffsets first.1 hi).map (fun ts => (ts, lookupValue store ts))
+  if queryableWindow now lo hi then
+    (gridOffsets (alignedGridStart (effectiveLo now lo)) hi).map (fun ts =>
+      (ts,
+        if withinRetention now ts && decide (ts ≤ now) then
+          lookupValue store ts
+        else
+          none))
+  else
+    []
 
 section TimeTheorems
 
@@ -663,14 +684,40 @@ theorem old_ingest_preserves_recent_value (store : MetricStore) (now ts recent :
     lookupValue (insertSample store ts value) recent = lookupValue store recent :=
   insert_preserves_other_timestamp store ts recent value h_recent
 
-theorem empty_window_renders_empty (now lo hi : Timestamp) (store : MetricStore)
-    (h : storedInWindow lo hi store = []) :
-    renderGrid now lo hi store = [] := by
-  unfold renderGrid
-  simp [h]
-
 theorem grid_offsets_example :
     gridOffsets (-240) 0 = [-240, -180, -120, -60, 0] := by
+  decide
+
+/-- `DROP-API-02`: the aligned grid starts at the first slot after `from`, so
+the fixture query `(-300, 0]` starts at `-240`. -/
+theorem window_grid_offsets_example :
+    windowGridOffsets (-300) 0 = [-240, -180, -120, -60, 0] := by
+  decide
+
+/-- `DROP-API-02`: an existing series over an empty-data window renders the
+aligned grid of `null` datapoints rather than no series. -/
+theorem empty_data_window_renders_aligned_null_grid :
+    renderGrid 1000 (-300) 0 [(-360, 10)] =
+      [(-240, none), (-180, none), (-120, none), (-60, none), (0, none)] := by
+  decide
+
+/-- `DROP-API-02`: leading steps before the first stored sample are emitted as
+`null` rather than omitted. -/
+theorem leading_null_grid_example :
+    renderGrid 1000 (-300) 0 [(-180, 10), (0, 30)] =
+      [(-240, none), (-180, some 10), (-120, none), (-60, none), (0, some 30)] := by
+  decide
+
+/-- `DROP-API-02`: a collapsed same-step window keeps the single aligned slot
+(the oracle's single `null` datapoint for an existing series). -/
+theorem existing_series_single_null_window_example :
+    renderGrid 1000 240 300 [(-360, 10)] = [(300, none)] := by
+  decide
+
+/-- `DROP-API-02`: a window entirely older than the retention archive returns
+no series, matching Whisper's fetch bounds. -/
+theorem retention_outside_window_renders_empty_example :
+    renderGrid 1000 (-108000) (-86400) [(-100, 10)] = [] := by
   decide
 
 theorem render_grid_null_padding_example :

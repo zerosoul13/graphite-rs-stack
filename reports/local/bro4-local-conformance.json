@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "suite_version": "0.1.0",
-  "generated_at": "2026-12-17T21:24:56Z",
+  "generated_at": "2026-12-18T17:50:25Z",
   "target": {
     "name": "bro4-local",
-    "description": "Local BRO-4 graphite-api-rs + stack interim ingest + ClickHouse on alternate ports",
+    "description": "Local BRO-4 graphite-api-rs + go-carbon-rs + ClickHouse local conformance",
     "profile": "graphite-web",
     "oracles": {
       "expected": "reference-graphite",
-      "clickhouse": "27.1.1"
+      "clickhouse": "26.3.78.119"
     },
     "capabilities": [
       "ingest.plaintext",
@@ -18,8 +18,8 @@
     ]
   },
   "timebase": {
-    "base": 1797535200,
-    "base_iso": "2026-12-17T19:20:00Z",
+    "base": 1797609000,
+    "base_iso": "2026-12-18T15:50:00Z",
     "alignment_seconds": 600,
     "lookback_seconds": 7200
   },
@@ -43,7 +43,7 @@
       "tags-normalization",
       "timestamp-duplicates"
     ],
-    "duration_ms": 17220
+    "duration_ms": 17243
   },
   "summary": {
     "total": 16,
@@ -57,13 +57,13 @@
       "id": "clickhouse-stored-values",
       "title": "ClickHouse stores the last duplicate value",
       "status": "passed",
-      "duration_ms": 1005,
+      "duration_ms": 1004,
       "observations": [
         {
           "id": "stored",
           "kind": "storage",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 4,
           "diffs": [],
           "expected": {
             "rows": [
@@ -248,7 +248,10 @@
                     24.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "aggregatedBy": "sum",
+                  "name": "sumSeries(gold.function.a,gold.function.b)"
+                }
               },
               {
                 "name": "averageSeries(gold.function.a,gold.function.b)",
@@ -270,7 +273,10 @@
                     24.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "aggregatedBy": "average",
+                  "name": "averageSeries(gold.function.a,gold.function.b)"
+                }
               },
               {
                 "name": "maxSeries(gold.function.a,gold.function.b)",
@@ -292,7 +298,10 @@
                     24.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "aggregatedBy": "max",
+                  "name": "maxSeries(gold.function.a,gold.function.b)"
+                }
               },
               {
                 "name": "diffSeries(gold.function.a,gold.function.b)",
@@ -314,7 +323,10 @@
                     24.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "aggregatedBy": "diff",
+                  "name": "diffSeries(gold.function.a,gold.function.b)"
+                }
               }
             ]
           }
@@ -395,7 +407,10 @@
                     10.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.counter",
+                  "nonNegativeDerivative": "1"
+                }
               }
             ]
           }
@@ -412,13 +427,13 @@
       "id": "function-gaps",
       "title": "Starter gap-filling functions",
       "status": "passed",
-      "duration_ms": 1014,
+      "duration_ms": 1016,
       "observations": [
         {
           "id": "gaps",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 13,
+          "duration_ms": 16,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -502,7 +517,9 @@
                     30.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gaps"
+                }
               },
               {
                 "name": "transformNull(gold.function.gaps,-1)",
@@ -528,7 +545,10 @@
                     30.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gaps",
+                  "transformNull": "-1.0"
+                }
               }
             ]
           }
@@ -545,13 +565,13 @@
       "id": "function-moving-average",
       "title": "Moving average over a two-point window",
       "status": "passed",
-      "duration_ms": 1011,
+      "duration_ms": 1010,
       "observations": [
         {
           "id": "moving",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 10,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -609,7 +629,10 @@
                     125.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "movingAverage": "2",
+                  "name": "gold.moving.counter"
+                }
               }
             ]
           }
@@ -626,13 +649,13 @@
       "id": "function-summarize",
       "title": "Summarize into aligned two-minute buckets",
       "status": "passed",
-      "duration_ms": 1009,
+      "duration_ms": 1008,
       "observations": [
         {
           "id": "summarize",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -674,7 +697,11 @@
                     130.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.summarize.counter",
+                  "summarize": "2min",
+                  "summarizeFunction": "sum"
+                }
               }
             ]
           }
@@ -691,13 +718,13 @@
       "id": "function-transforms",
       "title": "Starter value and alias transforms",
       "status": "passed",
-      "duration_ms": 1016,
+      "duration_ms": 1025,
       "observations": [
         {
           "id": "transforms",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 16,
+          "duration_ms": 25,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -811,7 +838,10 @@
                     80.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gauge",
+                  "scale": "2.0"
+                }
               },
               {
                 "name": "offset(gold.function.gauge,5)",
@@ -833,7 +863,10 @@
                     45.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gauge",
+                  "offset": "5.0"
+                }
               },
               {
                 "name": "gold",
@@ -855,7 +888,9 @@
                     40.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gauge"
+                }
               },
               {
                 "name": "function",
@@ -877,7 +912,9 @@
                     40.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.function.gauge"
+                }
               }
             ]
           }
@@ -894,13 +931,13 @@
       "id": "future-clipped",
       "title": "Future points are not visible through render queries",
       "status": "passed",
-      "duration_ms": 2010,
+      "duration_ms": 2013,
       "observations": [
         {
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 12,
           "diffs": [],
           "expected": {
             "series": [
@@ -934,7 +971,9 @@
                     null
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.future.gauge"
+                }
               }
             ]
           }
@@ -965,13 +1004,13 @@
       "id": "malformed-lines",
       "title": "Malformed plaintext lines are dropped individually",
       "status": "passed",
-      "duration_ms": 1017,
+      "duration_ms": 1028,
       "observations": [
         {
           "id": "valid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 12,
           "diffs": [],
           "expected": {
             "series": [
@@ -1021,7 +1060,9 @@
                     null
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.malformed.valid"
+                }
               }
             ]
           }
@@ -1030,7 +1071,7 @@
           "id": "bad-value-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 4,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": []
@@ -1044,7 +1085,7 @@
           "id": "bad-timestamp-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": []
@@ -1066,13 +1107,13 @@
       "id": "out-of-retention",
       "title": "Out-of-retention writes do not replace stored samples",
       "status": "passed",
-      "duration_ms": 4017,
+      "duration_ms": 4010,
       "observations": [
         {
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 10,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -1114,7 +1155,9 @@
                     null
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.retention.survivor"
+                }
               }
             ]
           }
@@ -1123,7 +1166,7 @@
           "id": "old-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 0,
           "diffs": [],
           "expected": {
             "series": []
@@ -1158,7 +1201,7 @@
       "id": "plaintext-gauge",
       "title": "Plaintext gauge ingestion and query windows",
       "status": "passed",
-      "duration_ms": 1027,
+      "duration_ms": 1028,
       "observations": [
         {
           "id": "window",
@@ -1222,7 +1265,9 @@
                     40.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.plain.gauge"
+                }
               }
             ]
           }
@@ -1231,7 +1276,7 @@
           "id": "start-boundary",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -1281,7 +1326,9 @@
                     40.0
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.plain.gauge"
+                }
               }
             ]
           }
@@ -1290,7 +1337,7 @@
           "id": "trailing-gap",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1356,7 +1403,9 @@
                     null
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.plain.gauge"
+                }
               }
             ]
           }
@@ -1373,13 +1422,13 @@
       "id": "tags-normalization",
       "title": "Tagged series canonicalization and seriesByTag",
       "status": "passed",
-      "duration_ms": 1024,
+      "duration_ms": 1032,
       "observations": [
         {
           "id": "by-tag",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -1431,7 +1480,7 @@
           "id": "all-tagged",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -1519,7 +1568,7 @@
           "id": "direct",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1571,7 +1620,7 @@
           "id": "invalid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 5,
           "diffs": [],
           "expected": {
             "series": []
@@ -1596,13 +1645,13 @@
       "id": "timestamp-duplicates",
       "title": "Out-of-order and duplicate timestamps",
       "status": "passed",
-      "duration_ms": 1008,
+      "duration_ms": 1009,
       "observations": [
         {
           "id": "duplicates-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -1652,7 +1701,9 @@
                     null
                   ]
                 ],
-                "tags": {}
+                "tags": {
+                  "name": "gold.dups.gauge"
+                }
               }
             ]
           }

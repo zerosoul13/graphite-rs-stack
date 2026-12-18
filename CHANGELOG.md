@@ -7,6 +7,22 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ## [Unreleased]
 
+### Changed
+
+- Contract `0.3.0` (BRO-49 product ruling): amended `DROP-API-02`,
+  `DROP-FN-03`, and `DROP-FN-05` to the observed pinned-oracle behavior —
+  leading nulls from the aligned grid start after `from`, the aligned null grid
+  for an existing series over an empty-data window, and `summarize` buckets
+  spanning the aligned grid including empty and trailing null buckets. Updated
+  `docs/contract/functions.md`, the stack Lean model
+  (`ContractProofs/Model.lean`, `Functions.lean`), component proof-status/README
+  rows, adversarial evidence/dispositions, and the VDC scorecard
+  (`api.render` back to **Tested (proof pending)**).
+- Regenerated golden conformance reports (`reports/local/*.json`: combined
+  16/16, API-only 13/16 with 13/13 applicable, legacy 11/16 with 11/11
+  applicable) and the full adversarial artifact (api 127/157 pass, stack 12/12
+  pass; all 29 BRO-49 dispositions cleared).
+
 ### Fixed
 
 - Docker Compose false-green ingestion (BRO-52): `ingest` now starts only after
@@ -32,6 +48,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   without restarting ingest, and ingestion resumes. Wired into the Docker
   `rust-compose` CI job (with `--require-container-health`) and the rootless
   Podman CI job (HTTP checks), alongside explicit `make ingest-smoke` steps.
+ (feat: contract v0.3.0 aligned render grid, empty windows, summarize span (BRO-49))
 
 ### Added
 

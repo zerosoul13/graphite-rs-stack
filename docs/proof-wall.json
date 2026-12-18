@@ -146,7 +146,7 @@
       "id": "relay",
       "name": "carbon-relay-rs",
       "repo": "zerosoul13/carbon-relay-rs",
-      "readme_ref": "f56f220036c2bee7e8585d4daef2d0a2692cfac5",
+      "readme_ref": "4250a3cbaf03fe55961189b0bd55f2a2f694bf40",
       "code_pin": {
         "dockerfile": "docker/carbon-relay.Dockerfile",
         "arg": "CARBON_RELAY_REF",
@@ -251,7 +251,7 @@
       "id": "api",
       "name": "graphite-api-rs",
       "repo": "zerosoul13/graphite-api-rs",
-      "readme_ref": "ade527dcd32285e956293109f98b0d167d355059",
+      "readme_ref": "46c0653ee708de7a271921cbf719e6b4702bfaf2",
       "code_pin": {
         "dockerfile": "docker/graphite-api.Dockerfile",
         "arg": "GRAPHITE_API_REF",
