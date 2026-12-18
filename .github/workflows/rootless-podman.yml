@@ -1,0 +1,94 @@
+name: Rootless Podman stack
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rootless-podman-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rootless-podman:
+    name: Rootless Podman 4.3.1 + podman-compose 1.0.6
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CLICKHOUSE_USER: brownfield
+      CLICKHOUSE_PASSWORD: brownfield-demo
+      CLICKHOUSE_DATABASE: graphite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Prepare diagnostic directory
+        run: mkdir -p reports/ci
+      - name: Install rootless Podman 4.3.1 and podman-compose 1.0.6
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            uidmap conmon crun slirp4netns fuse-overlayfs \
+            containernetworking-plugins containers-common \
+            libgpgme11t64 libsubid4 libdevmapper1.02.1
+          curl -fsSL -o /tmp/podman431.deb \
+            "https://deb.debian.org/debian/pool/main/libp/libpod/podman_4.3.1+ds1-8+deb12u1+b3_amd64.deb"
+          dpkg-deb -x /tmp/podman431.deb /tmp/podman431
+          sudo install -m 0755 /tmp/podman431/usr/bin/podman /usr/local/bin/podman
+          echo "/usr/local/bin" >> "$GITHUB_PATH"
+          pip install --disable-pip-version-check "podman-compose==1.0.6"
+          command -v podman
+          podman --version
+          command -v podman-compose
+          podman-compose --version
+      - name: Configure rootless subordinate UID/GID mapping
+        run: |
+          set -euxo pipefail
+          user="$(id -un)"
+          grep -q "^${user}:" /etc/subuid || echo "${user}:100000:65536" | sudo tee -a /etc/subuid
+          grep -q "^${user}:" /etc/subgid || echo "${user}:100000:65536" | sudo tee -a /etc/subgid
+          sudo chmod 0644 /etc/subuid /etc/subgid
+          cat /etc/subuid
+          podman system reset -f || true
+          podman info --format json | tee reports/ci/podman-info.json
+          python3 - <<'PY'
+          import json
+          info = json.load(open("reports/ci/podman-info.json"))
+          host = info["host"]
+          print("version:", info["version"]["Version"])
+          print("rootless:", host["security"]["rootless"])
+          print("idMappings:", json.dumps(host.get("idMappings")))
+          assert host["security"]["rootless"] is True, "podman must be rootless"
+          PY
+      - name: Build local images and capture real build errors
+        run: |
+          set -uo pipefail
+          declare -A services=(
+            [ingest]="docker/go-carbon-rs.Dockerfile"
+            [carbon-relay]="docker/carbon-relay.Dockerfile"
+            [graphite-api]="docker/graphite-api.Dockerfile"
+            [graphite-web]="docker/graphite-web.Dockerfile"
+            [graphite-web-exporter]="deploy/graphite-web-exporter/Dockerfile"
+          )
+          for service in ingest carbon-relay graphite-api graphite-web graphite-web-exporter; do
+            image="localhost/brownfield/${service}:local"
+            echo "===== BUILD ${service} (${image}) ====="
+            podman build -f "${services[$service]}" -t "$image" . \
+              > "reports/ci/build-${service}.log" 2>&1
+            rc=$?
+            echo "${service}: exit code ${rc}"
+            tail -n 80 "reports/ci/build-${service}.log"
+          done
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rootless-podman-build-diag
+          path: reports/ci/
+          if-no-files-found: warn
