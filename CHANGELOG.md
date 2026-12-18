@@ -23,6 +23,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   for any row labelled **Proven drop-in**.
 - `proofs/lean/refinement-manifest.json` is the required record for future
   implementation-refinement proofs; no clause is **Proven drop-in** yet.
+- Contract change control (`docs/contract/drop-in.md` §8–§9) now states that
+  model-level proofs are not implementation refinement, **Proven drop-in**
+  requires the refinement manifest and gate checks, and contract/evidence
+  changes must update the component clause table and README matrix together.
 - Single enforced release gate for every component and stack-contract tag:
   `scripts/release_gate.py` validates tag/version/CHANGELOG/stack-pin
   consistency, renders release notes with proven surface and known gaps, and
