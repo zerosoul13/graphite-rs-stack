@@ -15,7 +15,7 @@ for the remaining local sandbox limitation.
 | Component | Upstream baseline | Native Prometheus endpoint? | How this stack covers it | Status |
 | --- | --- | --- | --- | --- |
 | **Prometheus** | Self-monitoring built in | Yes (built-in) | Self-scrape job `prometheus` on `prometheus:9090` | Live verified |
-| **carbon-relay-rs** | carbon-relay-ng v1.5.22 reports Graphite counters only; no native Prometheus endpoint | **Added** (additive, optional `prometheus_addr`) | Native `/metrics` + `/health` on `9110`; job `carbon-relay-rs`; image built from pinned commit `7911c98` | Implemented, merged (PR #45), live verified |
+| **carbon-relay-rs** | carbon-relay-ng v1.5.22 reports Graphite counters only; no native Prometheus endpoint | **Added** (additive, optional `prometheus_addr`) | Native `/metrics`, liveness `/health` and destination-aware readiness `/readyz` on `9110`; `/readyz` gates container health; job `carbon-relay-rs`; image built from pinned commit `4330fa6` | Implemented; `/readyz` added in BRO-61 (PR #60), live container verification runs in stack CI |
 | **go-carbon-rs** | Upstream go-carbon has an optional `[prometheus]` endpoint; metric names vary and include Go runtime/client metrics | **Contract-defined native** (not upstream name parity) | `ingest` runs the go-carbon-rs port (pinned `4c77347`) and serves `/metrics` on `9100`; job `go-carbon-rs` points at `ingest:9100` | Wired (BRO-3); metric smoke and 16/16 combined conformance verified locally and in containerized CI ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)) |
 | **graphite-api-rs** | Upstream graphite-api has no Prometheus endpoint; `/metrics` is Graphite metric discovery | **Contract-defined native** on a dedicated port | `graphite-api-rs` port (pinned `6d6d829`) serves Prometheus on `9112` and keeps Graphite discovery on `8080`; job `graphite-api-rs` | Wired (BRO-4); 13/13 and combined 16/16 conformance verified locally and in containerized CI ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)) |
 | **ClickHouse** | Built-in Prometheus endpoint on `9363` | Yes (built-in) | `deploy/clickhouse/config.d/prometheus.xml` enables `/metrics` with metrics, events, asynchronous metrics and errors; job `clickhouse` | Live verified on 26.3.78.119 |
@@ -29,7 +29,12 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
 
 - **carbon-relay-rs:** merged on `main` as `7911c98` (PR #45). Exposes the
   `carbon_relay_*` contract on an optional `prometheus_addr` listener plus
-  `/health` and `/healthz`. Aligned and live verified.
+  `/health` and `/healthz`. BRO-61 (commit `4330fa6`, PR #60) adds `/readyz`
+  returning 503 while any configured TCP destination is disconnected
+  (`not ready: <destination>: destination disconnected`) and 200 after
+  reconnect; `/health` stays liveness-only. The stack now builds this pinned
+  revision and gates the carbon-relay container healthcheck and readiness gate
+  on `/readyz`.
 - **go-carbon-rs (BRO-3):** `main` at `4c77347` implements the
   `brownfield_ingest_*` names/labels, shared histogram buckets, `/metrics`,
   `/health`, `/healthz` and `/readyz`; `cargo test --workspace --locked` passes
@@ -69,6 +74,12 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
   cardinality by the configured route set.
 - Histograms cover destination flushes; point receive/accept/reject counters are
   per protocol; queue/spool depth and connection state are gauges.
+- `/health` and `/healthz` are liveness-only. `/readyz` is ready only when every
+  configured TCP destination has an open connection; connect failures,
+  write/flush failures, peer closes and spooled outages keep it at 503 until
+  reconnect. The companion `crates/relay/tests/readiness.rs` test covers an
+  unreachable destination (503 while `/health` stays 200) and reconnect recovery
+  (200 plus resumed delivery).
 - Implementation was merged through
   [carbon-relay-rs PR #45](https://github.com/zerosoul13/carbon-relay-rs/pull/45)
   as commit `7911c981661b61afc435d70534a07199432699c9`. The stack's

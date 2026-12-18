@@ -146,11 +146,11 @@
       "id": "relay",
       "name": "carbon-relay-rs",
       "repo": "zerosoul13/carbon-relay-rs",
-      "readme_ref": "5874dd0fee15aad41fb3b8e44efa7d7f9ada6cbd",
+      "readme_ref": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa",
       "code_pin": {
         "dockerfile": "docker/carbon-relay.Dockerfile",
         "arg": "CARBON_RELAY_REF",
-        "value": "7911c981661b61afc435d70534a07199432699c9"
+        "value": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa"
       },
       "oracle": "carbon-relay-ng",
       "oracle_display": "carbon-relay-ng",

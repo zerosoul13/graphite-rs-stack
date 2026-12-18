@@ -2,7 +2,7 @@
 # stack repository stays self-contained. Update CARBON_RELAY_REF when the
 # relay repository publishes a newer reviewed revision.
 FROM docker.io/library/rust:1.100.1-bookworm AS builder
-ARG CARBON_RELAY_REF=7911c981661b61afc435d70534a07199432699c9
+ARG CARBON_RELAY_REF=4330fa6bdea54b99993404f17ed9f28d7ba3e1aa
 RUN apt-get -o APT::Sandbox::User=root update \
  && apt-get -o APT::Sandbox::User=root install -y --no-install-recommends ca-certificates git \
  && rm -rf /var/lib/apt/lists/*
