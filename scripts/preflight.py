@@ -31,6 +31,13 @@ def _max_mapped_id(mappings: object) -> int:
     return highest
 
 
+def _mapping_list(mappings: dict, *keys: str) -> object:
+    for key in keys:
+        if key in mappings:
+            return mappings[key]
+    return None
+
+
 def _compose_uses_podman(compose_cmd: str) -> bool:
     words = compose_cmd.split()
     if not words:
@@ -70,8 +77,8 @@ def _rootless_mapping_problem(info: dict) -> tuple[int, int] | None:
     mappings = host.get("idMappings") or host.get("id_mappings")
     if not isinstance(mappings, dict):
         return None
-    uid_map = mappings.get("uidMap", mappings.get("uid_map"))
-    gid_map = mappings.get("gidMap", mappings.get("gid_map"))
+    uid_map = _mapping_list(mappings, "uidmap", "uidMap", "uid_map")
+    gid_map = _mapping_list(mappings, "gidmap", "gidMap", "gid_map")
     return _max_mapped_id(uid_map), _max_mapped_id(gid_map)
 
 

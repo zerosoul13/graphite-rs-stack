@@ -120,17 +120,22 @@ class PodmanPreflightTests(unittest.TestCase):
             )
 
     @staticmethod
-    def _info(rootless: bool, second_id: int | None = None) -> dict:
+    def _info(
+        rootless: bool,
+        second_id: int | None = None,
+        id_map_keys: tuple[str, str] = ("uidmap", "gidmap"),
+    ) -> dict:
         uid_map = [{"container_id": 0, "host_id": 1000, "size": 1}]
         gid_map = [{"container_id": 0, "host_id": 1000, "size": 1}]
         if second_id is not None:
             entry = {"container_id": 1, "host_id": second_id, "size": 65536}
             uid_map.append(entry)
             gid_map.append(entry)
+        uid_key, gid_key = id_map_keys
         return {
             "host": {
                 "security": {"rootless": rootless},
-                "idMappings": {"uidMap": uid_map, "gidMap": gid_map},
+                "idMappings": {uid_key: uid_map, gid_key: gid_map},
             }
         }
 
@@ -143,6 +148,11 @@ class PodmanPreflightTests(unittest.TestCase):
 
     def test_subordinate_id_range_is_accepted(self) -> None:
         result = self._run_preflight(self._info(True, 100000), "podman compose")
+        self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_camel_case_id_map_keys_are_also_accepted(self) -> None:
+        info = self._info(True, 100000, id_map_keys=("uidMap", "gidMap"))
+        result = self._run_preflight(info, "podman compose")
         self.assertEqual(0, result.returncode, result.stderr)
 
     def test_rootful_podman_is_not_blocked(self) -> None:
