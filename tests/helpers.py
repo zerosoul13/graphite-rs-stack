@@ -73,10 +73,12 @@ class TcpSink:
         self._thread.start()
 
     def _run(self) -> None:
-        while not self._stop.is_set():
+        while True:
             try:
                 connection, _ = self._socket.accept()
             except socket.timeout:
+                if self._stop.is_set():
+                    break
                 continue
             except OSError:
                 break
@@ -92,7 +94,9 @@ class TcpSink:
     def close(self) -> None:
         self._stop.set()
         try:
-            self._socket.close()
-        except OSError:
-            pass
-        self._thread.join(timeout=2)
+            self._thread.join(timeout=2)
+        finally:
+            try:
+                self._socket.close()
+            except OSError:
+                pass
