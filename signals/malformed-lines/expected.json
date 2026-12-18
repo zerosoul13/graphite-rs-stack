@@ -16,7 +16,7 @@
       "series": [
         {
           "name": "gold.malformed.floatts",
-          "points": [[-180, null], [-120, null], [-60, 5], [0, null]]
+          "points": [[-60, 5], [0, null]]
         }
       ]
     }

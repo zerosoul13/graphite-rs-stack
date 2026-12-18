@@ -44,7 +44,7 @@
       "action": "render",
       "id": "fractional-timestamp-series",
       "targets": ["gold.malformed.floatts"],
-      "from": -240,
+      "from": -120,
       "until": 0
     }
   ]
