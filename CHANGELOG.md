@@ -9,6 +9,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Contract §6 explicit exclusions now record metric names containing invalid
+  UTF-8 bytes as out of domain (DEF-007): ClickHouse `String` columns and the
+  Graphite HTTP/JSON query API are UTF-8, so go-carbon-rs rejects/drops them
+  instead of storing raw bytes. The metrics contract adds the named
+  `reason="invalid_name"` value to `brownfield_ingest_points_rejected_total`,
+  and `scripts/verify.py` checks that series; the stack-health dashboard
+  annotates it.
 - Contract `0.3.0` (BRO-49 product ruling): amended `DROP-API-02`,
   `DROP-FN-03`, and `DROP-FN-05` to the observed pinned-oracle behavior —
   leading nulls from the aligned grid start after `from`, the aligned null grid
