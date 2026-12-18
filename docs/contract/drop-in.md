@@ -206,7 +206,8 @@ Profiles and target capabilities decide applicability. In particular, `clickhous
 
 The following are outside version `0.1.0` of this contract. A target is not judged on them, and a Lean model is not required to prove them to satisfy this contract:
 
-- Carbon UDP ingest, carbonlink, gRPC, protobuf, msgpack, and other non-plaintext/non-pickle protocols.
+- Carbon UDP ingest, gRPC, protobuf, msgpack, and other non-plaintext/non-pickle protocols.
+- Carbonlink recent-point cache queries (`[carbonlink]` listener and cache-query protocol). go-carbon-rs is an ingestion slice with a ClickHouse read path: dashboards read recent points through graphite-api-rs directly from ClickHouse, with visibility bounded by the ingest `[clickhouse] flush-interval` (default 1s) and the graceful shutdown flush. Enabling `[carbonlink]` is a named startup error (`carbonlink.enabled`); see go-carbon-rs [ADR 0001](https://github.com/zerosoul13/go-carbon-rs/blob/main/docs/adr/0001-carbonlink-out-of-scope.md).
 - Pickle protocols other than protocol 2, including streaming/incremental unpickling beyond the length-prefixed payload used by the suite.
 - Physical Whisper file layout, hashing, orphan file materialization, and migration of existing Whisper data to ClickHouse.
 - Rollup aggregation, downsampling, `xFilesFactor` behavior, and archive selection beyond accepting the reference schema and aggregation configuration.
