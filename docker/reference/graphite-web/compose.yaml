@@ -5,7 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: brownfield/graphite-web-oracle:1.1.10
+    image: localhost/brownfield/graphite-web-oracle:1.1.10
     ports:
       - "127.0.0.1:18080:80"
     volumes:
@@ -25,7 +25,7 @@ services:
     build:
       context: ../go-carbon
       dockerfile: Dockerfile
-    image: brownfield/go-carbon-oracle:0.19.1
+    image: localhost/brownfield/go-carbon-oracle:0.19.1
     depends_on:
       graphite-web:
         condition: service_healthy

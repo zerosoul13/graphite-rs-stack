@@ -910,7 +910,7 @@ def parse_compose_images(path: Path) -> List[Tuple[str, str]]:
         if not match:
             continue
         image = match.group(1).strip('"\'')
-        if "${" in image or image.startswith("brownfield/"):
+        if "${" in image or image.startswith(("brownfield/", "localhost/")):
             continue
         if "@sha256:" in image:
             name, digest = image.split("@", 1)

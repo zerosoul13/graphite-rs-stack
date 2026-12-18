@@ -60,6 +60,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   Compose and Dockerfile images use explicit `docker.io/` references. `apt-get`
   calls pass `-o APT::Sandbox::User=root` so rootless/nested Podman builds do
   not fail on `setgroups`/`setegid` when apt drops to `_apt`.
+- Locally built Compose images now use `localhost/brownfield/...` tags, so
+  Podman 4.x does not try to resolve them as registry short names at container
+  start. `scripts/preflight.py` checks rootless Podman subordinate UID/GID
+  mappings before `make up` and exits with host fix instructions when non-root
+  containers would fail with `crun: setgroups: Invalid argument`.
 - `docker/graphite-web.Dockerfile` creates `/opt/graphite` before unpacking the
   fixed `graphite-web` release.
 

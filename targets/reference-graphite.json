@@ -33,7 +33,7 @@
       "/signal/{signal}",
       "-v",
       "{signal_dir}:/signal/{signal}:ro",
-      "brownfield/go-carbon-oracle:0.19.1",
+      "localhost/brownfield/go-carbon-oracle:0.19.1",
       "-config",
       "/signal/{signal}/{filename}",
       "-check-config"

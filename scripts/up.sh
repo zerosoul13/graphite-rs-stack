@@ -22,6 +22,7 @@ COMPOSE_FILES="${COMPOSE_FILES:--f compose.yaml}"
 
 if [ "$WAIT_ONLY" -eq 0 ]; then
   COMPOSE_CMD="$(require_compose_cmd)"
+  python3 scripts/preflight.py "$COMPOSE_CMD"
   echo "Starting the Brownfield Graphite stack with: $COMPOSE_CMD"
   # Word splitting is intentional so COMPOSE_CMD can be "podman compose" or "docker compose".
   # shellcheck disable=SC2086
