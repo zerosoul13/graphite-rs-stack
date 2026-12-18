@@ -10,7 +10,7 @@ It covers the three components in this repository:
 | --- | --- | --- |
 | Relay | `carbon-relay-ng.ini` (TOML) | `carbon-relay-rs` (`crates/relay`, ADR 0001/0002/0004/0005) |
 | Ingest | `go-carbon.conf`, `storage-schemas.conf`, `storage-aggregation.conf` (TOML/INI) | `go-carbon-rs` (pinned commit `4c77347`) writing to ClickHouse |
-| Query API | `/etc/graphite-api.yaml` or Python config (YAML/Python) | `graphite-api-rs` (pinned commit `7935366`), configured by environment variables |
+| Query API | `/etc/graphite-api.yaml` or Python config (YAML/Python) | `graphite-api-rs` (pinned commit `ae8557b`), configured by environment variables |
 
 > **Evidence scope for pin `7935366` (2026-12-18):** local re-run evidence in
 > `reports/local/bro4-local-graphite-web.json` (`generated_at`
@@ -20,6 +20,11 @@ It covers the three components in this repository:
 > unverified for that pin; the conformance report
 > `reports/local/go-carbon-rs.json` (`16/16`) remains prior-run evidence measured
 > at `6d6d829`.
+>
+> **Pin `ae8557b` (BRO-55 / DEF-002):** the stack pin advanced to `ae8557b`,
+> which makes `/readyz` probe the configured ClickHouse table (readiness-only
+> change). No native loopback golden or conformance run was repeated at
+> `ae8557b`; containerized `rust-compose` CI verifies the stack end to end.
 
 ## Contents
 

@@ -3,9 +3,9 @@
   "suite_version": "0.1.0",
   "generated_at": "2026-12-18T17:50:07Z",
   "pin_refresh": {
-    "current_pin": "79353668d0b1381453808d8d9e6bbcac7062846e",
+    "current_pin": "ae8557bd4b78d33389ebfe6395da648c9c5a1327",
     "status": "not-rerun",
-    "note": "Historical evidence measured at graphite-api-rs 6d6d829 and generated before 7935366 was committed (2026-12-18T17:59:11Z). Not re-run at 7935366; do not attribute this 16/16 result to 7935366."
+    "note": "Historical evidence measured at graphite-api-rs 6d6d829 and generated before 7935366 was committed (2026-12-18T17:59:11Z). Not re-run at 7935366 or later ae8557b; do not attribute this 16/16 result to those pins."
   },
   "target": {
     "name": "go-carbon-rs-local",

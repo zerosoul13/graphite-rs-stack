@@ -57,6 +57,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   `compose stop ingest` must turn carbon-relay `/readyz` and container health
   unhealthy while `/health` stays 200, and `compose start ingest` must restore
   200/healthy and reconnect the relay destination.
+- Refreshed the `graphite-api` image pin to `graphite-api-rs` main `ae8557b`
+  (BRO-55 / DEF-002). The component now probes the configured ClickHouse table
+  in `/readyz`, so the metrics-table rename fault turns both graphite-api
+  `/readyz` and its container health unhealthy and recovers once the table is
+  restored. Updated pin references and refreshed the evidence summary.
 - Readiness gate now also proves `graphite-api` `/readyz` is not false-green
   (BRO-55 / DEF-002): `scripts/readiness_gate_check.py` asserts baseline
   graphite-api readiness, then during the metrics-table rename fault requires
