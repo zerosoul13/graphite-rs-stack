@@ -146,6 +146,7 @@ jobs:
           metric_rc=1
           ingest_rc=1
           render_rc=1
+          relay_cfg_rc=1
           readiness_rc=1
           proof_rc=1
           if [ "$up_rc" -eq 0 ]; then
@@ -205,6 +206,11 @@ jobs:
             render_rc=${PIPESTATUS[0]}
             [ "$render_rc" -eq 0 ] || status=1
 
+            echo "=== make relay-config-regression ==="
+            make relay-config-regression 2>&1 | tee "$reports/relay-config-regression.log"
+            relay_cfg_rc=${PIPESTATUS[0]}
+            [ "$relay_cfg_rc" -eq 0 ] || status=1
+
             echo "=== readiness gate (ClickHouse outage + table loss) ==="
             COMPOSE="podman-compose" python3 scripts/readiness_gate_check.py \
               --compose-cmd "podman-compose" \
@@ -229,7 +235,7 @@ jobs:
           echo "=== make down ==="
           make down COMPOSE="podman-compose" 2>&1 | tee "$reports/teardown.log" || true
 
-          echo "summary: info_rc=$info_rc up_rc=$up_rc verify_rc=$verify_rc dashboard_rc=$dashboard_rc proof_rc=$proof_rc metric_rc=$metric_rc ingest_rc=$ingest_rc render_rc=$render_rc readiness_rc=$readiness_rc status=$status"
+          echo "summary: info_rc=$info_rc up_rc=$up_rc verify_rc=$verify_rc dashboard_rc=$dashboard_rc proof_rc=$proof_rc relay_cfg_rc=$relay_cfg_rc metric_rc=$metric_rc ingest_rc=$ingest_rc render_rc=$render_rc readiness_rc=$readiness_rc status=$status"
           exit "$status"
           INNER
           chmod +x "$RUNNER_TEMP/run-in-bookworm.sh" "$RUNNER_TEMP/run-stack.sh"
@@ -257,5 +263,6 @@ jobs:
             reports/ci/
             reports/metric-smoke.json
             reports/render-regression.json
+            reports/relay-config-regression.json
           if-no-files-found: warn
           retention-days: 30

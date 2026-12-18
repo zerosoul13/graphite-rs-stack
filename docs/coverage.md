@@ -28,7 +28,7 @@ for the remaining local sandbox limitation.
 | Component | Upstream baseline | Native Prometheus endpoint? | How this stack covers it | Status |
 | --- | --- | --- | --- | --- |
 | **Prometheus** | Self-monitoring built in | Yes (built-in) | Self-scrape job `prometheus` on `prometheus:9090` | Live verified |
-| **carbon-relay-rs** | carbon-relay-ng v1.5.22 reports Graphite counters only; no native Prometheus endpoint | **Added** (additive, optional `prometheus_addr`) | Native `/metrics`, liveness `/health` and destination-aware readiness `/readyz` on `9110`; `/readyz` gates container health; job `carbon-relay-rs`; image built from pinned commit `4330fa6` | Implemented; `/readyz` added in BRO-61 (PR #60), live container verification runs in stack CI |
+| **carbon-relay-rs** | carbon-relay-ng v1.5.22 reports Graphite counters only; no native Prometheus endpoint | **Added** (additive, optional `prometheus_addr`) | Native `/metrics`, liveness `/health` and destination-aware readiness `/readyz` on `9110`; `/readyz` gates container health; job `carbon-relay-rs`; image built from pinned commit `4330fa6` (includes BRO-48 `f56f220` config parity) | Implemented; `/readyz` added in BRO-61 (PR #60), config-parity pin + built-image regression added in BRO-56, live container verification runs in stack CI |
 | **go-carbon-rs** | Upstream go-carbon has an optional `[prometheus]` endpoint; metric names vary and include Go runtime/client metrics | **Contract-defined native** (not upstream name parity) | `ingest` runs the go-carbon-rs port (pinned `4c77347`) and serves `/metrics` on `9100`; job `go-carbon-rs` points at `ingest:9100` | Wired (BRO-3); metric smoke and 16/16 combined conformance verified locally and in containerized CI ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)) |
 | **graphite-api-rs** | Upstream graphite-api has no Prometheus endpoint; `/metrics` is Graphite metric discovery | **Contract-defined native** on a dedicated port | `graphite-api-rs` port (pinned `ae8557b`) serves Prometheus on `9112` and keeps Graphite discovery on `8080`; job `graphite-api-rs`; `/readyz` probes the configured ClickHouse table (BRO-55) | Wired (BRO-4); 13/13 and combined 16/16 conformance verified locally and in containerized CI at prior pin `6d6d829` ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)); the `7935366` local re-run covers ClickHouse `80/80` and Rust Graphite API `12/12` only — graphite-web, Prometheus/Grafana and metric smoke unverified for `7935366` and not re-run at `ae8557b` |
 | **ClickHouse** | Built-in Prometheus endpoint on `9363` | Yes (built-in) | `deploy/clickhouse/config.d/prometheus.xml` enables `/metrics` with metrics, events, asynchronous metrics and errors; job `clickhouse` | Live verified on 26.3.78.119 |
@@ -45,9 +45,11 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
   `/health` and `/healthz`. BRO-61 (commit `4330fa6`, PR #60) adds `/readyz`
   returning 503 while any configured TCP destination is disconnected
   (`not ready: <destination>: destination disconnected`) and 200 after
-  reconnect; `/health` stays liveness-only. The stack now builds this pinned
-  revision and gates the carbon-relay container healthcheck and readiness gate
-  on `/readyz`.
+  reconnect; `/health` stays liveness-only. That pinned revision also includes
+  the BRO-48 `f56f220` destination option config-parity fix. The stack now
+  builds this pinned revision, gates the carbon-relay container healthcheck and
+  readiness gate on `/readyz`, and carries an
+  `org.opencontainers.image.revision` label for the pinned commit.
 - **go-carbon-rs (BRO-3):** `main` at `4c77347` implements the
   `brownfield_ingest_*` names/labels, shared histogram buckets, `/metrics`,
   `/health`, `/healthz` and `/readyz`; `cargo test --workspace --locked` passes
@@ -100,7 +102,19 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
 - Implementation was merged through
   [carbon-relay-rs PR #45](https://github.com/zerosoul13/carbon-relay-rs/pull/45)
   as commit `7911c981661b61afc435d70534a07199432699c9`. The stack's
-  `docker/carbon-relay.Dockerfile` builds from that pinned commit.
+  `docker/carbon-relay.Dockerfile` builds from pinned commit
+  `4330fa6bdea54b99993404f17ed9f28d7ba3e1aa`, which includes the BRO-48
+  `f56f220` destination option config-parity fix: empty destination matcher
+  values (`prefix=`, `notPrefix=`, `sub=`, `notSub=`, `regex=`, `notRegex=`)
+  fail startup like the pinned oracle's tokenizer, zero numeric destination
+  options are accepted where the oracle accepts them, and `reconn=0` stays a
+  fail-fast startup error. The image carries an `org.opencontainers.image.revision`
+  label equal to the Dockerfile pin.
+- `make relay-config-regression` (`scripts/relay_config_regression.py`) proves
+  the built stack relay image against those config edges by launching a
+  container per case and checking startup accept/reject plus the image revision
+  label; unit tests live in `tests/test_relay_config_regression.py`, and the
+  check runs in the containerized `rust-compose` and rootless Podman CI jobs.
 - CI `gates` job passed on the PR (fmt, clippy, Go-oracle parity suite, release
   build, container smoke, benchmark, cargo-deny), along with GitGuardian.
 
@@ -421,8 +435,10 @@ seeded burst.
    graphite-api-rs `6d6d829` — the 2026-12-17 pins) and passes the metric
    contract; the local native proof used graphite-web 1.2.0-dev from local
    source. The graphite-api-rs image pin was refreshed to `7935366` and then
-   `ae8557b` on 2026-12-18; containerized verification at the current pin runs
-   in the required `rust-compose` job.
+   `ae8557b` on 2026-12-18; the carbon-relay-rs pin was refreshed to `4330fa6`
+   (includes BRO-48 `f56f220` config parity and BRO-61 `/readyz`);
+   containerized verification at the current pins runs in the required
+   `rust-compose` job.
 4. **graphite-web instrumentation is proxy-only** (direct access to the
    internal service bypasses the exporter) and **ClickHouse built-ins are
    process-wide** (no per-table breakdown).

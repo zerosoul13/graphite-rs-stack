@@ -123,6 +123,19 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Fixed
 
+- Carbon-relay stale config-parity pin (BRO-56 / DEF-003): the stack relay
+  pin `4330fa6` includes the BRO-48 `f56f220` destination option config-parity
+  fix — empty destination matcher values (`prefix=`, `notPrefix=`, `sub=`,
+  `notSub=`, `regex=`, `notRegex=`) fail startup like the pinned
+  carbon-relay-ng v1.5.22 oracle, zero numeric destination options the oracle
+  accepts no longer fail startup, and `reconn=0` stays fail-fast. The relay
+  image now labels `org.opencontainers.image.revision` with the pinned commit.
+  Added `scripts/relay_config_regression.py` (`make relay-config-regression`),
+  which inspects the built image revision label and launches a container per
+  config case to prove those edges, with unit tests in
+  `tests/test_relay_config_regression.py`; wired into the containerized
+  `rust-compose` and rootless Podman CI jobs. Updated `README.md` and
+  `docs/coverage.md` pin references.
 - Carbon-relay false-green health (BRO-61 / DEF-009): `carbon-relay-rs` adds
   destination-aware readiness `GET /readyz` on `:9110` (503 while any configured
   TCP destination is disconnected, 200 after reconnect; `/health` remains
