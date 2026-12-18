@@ -158,7 +158,7 @@ mirror) avoids the gap; see
 ## 5. Status and limits
 
 - The retention mapping above is documented against
-  `go-carbon-rs` commit `359b554` (`schemas.rs`, `pipeline.rs`,
+  `go-carbon-rs` commit `4c77347` (`schemas.rs`, `pipeline.rs`,
   `clickhouse.rs`) and the stack schema in
   `deploy/clickhouse/init/001-schema.sql`.
 - No automated backfill tool or per-schema ClickHouse TTL is implemented in

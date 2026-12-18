@@ -89,7 +89,7 @@ Models `crates/relay/src/config.rs`, `main.rs` and `imperatives.rs`:
   unsupported commands (e.g. `addBlock`, `addDest`, unsupported route types,
   unknown options) are `rejected` with `relay.unsupported.init-command`.
 
-### `go-carbon` (go-carbon v0.19.1 shape / `go-carbon-rs` pinned `359b554`)
+### `go-carbon` (go-carbon v0.19.1 shape / `go-carbon-rs` pinned `4c77347`)
 
 Models `crates/carbon/src/config.rs` of `go-carbon-rs`:
 

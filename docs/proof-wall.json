@@ -192,11 +192,11 @@
       "id": "cache",
       "name": "go-carbon-rs",
       "repo": "zerosoul13/go-carbon-rs",
-      "readme_ref": "beba5ecf29c36a71d7abcb5c0d7899117ee320c0",
+      "readme_ref": "4c77347c0f7d8af2cc5d39831b10227f792b4919",
       "code_pin": {
         "dockerfile": "docker/go-carbon-rs.Dockerfile",
         "arg": "GO_CARBON_RS_REF",
-        "value": "359b554d99fb6353908508c08f5e5fd41afc682f"
+        "value": "4c77347c0f7d8af2cc5d39831b10227f792b4919"
       },
       "oracle": "go-carbon",
       "oracle_display": "go-carbon",
