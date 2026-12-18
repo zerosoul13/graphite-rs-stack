@@ -12,11 +12,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 - Docker Compose false-green ingestion (BRO-52): `ingest` now starts only after
   the ClickHouse container healthcheck is healthy (`depends_on:
   condition: service_healthy`), and `carbon-relay` starts only after ingest is
-  healthy. The ClickHouse healthcheck probes `$HOSTNAME` (the container
-  interface) instead of loopback so the entrypoint's temporary init server
-  cannot mark it healthy before it is reachable from other containers, and the
-  ingest healthcheck's retries were tightened so real failures turn unhealthy
-  within ~15-20s instead of ~2 minutes. `go-carbon-rs` is pinned to the commit
+  healthy. The ClickHouse healthcheck probes `--host clickhouse` (the service
+  address resolving to the container interface) instead of loopback so the
+  entrypoint's temporary init server cannot mark it healthy before it is
+  reachable from other containers, and the ingest healthcheck's retries were
+  tightened so real failures turn unhealthy within ~15-20s instead of ~2
+  minutes. `go-carbon-rs` is pinned to the commit
   that makes `/readyz` schema-, flush-, and table-aware (503 with reason while
   ClickHouse is unavailable or writes fail; automatic recovery).
 - Added `scripts/ingestion_smoke.py` (`make ingest-smoke`): sends a fresh

@@ -41,6 +41,9 @@ audit-config:
 cutover-test:
 	python3 -m unittest tests.test_cutover_audit tests.test_cutover_spool -v
 
+adversarial:
+	python3 adversarial/run.py $(ADVERSARIAL_ARGS)
+
 conformance:
 	python3 -m conformance run --target targets/reference-graphite.json --report reports/reference-graphite.json
 

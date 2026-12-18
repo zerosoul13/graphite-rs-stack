@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "component": "stack",
+  "lines": [
+    "st.full 1 {BASE}+60",
+    "st.full 2 {BASE}+120",
+    "st.full 3 {BASE}+180",
+    "st.full 4 {BASE}+240",
+    "st.gap 5 {BASE}+180",
+    "st.gap 7 {BASE}+240",
+    "st.dup 1 {BASE}+60",
+    "st.dup 9 {BASE}+60",
+    "st.inf 1 {BASE}+60",
+    "st.inf inf {BASE}+120",
+    "st.recent 11 {BASE}-1200",
+    "st.old 12 {BASE}-7200",
+    "st.future 13 {NOW_FLOOR}+1800",
+    "st.tagged.cpu;region=us;host=web1 10 {BASE}+60",
+    "st.tagged.cpu;region=us;host=web1 12 {BASE}+120",
+    "st.tagged.cpu;region=us;host=web2 20 {BASE}+60",
+    "st.tagged.cpu;region=us;host=web2 22 {BASE}+120",
+    "st.tagged.invalid;broken 99 {BASE}+60",
+    "st.badline"
+  ],
+  "tagged_names": [
+    "st.tagged.cpu;host=web1;region=us",
+    "st.tagged.cpu;host=web2;region=us"
+  ],
+  "queries": [
+    {
+      "id": "stack-raw",
+      "params": {
+        "target": "st.full",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "stack-leading-gap",
+      "params": {
+        "target": "st.gap",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "stack-scale-name",
+      "params": {
+        "target": "scale(st.full,1000000)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "stack-combine",
+      "params": {
+        "target": "sumSeries(st.full,st.gap)",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "stack-summarize-gap",
+      "params": {
+        "target": "summarize(st.gap,\"2min\",\"sum\")",
+        "from": "@BASE",
+        "until": "@BASE+300",
+        "format": "json"
+      }
+    },
+    {
+      "id": "stack-tags-seriesByTag",
+      "params": {
+        "target": "seriesByTag('name=st.tagged.cpu','host=web1')",
+        "from": "@BASE",
+        "until": "@BASE+180",
+        "format": "json"
+      }
+    },
+    {
+      "id": "stack-tags-direct",
+      "params": {
+        "target": "st.tagged.cpu;host=web1;region=us",
+        "from": "@BASE",
+        "until": "@BASE+180",
+        "format": "json"
+      }
+    },
+    {
+      "id": "stack-duplicates",
+      "params": {
+        "target": "st.dup",
+        "from": "@BASE",
+        "until": "@BASE+180",
+        "format": "json"
+      }
+    },
+    {
+      "id": "stack-retention-recent",
+      "params": {
+        "target": "st.recent",
+        "from": "@BASE-1300",
+        "until": "@BASE-1100",
+        "format": "json"
+      }
+    },
+    {
+      "id": "stack-retention-old",
+      "params": {
+        "target": "st.old",
+        "from": "@BASE-7300",
+        "until": "@BASE-7100",
+        "format": "json"
+      }
+    },
+    {
+      "id": "stack-future-hidden",
+      "params": {
+        "target": "st.future",
+        "from": "@NOW_FLOOR+1700",
+        "until": "@NOW_FLOOR+1900",
+        "format": "json"
+      }
+    },
+    {
+      "id": "stack-infinity",
+      "params": {
+        "target": "st.inf",
+        "from": "@BASE",
+        "until": "@BASE+180",
+        "format": "json"
+      }
+    }
+  ]
+}
