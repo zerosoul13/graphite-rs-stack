@@ -92,7 +92,11 @@ def _scenario_handler(
 
 
 def _run_gate_scenario(
-    gate, *, api_stays_green: bool = False, timeout: float = 4.0
+    gate,
+    *,
+    api_stays_green: bool = False,
+    relay_stays_green: bool = False,
+    timeout: float = 4.0,
 ) -> dict[str, Any]:
     sink = TcpSink()
     state = {
@@ -106,7 +110,7 @@ def _run_gate_scenario(
     def relay_handler(method, path, headers, body):
         parsed = urllib.parse.urlsplit(path)
         if parsed.path == "/readyz":
-            if state["ingest_running"]:
+            if state["ingest_running"] or relay_stays_green:
                 return 200, "ok"
             return 503, "not ready: storage_ingest_2003: destination disconnected"
         if parsed.path in ("/health", "/healthz"):
@@ -347,6 +351,15 @@ class ReadinessGateUnitTests(unittest.TestCase):
         error = scenario["error"]
         self.assertIsNotNone(error)
         self.assertIn("graphite-api /readyz did not return HTTP 503", str(error))
+
+    def test_gate_fails_if_relay_readyz_stays_green_during_destination_outage(self) -> None:
+        gate = _load_gate_module()
+        scenario = _run_gate_scenario(gate, relay_stays_green=True, timeout=0.2)
+
+        self.assertIsNone(scenario["result"])
+        error = scenario["error"]
+        self.assertIsNotNone(error)
+        self.assertIn("carbon-relay /readyz did not return HTTP 503", str(error))
 
 
 if __name__ == "__main__":

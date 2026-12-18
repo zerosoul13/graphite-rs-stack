@@ -166,7 +166,7 @@ jobs:
         run: |
           set -o pipefail
           make render-regression 2>&1 | tee reports/ci/render-regression.log
-      - name: Prove ingest and graphite-api readiness fail on ClickHouse outage and table loss, then recover
+      - name: Prove ingest, graphite-api, and carbon-relay readiness fail on outage, table loss, and relay destination outage, then recover (DEF-002/DEF-009)
         run: |
           set -o pipefail
           python3 scripts/readiness_gate_check.py \
@@ -177,6 +177,11 @@ jobs:
         if: always()
         run: |
           mkdir -p reports/ci
+          cp "$STACK_COMPOSE" reports/ci/compose.yaml
+          cp .github/workflows/conformance.yml reports/ci/conformance-workflow.yml
+          cp docker/graphite-api.Dockerfile reports/ci/graphite-api.Dockerfile
+          cp docker/carbon-relay.Dockerfile reports/ci/carbon-relay.Dockerfile
+          cp docker/go-carbon-rs.Dockerfile reports/ci/go-carbon-rs.Dockerfile
           docker compose -f "$STACK_COMPOSE" ps -a > reports/ci/compose-ps.txt 2>&1 || true
           docker compose -f "$STACK_COMPOSE" logs --no-color --timestamps --tail=2000 > reports/ci/container-logs.txt 2>&1 || true
           python3 scripts/collect_diagnostics.py \
