@@ -18,11 +18,16 @@ services:
       - ./deploy/clickhouse/config.d/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro,Z
       - ./deploy/clickhouse/config.d/listen.xml:/etc/clickhouse-server/config.d/listen.xml:ro,Z
     healthcheck:
-      test: ["CMD-SHELL", "clickhouse-client --user \"$${CLICKHOUSE_USER}\" --password \"$${CLICKHOUSE_PASSWORD}\" --query 'SELECT 1' >/dev/null"]
+      # Probe the service address (`clickhouse` -> container IP), not
+      # localhost: the official entrypoint's temporary init server binds only
+      # 127.0.0.1, so a localhost probe reports healthy while ClickHouse is
+      # still initializing and not yet reachable from `ingest`. The production
+      # server listens on 0.0.0.0 via listen.xml.
+      test: ["CMD-SHELL", "clickhouse-client --host clickhouse --user \"$${CLICKHOUSE_USER}\" --password \"$${CLICKHOUSE_PASSWORD}\" --query 'SELECT 1' >/dev/null"]
       interval: 3s
       timeout: 5s
-      retries: 40
-      start_period: 10s
+      retries: 5
+      start_period: 60s
 
   ingest:
     image: localhost/brownfield/go-carbon-rs:local
@@ -31,10 +36,13 @@ services:
       dockerfile: docker/go-carbon-rs.Dockerfile
     restart: unless-stopped
     depends_on:
-      - clickhouse
+      clickhouse:
+        condition: service_healthy
     ports:
-      # UDP bypasses carbon-relay-rs (which is TCP-only) and pickle is direct.
-      # TCP ingress from clients uses the relay on 2003 and is internal to ingest.
+      # Documented plaintext TCP path is host :2003/tcp -> carbon-relay ->
+      # ingest:2003/tcp (the relay holds the host TCP port). UDP bypasses
+      # carbon-relay-rs (which is TCP-only) and pickle is direct; both are
+      # handled by the same go-carbon-rs ClickHouse writer.
       - "127.0.0.1:2003:2003/udp"
       - "127.0.0.1:2004:2004"
       - "127.0.0.1:9100:9100"
@@ -47,11 +55,13 @@ services:
     volumes:
       - ./deploy/go-carbon:/etc/go-carbon:ro,Z
     healthcheck:
+      # go-carbon-rs /readyz is 200 only when the schema is ready, the last
+      # ClickHouse flush succeeded, and the configured table is reachable.
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9100/readyz"]
       interval: 3s
       timeout: 5s
-      retries: 40
-      start_period: 5s
+      retries: 5
+      start_period: 15s
 
   carbon-relay:
     image: localhost/brownfield/carbon-relay:local
@@ -60,7 +70,8 @@ services:
       dockerfile: docker/carbon-relay.Dockerfile
     restart: unless-stopped
     depends_on:
-      - ingest
+      ingest:
+        condition: service_healthy
     ports:
       - "127.0.0.1:2003:2003"
       - "127.0.0.1:9110:9110"
@@ -70,8 +81,8 @@ services:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9110/health"]
       interval: 3s
       timeout: 5s
-      retries: 40
-      start_period: 5s
+      retries: 5
+      start_period: 10s
 
   graphite-api:
     image: localhost/brownfield/graphite-api:local
@@ -80,7 +91,8 @@ services:
       dockerfile: docker/graphite-api.Dockerfile
     restart: unless-stopped
     depends_on:
-      - clickhouse
+      clickhouse:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"
       - "127.0.0.1:9112:9112"
@@ -98,8 +110,8 @@ services:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/readyz"]
       interval: 3s
       timeout: 5s
-      retries: 40
-      start_period: 5s
+      retries: 5
+      start_period: 10s
 
   graphite-web:
     image: localhost/brownfield/graphite-web:local
@@ -108,7 +120,8 @@ services:
       dockerfile: docker/graphite-web.Dockerfile
     restart: unless-stopped
     depends_on:
-      - graphite-api
+      graphite-api:
+        condition: service_healthy
     environment:
       GRAPHITE_ROOT: /opt/graphite
       GRAPHITE_STORAGE_DIR: /var/lib/graphite

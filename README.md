@@ -18,7 +18,7 @@ golden fixtures -> carbon-relay -> ingest -> ClickHouse -> Graphite functions
 
 It also provisions Prometheus and a Grafana stack-health dashboard covering every
 component in the pipeline. Both Rust services are native ports now: `ingest`
-runs `go-carbon-rs` (BRO-3, pinned commit `359b554`), and `graphite-api` runs
+runs `go-carbon-rs` (BRO-3, pinned commit `4c77347`), and `graphite-api` runs
 `graphite-api-rs` (BRO-4, pinned commit `6d6d829`). The shared metric contract,
 scrape configuration, dashboard, and verification rules live in
 [`docs/metrics-contract.md`](docs/metrics-contract.md) and
@@ -217,8 +217,8 @@ All published host ports bind to `127.0.0.1` by default.
 | Service | Image / build | Host port(s) | Role |
 | --- | --- | --- | --- |
 | `clickhouse` | `clickhouse/clickhouse-server:26.3.78.119` | `8123` HTTP, `9363` Prometheus metrics | Single-node metric store; table `graphite.metrics` |
-| `ingest` | Build from `docker/go-carbon-rs.Dockerfile` (pinned `zerosoul13/go-carbon-rs` commit `359b554`) | `2003/udp`, `2004`, `9100` | Native `go-carbon-rs` ingestion port (plaintext TCP/UDP + pickle, tag normalization, effective 24h retention, ClickHouse writer); TCP ingress is internal behind the relay |
-| `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; Prometheus `/metrics` and `/health` on `9110` |
+| `ingest` | Build from `docker/go-carbon-rs.Dockerfile` (pinned `zerosoul13/go-carbon-rs` commit `4c77347`) | `2003/udp`, `2004`, `9100` | Native `go-carbon-rs` ingestion port (plaintext TCP/UDP + pickle, tag normalization, effective 24h retention, ClickHouse writer); write-aware `/readyz` gates container health; TCP ingress is internal behind the relay |
+| `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; starts after ingest is healthy; Prometheus `/metrics` and `/health` on `9110` |
 | `graphite-api` | Build from `docker/graphite-api.Dockerfile` (pinned `zerosoul13/graphite-api-rs` commit `6d6d829`) | `8080`, `9112` | Rust Graphite query/render API backed by ClickHouse; starter contract functions, tags/`seriesByTag`, discovery; Prometheus `/metrics` on `9112` |
 | `graphite-web` | Build from `docker/graphite-web.Dockerfile` (graphite-web 1.2.1-pre2, Django 4.2, Python 3.12) | internal `8000` | Graphite UI and Render API; reads metrics through the Rust Graphite API |
 | `graphite-web-exporter` | Build from `deploy/graphite-web-exporter/Dockerfile` | `8000`, `9113` | Reverse proxy for graphite-web plus HTTP/function/latency/query-error Prometheus metrics and liveness probe |
@@ -243,14 +243,18 @@ Build stages use `rust:1.100.1-bookworm` and `debian:bookworm-slim` for the Rust
 ```bash
 cp .env.example .env   # optional; edit credentials if desired
 make up                # build and start everything, wait for health, then seed
-make verify            # exits 0 only when every end-to-end check passes
+make verify            # exits 0 only when every end-to-end check passes, including live ingestion
+make ingest-smoke      # sends one fresh metric and proves it reaches ClickHouse, graphite-api, and Grafana
+make readiness-check   # proves /readyz fails on ClickHouse/table loss and recovers
 make demo              # make up && make verify
 make down              # remove containers by default; no volumes are deleted
 ```
 
 `make up` prints which Compose command it selected. If none of `podman compose`, `docker compose`, `podman-compose`, or `docker-compose` works, it exits with install instructions instead of an opaque Podman flag error.
 
-`make up` does not rely on `compose up --build`: `podman-compose` 1.0.6 ignores `podman build` failures and continues to `podman run`, where a missing local image surfaces later as a misleading `Trying to pull localhost/...` error. Instead, `scripts/up.sh` runs `scripts/build_local_images.py` with the matching container engine, aborts immediately on the first failed image with the real error and full log path, and checks every expected local image with `<engine> image inspect` before invoking `podman-compose ... up -d --no-build` (or `docker compose ... up -d --no-build`). `make build` uses the same gated builder. The `rootless-podman` workflow in `.github/workflows/rootless-podman.yml` exercises `make up`, `make verify`, and `make metric-smoke` on rootless Podman 4.3.1 with podman-compose 1.0.6.
+`make up` does not rely on `compose up --build`: `podman-compose` 1.0.6 ignores `podman build` failures and continues to `podman run`, where a missing local image surfaces later as a misleading `Trying to pull localhost/...` error. Instead, `scripts/up.sh` runs `scripts/build_local_images.py` with the matching container engine, aborts immediately on the first failed image with the real error and full log path, and checks every expected local image with `<engine> image inspect` before invoking `podman-compose ... up -d --no-build` (or `docker compose ... up -d --no-build`). `make build` uses the same gated builder. The `rootless-podman` workflow in `.github/workflows/rootless-podman.yml` exercises `make up`, `make verify`, `make ingest-smoke`, `make readiness-check` (HTTP readiness faults), and `make metric-smoke` on rootless Podman 4.3.1 with podman-compose 1.0.6.
+
+Compose gates `ingest` on ClickHouse's healthcheck and `carbon-relay` on `ingest`'s healthcheck (`depends_on: condition: service_healthy`). The ClickHouse healthcheck probes `--host clickhouse` (the service address resolving to the container interface) rather than `127.0.0.1`, because the official entrypoint's temporary init server binds loopback only and would otherwise report healthy before ClickHouse is reachable from `ingest`.
 
 The equivalent raw Compose flow is (use `docker compose` in place of `podman compose` if you use Docker):
 
@@ -259,6 +263,8 @@ podman compose -f compose.yaml up -d --build
 python3 scripts/ready.py
 python3 scripts/seed.py
 ./scripts/verify.sh
+make ingest-smoke
+make readiness-check
 make down
 ```
 
@@ -343,15 +349,22 @@ Polls all service health endpoints concurrently: ClickHouse `/ping`, ingest `/re
 
 ### `scripts/verify.sh` / `scripts/verify.py`
 
-`verify.sh` exits `0` only when all five checks pass:
+`verify.sh` exits `0` only when all six checks pass:
 
 1. **ClickHouse**: the seeded window contains all 80 goldens rows, no extra golden rows, and every value matches the fixture.
 2. **Rust Graphite API**: `/readyz` is healthy, `/metrics/index.json` and `/metrics/find` expose all golden metrics, and all 12 function targets match expected names, timestamps, and values.
 3. **graphite-web**: metric discovery and all 12 function targets match end to end through graphite-web and the remote Rust API.
 4. **Prometheus**: all seven expected targets (`prometheus`, `carbon-relay-rs`, `go-carbon-rs`, `graphite-api-rs`, `clickhouse`, `graphite-web`, `grafana`) are `up`, and the core ingestion, relay, ClickHouse write, Graphite function, HTTP traffic/latency, query-error, and `graphite_web_up` metrics are reporting with the expected pipeline counters.
 5. **Grafana**: `/api/health` is green, both datasources report `OK` from their health endpoints, both dashboards are provisioned from files, and every panel returns at least one finite series from `/api/ds/query`. Graphite panels use the explicit seeded window; Prometheus panels use `now-30m` and are polled while rate windows fill.
+6. **Live ingestion**: a fresh unique metric is sent over the documented Carbon plaintext TCP path (`127.0.0.1:2003` -> `carbon-relay` -> `ingest:2003` -> ClickHouse) and must be stored in ClickHouse with the exact values, returned by `graphite-api` `/render`, and returned by Grafana's provisioned Graphite datasource through `/api/ds/query`.
 
 The verification output is one `PASS` or `FAIL` line per section followed by `Verification passed.` or `Verification failed.`
+
+### `scripts/ingestion_smoke.py` and `scripts/readiness_gate_check.py`
+
+`make ingest-smoke` runs `scripts/ingestion_smoke.py`. It sends three aligned points for a unique `brownfield.ingest_smoke.<ms>` metric over Carbon TCP port 2003, polls ClickHouse directly for the rows (default 15s budget, tiny compared with the 5s Prometheus scrape interval plus flush), then asserts the series and exact values are visible through `graphite-api` `/render` and Grafana `/api/ds/query`. When rows do not land it exits nonzero with a loud `FAIL ingestion-smoke` line and includes ingest `/readyz` diagnostics, so "all containers healthy but zero ingestion" cannot pass silently. An optional JSON report is written with `--report`.
+
+`make readiness-check` runs `scripts/readiness_gate_check.py`. It injects two faults and asserts recovery without restarting the ingest process: (1) `compose stop clickhouse` must turn ingest `/readyz` to HTTP 503 (and, with `--require-container-health` on Docker Compose, container health to `unhealthy`), then `compose start clickhouse` must restore 200/healthy; (2) renaming `graphite.metrics` (so a shallow `SELECT 1` would still succeed) must turn `/readyz` to 503/unhealthy, and renaming it back must restore 200/healthy; finally a fresh metric must flow through the ingestion smoke path. The Docker `rust-compose` CI job runs it with `--require-container-health`; the rootless Podman job runs it over HTTP. ClickHouse's container healthcheck uses `retries: 5` so a healthy container is marked unhealthy within roughly 15-20s of a real failure instead of remaining green for two minutes.
 
 ## Persistence and teardown
 
@@ -431,15 +444,18 @@ Host scripts accept `CLICKHOUSE_URL`, `INGEST_URL`, `CARBON_RELAY_URL`, `GRAPHIT
 ### Ingesting metrics (BRO-3 port wired)
 
 `ingest` builds and runs the native Rust `go-carbon-rs` port from pinned commit
-`359b554` (`docker/go-carbon-rs.Dockerfile`, `GO_CARBON_RS_REF`). It reads the
+`4c77347` (`docker/go-carbon-rs.Dockerfile`, `GO_CARBON_RS_REF`). It reads the
 classic go-carbon TOML shape from `deploy/go-carbon/go-carbon.conf` and
 `storage-schemas.conf` (`60s:24h`), accepting plaintext TCP (lines forwarded by
 `carbon-relay`), plaintext UDP on host port 2003, and framed pickle on host port
 2004. It normalizes tags, enforces the effective 24-hour retention window at
 ingest, aligns points to the 60-second schema, batches rows to ClickHouse
 (`graphite.metrics`, `ReplacingMergeTree(received_at)`), and exposes
-`/healthz`, `/readyz`, and Prometheus `/metrics` on port 9100 using the stable
-`brownfield_ingest_*` contract.
+`/healthz`, write-aware `/readyz`, and Prometheus `/metrics` on port 9100 using
+the stable `brownfield_ingest_*` contract. `/readyz` returns `200` only when
+the schema is ready, the latest ClickHouse flush succeeded, and the configured
+table is reachable; otherwise it returns `503` with a `not ready: <reason>`
+body and recovers automatically after the next successful flush.
 
 Documented differences from a stock go-carbon deployment (also in the
 `go-carbon-rs` README):
@@ -507,7 +523,7 @@ leading-null grid alignment only for graphite-web `RemoteReader` fetches
 reference; direct API and conformance clients keep the contract grid. Reports
 are recorded in `reports/local/bro4-local-*.json`.
 
-With the real `go-carbon-rs` (`359b554`) and `graphite-api-rs` (`6d6d829`) ports
+With the real `go-carbon-rs` (`4c77347`) and `graphite-api-rs` (`6d6d829`) ports
 wired in, the full `scripts/verify.py` pass was re-confirmed against native
 processes: `80/80` ClickHouse rows, `12/12` golden function targets through the
 Rust Graphite API and graphite-web, Prometheus `7/7` scrape targets up with all
@@ -693,6 +709,7 @@ python3 scripts/ready.py
 - **`failed to lookup address information: Name or service not known` in container logs / `make up` times out waiting for `ingest`, `graphite-api`, or `graphite-web`**: rootless Podman is probably using the CNI network backend without a container DNS plugin, so Compose service names do not resolve between containers. Check `podman info --format '{{.Host.NetworkBackend}}'`; if it prints `cni`, install `netavark` and `aardvark-dns` (for example `sudo apt install netavark aardvark-dns` on Debian/Ubuntu), remove the old network (`make down`, `podman network prune -f`), and re-run `make up`. Confirm the backend now reports `netavark`.
 - **`unable to get systemd connection to add healthchecks` / `failed to connect to syslog`**: Podman 4.x on WSL without a systemd user session cannot register container healthcheck timers; this is noisy but does not stop the stack because `make up` waits via direct HTTP/TCP probes in `scripts/ready.py`. Enable systemd in WSL (`[boot] systemd=true`) if you want container-level healthchecks.
 - **A service never becomes healthy**: check its logs above. ClickHouse initialization runs `deploy/clickhouse/init/001-schema.sql`; graphite-web runs `migrate` and `collectstatic` on startup; the relay image builds `carbon-relay-rs` from GitHub at a pinned commit.
+- **All containers look healthy but no points reach ClickHouse**: run `make ingest-smoke` (or `python3 scripts/ingestion_smoke.py`) — it fails with `FAIL ingestion-smoke` and prints ingest `/readyz` diagnostics if a fresh metric does not land in ClickHouse, render through `graphite-api`, and return from Grafana. Run `make readiness-check` to verify the healthcheck itself reacts to a ClickHouse outage or missing metrics table. On a cold start, Compose waits for the ClickHouse container healthcheck (which probes the container interface, not the loopback-only init server) and for ingest `/readyz` before starting `carbon-relay`; go-carbon-rs retries ClickHouse schema preparation with throttled logs and reports `503 not ready: ClickHouse schema not ready: ...` while waiting. Check `docker compose logs clickhouse ingest` for auth/URL errors (`CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` must match on `clickhouse`, `ingest`, and `graphite-api`).
 - **Port already in use**: change the left side of the host port mapping in `compose.yaml` and set the matching `*_URL` host variables for `scripts/ready.py`, `seed.py`, and `verify.py`.
 - **graphite-web shows no metrics**: confirm the seed window in `.run/seed-window.json`, check ClickHouse credentials match `.env`, and inspect `graphite-web` logs for remote API errors.
 - **Grafana datasource unhealthy**: open the datasource settings or query `/api/datasources/uid/graphite/health`; check that `graphite-web-exporter`, `graphite-web`, and `prometheus` are running and reachable on the Compose network.

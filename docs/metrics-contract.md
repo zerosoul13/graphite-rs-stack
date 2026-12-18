@@ -157,7 +157,15 @@ a promise of upstream go-carbon metric-name parity.
 | `brownfield_ingest_clickhouse_batches_written_total` | counter | — | batches | Successful ClickHouse batches. |
 | `brownfield_ingest_clickhouse_write_duration_seconds` | histogram | — | seconds | Successful batch write latency, shared buckets. |
 
-Health: `GET /readyz` on `9100` returns `200` only when ClickHouse responds.
+Health: `GET /readyz` on `9100` is a write-aware readiness probe. It returns
+`200 ready` only when the ClickHouse schema was prepared at startup, the latest
+ClickHouse batch write succeeded (or no batch has failed since it last
+succeeded), and the configured `graphite.metrics` table is still reachable.
+Otherwise it returns `503` with a `not ready: <reason>` body (`ClickHouse schema
+not ready`, `ClickHouse writes failing`, or `ClickHouse unavailable`). A
+`SELECT 1` ping alone is not sufficient: table loss, bad credentials, or
+failing INSERTs must turn the container unhealthy. `/health` and `/healthz`
+remain process liveness probes.
 
 ### 3.4 graphite-api-rs (`job="graphite-api-rs"`, native)
 

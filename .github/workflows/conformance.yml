@@ -158,6 +158,17 @@ jobs:
         run: |
           set -o pipefail
           make metric-smoke 2>&1 | tee reports/ci/metric-smoke.log
+      - name: Run live ingestion smoke check (fails loudly on healthy-but-zero-ingestion)
+        run: |
+          set -o pipefail
+          make ingest-smoke 2>&1 | tee reports/ci/ingest-smoke.log
+      - name: Prove readiness healthcheck fails on ClickHouse outage and table loss, then recovers
+        run: |
+          set -o pipefail
+          python3 scripts/readiness_gate_check.py \
+            --compose-cmd "docker compose" \
+            --require-container-health \
+            --report reports/ci/readiness-gate.json 2>&1 | tee reports/ci/readiness-gate.log
       - name: Collect container logs and conformance diffs
         if: always()
         run: |
@@ -186,6 +197,7 @@ jobs:
           path: |
             reports/graphite-rs-stack.json
             reports/metric-smoke.json
+            reports/ingestion-smoke.json
             reports/ci/
           if-no-files-found: warn
           retention-days: 30

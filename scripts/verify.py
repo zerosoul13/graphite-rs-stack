@@ -12,6 +12,7 @@ import time
 import urllib.parse
 from typing import Any, Callable, Iterable
 
+from ingestion_smoke import verify_live_ingestion
 from stacklib import (
     FIXTURES_DIR,
     body_snippet,
@@ -869,6 +870,13 @@ def main() -> int:
         ("graphite-web", lambda: check_graphite_web(urls, window, signals, functions)),
         ("Prometheus", lambda: check_prometheus(urls)),
         ("Grafana", lambda: check_grafana(urls, window)),
+        (
+            "Live ingestion",
+            lambda: verify_live_ingestion(
+                carbon_host=env("CARBON_HOST", "127.0.0.1"),
+                carbon_port=int(env("CARBON_PORT", "2003")),
+            ),
+        ),
     ]
 
     failures = 0

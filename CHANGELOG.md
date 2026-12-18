@@ -7,6 +7,32 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ## [Unreleased]
 
+### Fixed
+
+- Docker Compose false-green ingestion (BRO-52): `ingest` now starts only after
+  the ClickHouse container healthcheck is healthy (`depends_on:
+  condition: service_healthy`), and `carbon-relay` starts only after ingest is
+  healthy. The ClickHouse healthcheck probes `--host clickhouse` (the service
+  address resolving to the container interface) instead of loopback so the
+  entrypoint's temporary init server cannot mark it healthy before it is
+  reachable from other containers, and the ingest healthcheck's retries were
+  tightened so real failures turn unhealthy within ~15-20s instead of ~2
+  minutes. `go-carbon-rs` is pinned to the commit
+  that makes `/readyz` schema-, flush-, and table-aware (503 with reason while
+  ClickHouse is unavailable or writes fail; automatic recovery).
+- Added `scripts/ingestion_smoke.py` (`make ingest-smoke`): sends a fresh
+  metric over the documented Carbon TCP path (`127.0.0.1:2003` -> carbon-relay
+  -> ingest -> ClickHouse), proves exact rows in ClickHouse, `graphite-api`
+  `/render`, and Grafana `/api/ds/query`, and fails loudly with ingest `/readyz`
+  diagnostics when containers look healthy but zero points are ingested.
+  `scripts/verify.py` now runs this live-ingestion check as a sixth section.
+- Added `scripts/readiness_gate_check.py` (`make readiness-check`): proves
+  ingest `/readyz` and container health fail on a ClickHouse outage and on a
+  renamed metrics table (where a shallow `SELECT 1` would still pass), recover
+  without restarting ingest, and ingestion resumes. Wired into the Docker
+  `rust-compose` CI job (with `--require-container-health`) and the rootless
+  Podman CI job (HTTP checks), alongside explicit `make ingest-smoke` steps.
+
 ### Added
 
 - BRO-14 proof-gap closure: `docs/adr/0002-lean-implementation-refinement-proof-bar.md`

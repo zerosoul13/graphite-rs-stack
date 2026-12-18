@@ -9,7 +9,7 @@ It covers the three components in this repository:
 | Component | Existing config | Rust replacement |
 | --- | --- | --- |
 | Relay | `carbon-relay-ng.ini` (TOML) | `carbon-relay-rs` (`crates/relay`, ADR 0001/0002/0004/0005) |
-| Ingest | `go-carbon.conf`, `storage-schemas.conf`, `storage-aggregation.conf` (TOML/INI) | `go-carbon-rs` (pinned commit `359b554`) writing to ClickHouse |
+| Ingest | `go-carbon.conf`, `storage-schemas.conf`, `storage-aggregation.conf` (TOML/INI) | `go-carbon-rs` (pinned commit `4c77347`) writing to ClickHouse |
 | Query API | `/etc/graphite-api.yaml` or Python config (YAML/Python) | `graphite-api-rs` (pinned commit `6d6d829`), configured by environment variables |
 
 ## Contents
