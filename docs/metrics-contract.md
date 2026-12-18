@@ -45,7 +45,7 @@ high availability, and long-term retention.
 | `protocol` (relay) | `plaintext`, `pickle` |
 | `protocol` (ingest) | `tcp`, `udp` |
 | `reason` (relay rejected) | `invalid`, `out_of_order` |
-| `reason` (ingest rejected) | `parse`, `invalid`, `retention`, `queue_full` |
+| `reason` (ingest rejected) | `parse`, `invalid`, `invalid_name`, `retention`, `queue_full` |
 | `reason` (relay dropped) | `slow_conn`, `slow_spool`, `conn_down_no_spool`, `bad_pickle`, `spool_write`, `queue_full` |
 | `kind` (relay destination error) | `connect`, `write`, `flush`, `truncated` |
 | `method` | `GET`, `POST`, `HEAD`, `OPTIONS`, `other` |
@@ -150,7 +150,7 @@ a promise of upstream go-carbon metric-name parity.
 | `brownfield_ingest_build_info` | gauge | `component`, `version` | `1` | Always `1`. |
 | `brownfield_ingest_points_received_total` | counter | `protocol` | points | `tcp` and `udp` initialized to 0. |
 | `brownfield_ingest_points_accepted_total` | counter | — | points | Validated and queued for ClickHouse. |
-| `brownfield_ingest_points_rejected_total` | counter | `reason` | points | `parse`, `invalid`, `retention`, `queue_full`. |
+| `brownfield_ingest_points_rejected_total` | counter | `reason` | points | `parse`, `invalid`, `invalid_name`, `retention`, `queue_full`. `invalid_name` counts dropped metric names, including invalid UTF-8 bytes and names the oracle store refuses (NUL byte, over-long path/component). |
 | `brownfield_ingest_queue_depth` | gauge | — | points | Points accepted but not yet written. |
 | `brownfield_ingest_clickhouse_rows_written_total` | counter | — | rows | Rows successfully written. |
 | `brownfield_ingest_clickhouse_write_errors_total` | counter | — | errors | Failed batch write attempts. |

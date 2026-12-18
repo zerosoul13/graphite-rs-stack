@@ -51,7 +51,7 @@
     "go-carbon-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-18",
-      "behavior_fingerprint": "8ce7783ec6e102063476cd6aff03636ed0fb7a436fe03b1ff133fe945c951937",
+      "behavior_fingerprint": "518ff3973d20b4728bf1baa2fe8e76f7fb06db2f090ac819589d3e69af70509f",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -100,14 +100,14 @@
       "lean_theorem_count": 128,
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
-      "pinned_code_commit": "4c77347c0f7d8af2cc5d39831b10227f792b4919",
-      "readme_ref": "4c77347c0f7d8af2cc5d39831b10227f792b4919",
-      "readme_sha256": "fb7515189ddeeb0565c9279497182b0833fb904f6aedfe978bb68e2e520682eb",
+      "pinned_code_commit": "e2d86c4391203e3794ff306dc266f0bb88dceaf9",
+      "readme_ref": "e2d86c4391203e3794ff306dc266f0bb88dceaf9",
+      "readme_sha256": "b1806c8abdf444134d5a97e5f2097956fa834a0e695811dec782b6f6c68eacfb",
       "repo": "zerosoul13/go-carbon-rs",
-      "row_count": 15,
+      "row_count": 16,
       "row_counts": {
         "Gap": 0,
-        "Out of scope": 2,
+        "Out of scope": 3,
         "Partial": 1,
         "Proven drop-in": 1,
         "Tested (proof pending)": 11
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "5afcf088452ce0b39ba6b4ebb8e057eae04a38ad8a84bd01fa54f299cc29dbce",
+    "behavior": "ae3d47cf3e445f6bb8942018b5ed7f1b3ced078e70ca23ce61edf69aeaca47df",
     "lean": "77e3eb0d3e3a6fe3f8a41d4bcc8723e4731c50bf9ceae13c54e37ef84f5baf9b",
     "reports": "a7a58ca5aba26243cc82828509245e64bc3df552f5b530b74c2983cacfae3b45"
   },
-  "generated_at": "2026-12-18T18:03:29Z",
+  "generated_at": "2026-12-18T19:21:04Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -541,7 +541,7 @@
     "go-carbon-rs": {
       "arg": "GO_CARBON_RS_REF",
       "dockerfile": "docker/go-carbon-rs.Dockerfile",
-      "value": "4c77347c0f7d8af2cc5d39831b10227f792b4919"
+      "value": "e2d86c4391203e3794ff306dc266f0bb88dceaf9"
     },
     "graphite-api-rs": {
       "arg": "GRAPHITE_API_REF",

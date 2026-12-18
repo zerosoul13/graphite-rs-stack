@@ -478,6 +478,10 @@ def check_prometheus(urls: dict[str, str]) -> str:
             "ingest rejected points",
             "brownfield_ingest_points_rejected_total",
         ),
+        (
+            "ingest invalid-name rejections",
+            'brownfield_ingest_points_rejected_total{reason="invalid_name"}',
+        ),
         ("ingest queue depth", "brownfield_ingest_queue_depth"),
         (
             "ClickHouse rows written",

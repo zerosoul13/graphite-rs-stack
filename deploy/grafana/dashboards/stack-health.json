@@ -208,6 +208,7 @@
         },
         "overrides": []
       },
+      "description": "Rejected ingest points by reason; invalid_name counts dropped metric names, including invalid UTF-8 bytes.",
       "gridPos": {
         "h": 8,
         "w": 12,
