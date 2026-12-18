@@ -251,7 +251,7 @@
       "id": "api",
       "name": "graphite-api-rs",
       "repo": "zerosoul13/graphite-api-rs",
-      "readme_ref": "46c0653ee708de7a271921cbf719e6b4702bfaf2",
+      "readme_ref": "7cf8786e020b899bca61ef7a723e0502c4162a1b",
       "code_pin": {
         "dockerfile": "docker/graphite-api.Dockerfile",
         "arg": "GRAPHITE_API_REF",
