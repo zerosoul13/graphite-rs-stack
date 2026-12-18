@@ -29,11 +29,13 @@ scrape configuration, dashboard, and verification rules live in
 The north star for the modernization is **Verified Drop-in Coverage (VDC)**: the
 weighted share of catalogued, in-scope capabilities that are Proven drop-in.
 **Current (2026-12-18): 2.2%** — 1 proven of 46 in-scope capabilities across the
-relay, cache and API replacements (30 tested, 3 partial, 12 gap; 13 out-of-scope
+relay, cache and API replacements (28 tested, 5 partial, 12 gap; 13 out-of-scope
 excluded). BRO-47 added `cache.config.write-strategy-rejection` as **Proven
 drop-in** with the `go-carbon-rs` `DROP-CFG-02` implementation-refinement proof
-(`refines_DROP_CFG_02`) and `config-invalid` conformance. A capability counts
-only when it is implemented, parity-tested, Lean-proven and README-visible.
+(`refines_DROP_CFG_02`) and `config-invalid` conformance. BRO-48 downgraded
+`api.render` and `cache.ingest.plaintext` to **Partial** after adversarial
+divergences tracked in BRO-49/BRO-51. A capability counts only when it is
+implemented, parity-tested, Lean-proven and README-visible.
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1
 (`9a857e8fb988b2ca75d15669d789f617ab014328`), `Graphite-web` 1.1.10
