@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "description": "Machine-checkable links from contract clauses to translated Rust implementations and refinement theorems.",
+  "components": {
+    "go-carbon-rs": {
+      "clauses": {
+        "DROP-CFG-02": {
+          "component": "go-carbon-rs",
+          "clause": "DROP-CFG-02",
+          "refinement_theorem": "refines_DROP_CFG_02",
+          "model_theorems": [
+            "model_accepted_iff",
+            "model_rejected_iff"
+          ],
+          "source_files": {
+            "crates/config-policy/src/lib.rs": "6f5bf37d4f4a1eb93de10ba2df027bb9196fd34c32f1106f4da293d6fc2f7f6d",
+            "crates/carbon/src/config.rs": "47c5772df8e97348061cea12dbf8e4242b7627d8f72e1a26ae50b8566c1dd8c5"
+          },
+          "translated_source_files": [
+            "crates/config-policy/src/lib.rs"
+          ],
+          "translated_lean_files": [
+            "RustImpl/GoCarbonRs/ConfigPolicy/Types.lean",
+            "RustImpl/GoCarbonRs/ConfigPolicy/Funs.lean"
+          ],
+          "external_model_files": [
+            "RustImpl/GoCarbonRs/ConfigPolicy/FunsExternal.lean"
+          ],
+          "tcb_assumptions": [
+            "Lean 4.37.1 kernel and pinned toolchain (leanprover/lean4:v4.37.1).",
+            "Charon 0.1.343 (commit bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9) and Aeneas nightly-2026.12.18-ab0f217 (commit ab0f2177190919e93e9ad19ede397c239ab229eb), with the minimal Lean 4.37.1 compatibility patch in proofs/lean/aeneas-lean-4.37.1.patch, correctly extract and translate the Rust MIR of crates/config-policy into Lean.",
+            "Rust nightly-2026-11-25 (Charon driver) and Rust 1.95.0 (build/test) standard-library semantics, except the explicit str equality model below.",
+            "core::str::traits::{impl core::cmp::PartialEq<str> for str}::eq is modeled in RustImpl/GoCarbonRs/ConfigPolicy/FunsExternal.lean as structural equality of Str = Slice U8; Rust &str inputs are valid UTF-8, a subset of the modeled byte-slice domain.",
+            "TOML parsing and config deserialization (serde/toml), validation ordering in Config::validate, and diagnostic formatting (Debug/format!/ConfigError::Display) in crates/carbon/src/config.rs are unverified TCB; the pure core supplies the accept/reject decision and the diagnostic fragments write-strategy and support only.",
+            "The pinned go-carbon v0.19.1 oracle defines the expected contract behaviors and diagnostic wording; model-to-oracle equivalence is backed by conformance/parity evidence, not proved in Lean."
+          ]
+        }
+      }
+    }
+  }
+}

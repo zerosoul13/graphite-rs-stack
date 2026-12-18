@@ -71,7 +71,7 @@ DATE_RE = re.compile(r"Proof last verified\s+`?(\d{4}-\d{2}-\d{2})`?")
 HEX40_RE = re.compile(r"\b[0-9a-f]{40}\b")
 VERSION_RE = re.compile(r"\bv?\d+\.\d+\.\d+\b")
 INLINE_CODE_RE = re.compile(r"`([^`]+)`")
-SKIP_DIRS = {".git", ".lake", "__pycache__", "target", "node_modules"}
+SKIP_DIRS = {".git", ".lake", "__pycache__", "target", "node_modules", "aeneas-lean"}
 
 
 class Context:
@@ -1187,6 +1187,106 @@ def _local_link_exists(table_path: Path, target: str, comp_dir: Path, stack_dir:
     return any(candidate.is_file() for candidate in candidates)
 
 
+def validate_refinement_manifest_entries(
+    ctx: Context,
+    comp: Dict[str, Any],
+    comp_dir: Path,
+    name: str,
+) -> None:
+    """Validate every refinement-manifest entry for a component.
+
+    The entry must resolve its refinement theorem and model theorems to Lean
+    declarations in the checked-out proof scopes, list non-empty TCB
+    assumptions, and match the current SHA-256 of every Rust source file.
+    """
+    manifest_rel = comp.get("refinement_manifest", DEFAULT_REFINEMENT_MANIFEST)
+    manifest_path = ctx.stack / manifest_rel
+    if not manifest_path.is_file():
+        return
+    try:
+        manifest = load_json(manifest_path)
+    except Exception as exc:
+        ctx.error("refinement-manifest", f"cannot parse {manifest_rel}: {exc}")
+        return
+    entries = (
+        manifest.get("components", {})
+        .get(name, {})
+        .get("clauses", {})
+    )
+    if entries is None:
+        return
+    if not isinstance(entries, dict):
+        ctx.error("refinement-manifest", f"{manifest_rel}: {name} clauses must be a mapping")
+        return
+    for clause, entry in sorted(entries.items()):
+        if not isinstance(entry, dict):
+            ctx.error(
+                "refinement-manifest",
+                f"{name}: refinement manifest clause {clause} entry must be an object",
+            )
+            continue
+        theorem = entry.get("refinement_theorem")
+        if not isinstance(theorem, str) or not theorem.startswith("refines_"):
+            ctx.error(
+                "refinement-manifest",
+                f"{name}: clause {clause} refinement_theorem must be a refines_* theorem name",
+            )
+        elif theorem not in ctx.lean_names:
+            ctx.error(
+                "refinement-manifest",
+                f"{name}: clause {clause} refinement theorem {theorem!r} is not "
+                "declared in the Lean proof scopes",
+            )
+        model_theorems = entry.get("model_theorems")
+        if not isinstance(model_theorems, list) or not model_theorems:
+            ctx.error(
+                "refinement-manifest",
+                f"{name}: clause {clause} refinement entry has no model_theorems",
+            )
+        else:
+            for model_theorem in model_theorems:
+                if not isinstance(model_theorem, str) or model_theorem not in ctx.lean_names:
+                    ctx.error(
+                        "refinement-manifest",
+                        f"{name}: clause {clause} model theorem {model_theorem!r} is not "
+                        "declared in the Lean proof scopes",
+                    )
+        tcb = entry.get("tcb_assumptions")
+        if not isinstance(tcb, list) or not tcb or not all(
+            isinstance(item, str) and item.strip() for item in tcb
+        ):
+            ctx.error(
+                "refinement-manifest",
+                f"{name}: clause {clause} refinement entry has no tcb_assumptions",
+            )
+        source_files = entry.get("source_files")
+        if not isinstance(source_files, dict) or not source_files:
+            ctx.error(
+                "refinement-manifest",
+                f"{name}: clause {clause} refinement entry has no source_files",
+            )
+        else:
+            for rel_path, digest in sorted(source_files.items()):
+                source_file = comp_dir / rel_path
+                if not source_file.is_file():
+                    ctx.error(
+                        "refinement-manifest",
+                        f"{name}: clause {clause} source file {rel_path} not found",
+                    )
+                elif not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                    ctx.error(
+                        "refinement-manifest",
+                        f"{name}: clause {clause} source file {rel_path} hash must be "
+                        "a 64-character sha256",
+                    )
+                elif sha256_file(source_file) != digest:
+                    ctx.error(
+                        "refinement-manifest",
+                        f"{name}: clause {clause} source file {rel_path} hash drifted "
+                        "from the refinement manifest",
+                    )
+
+
 def validate_clause_table(
     ctx: Context,
     comp: Dict[str, Any],
@@ -1775,6 +1875,7 @@ def validate_component(
                     "tracking issue, ADR, or contract link",
                 )
 
+    validate_refinement_manifest_entries(ctx, comp, comp_dir, name)
     clause_table = validate_clause_table(
         ctx, comp, comp_dir, name, implementation_refinement, lean_proof_level
     )
@@ -2124,7 +2225,7 @@ def build_summary(
         "reports": reports,
         "parity": parity,
         "lean": {
-            "proof_level": "model",
+            "proof_level": "implementation" if any_impl else "model",
             "implementation_refinement": any_impl,
             "manifests": lean_manifests,
         },

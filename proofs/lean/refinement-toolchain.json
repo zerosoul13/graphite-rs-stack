@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "description": "Pinned toolchain for the Lean implementation-refinement translation pipeline (BRO-47).",
+  "lean_toolchain": "leanprover/lean4:v4.37.1",
+  "rust_nightly": "nightly-2026-11-25",
+  "rust_toolchain_components": ["rustc-dev", "llvm-tools", "rust-src"],
+  "aeneas": {
+    "release": "nightly-2026.12.18-ab0f217",
+    "commit": "ab0f2177190919e93e9ad19ede397c239ab229eb",
+    "asset": "aeneas-linux-x86_64.tar.gz",
+    "asset_url": "https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.12.18-ab0f217/aeneas-linux-x86_64.tar.gz",
+    "asset_sha256": "e711a995b8b3529de479bce197990b0ccb77d52dcb8040e682a5d1b54cc44962",
+    "binary_sha256": "16054a1ee8019d0084b8c56209b46536f825b26ee9f982aac3d3d4c1505e9e94"
+  },
+  "charon": {
+    "version": "0.1.343",
+    "commit": "bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9",
+    "source": "bundled in the pinned Aeneas release asset; matches aeneas charon-pin at ab0f217",
+    "binary_sha256": "1eda60cf6e35188a06f00d26e2b615cfa3a85cb4999d5d926011186a20105ac7",
+    "driver_binary_sha256": "dbc9425a21a4eafddcb737a30ed2718c18f738468e39cee0a2863cd9ab6b456c",
+    "rust_toolchain": "nightly-2026-11-25"
+  },
+  "lean_backend": {
+    "package": "aeneas",
+    "source": "backends/lean from the pinned Aeneas release asset",
+    "mathlib": "v4.37.1",
+    "mathlib_commit": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "compatibility_patch": "proofs/lean/aeneas-lean-4.37.1.patch",
+    "note": "The pinned Aeneas commit targets Lean 4.36.0. The compatibility patch updates only the mathlib requirement and two removed Lean 4.37 API calls in AeneasMeta/Utils.lean; it does not change translation semantics."
+  },
+  "translations": [
+    {
+      "component": "go-carbon-rs",
+      "clause": "DROP-CFG-02",
+      "crate_dir": "crates/config-policy",
+      "crate_name": "config_policy",
+      "lean_namespace": "RustImpl.GoCarbonRs.ConfigPolicy",
+      "lean_subdir": "RustImpl/GoCarbonRs/ConfigPolicy",
+      "generated_files": [
+        "RustImpl/GoCarbonRs/ConfigPolicy/Types.lean",
+        "RustImpl/GoCarbonRs/ConfigPolicy/Funs.lean"
+      ],
+      "external_model_files": [
+        "RustImpl/GoCarbonRs/ConfigPolicy/FunsExternal.lean"
+      ]
+    }
+  ]
+}

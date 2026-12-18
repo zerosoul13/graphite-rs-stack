@@ -122,16 +122,16 @@
     "stack": {
       "scope": "graphite-rs-stack",
       "dir": "proofs/lean",
-      "proof_level": "model",
-      "implementation_refinement": false
+      "proof_level": "implementation",
+      "implementation_refinement": true
     },
     "components": {
       "go-carbon-rs": {
         "scope": "go-carbon-rs",
         "dir": "",
         "stack_scope": "graphite-rs-stack",
-        "proof_level": "model",
-        "implementation_refinement": false
+        "proof_level": "implementation",
+        "implementation_refinement": true
       },
       "graphite-api-rs": {
         "scope": "graphite-api-rs",
@@ -192,7 +192,7 @@
       "id": "cache",
       "name": "go-carbon-rs",
       "repo": "zerosoul13/go-carbon-rs",
-      "readme_ref": "10e6e0600141ca52051a9ee992c022912e6e7254",
+      "readme_ref": "475136c8fc730671efbce0990153e682043173b0",
       "code_pin": {
         "dockerfile": "docker/go-carbon-rs.Dockerfile",
         "arg": "GO_CARBON_RS_REF",
@@ -211,8 +211,8 @@
       "signal_reports": [
         "stack"
       ],
-      "lean_proof_level": "model",
-      "implementation_refinement": false,
+      "lean_proof_level": "implementation",
+      "implementation_refinement": true,
       "matrix_link": "https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v020",
       "north_star": "0.0% (baseline)",
       "clause_table": {

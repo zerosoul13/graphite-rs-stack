@@ -203,6 +203,51 @@ clause table row is **Proven drop-in**, so each row's `Refinement` column is
 - Validate estimates below against actual translation friction (regex,
   HashMap, floats, strings) before committing Phase 2 scope.
 
+#### Phase 1 spike actuals (BRO-47, 2026-12-18)
+
+The spike validated the chain end to end on one pure clause:
+
+- **Toolchain pins.** `proofs/lean/refinement-toolchain.json` pins Lean
+  `v4.37.1`, Aeneas `nightly-2026.12.18-ab0f217`
+  (`ab0f2177190919e93e9ad19ede397c239ab229eb`), Charon `0.1.343`
+  (`bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9`, bundled with that Aeneas
+  release and matching its `charon-pin`), and Rust `nightly-2026-11-25` with
+  `rustc-dev`, `llvm-tools`, `rust-src`. Aeneas at this pin targets Lean
+  4.36.0; `proofs/lean/aeneas-lean-4.37.1.patch` updates its mathlib requirement
+  to `v4.37.1` and fixes two removed Lean 4.37 API calls without changing
+  translation semantics.
+- **Translation friction observed.** Aeneas 2026.12.18 aborts with
+  `Invalid inputs for binop` on `f64` arithmetic (`DROP-FN-01`), aborts on
+  `str::find`/pattern internals and has an opaque `String` model
+  (`DROP-TAG-01`), and `grid_from_points` uses `f64` and `BTreeMap`
+  (`DROP-API-02`), leaving only narrowed sub-pieces. `DROP-CFG-02` translated
+  cleanly after factoring a dependency-free `crates/config-policy` core; the
+  only external declaration is `core::str PartialEq<str> for str`, modeled as
+  structural equality of `Str = Slice U8` in `FunsExternal.lean` and listed as
+  TCB.
+- **First Proven clause.** `go-carbon-rs DROP-CFG-02` has general model
+  `modelCheckWriteStrategy`, model theorems `model_accepted_iff` and
+  `model_rejected_iff`, and `refines_DROP_CFG_02` in
+  `proofs/lean/Refinement/ConfigPolicy.lean`, tied to Rust source hashes in
+  `proofs/lean/refinement-manifest.json`. TCB assumptions (TOML/serde parsing,
+  validation ordering, diagnostic formatting, Aeneas/Charon translation, the
+  str-equality model, and the oracle's semantic authority) are listed in that
+  manifest entry.
+- **CI.** `proof-freshness.yml` adds a Charon/Aeneas translation-sync job and
+  makes the Lean build materialize the pinned Aeneas backend with a cached
+  mathlib `v4.37.1` olean cache; the Aeneas Lean backend build takes about four
+  minutes from a warm mathlib cache on the sandbox, while translation itself
+  takes about one second.
+- **Effort vs. baseline.** Setup plus the first clause's proof landed in one
+  working session: the Aeneas/Lean 4.37 compatibility patch (two API calls)
+  and the mathlib dependency were the only unexpected setup friction; the
+  pure-core factoring and proof were small. The 5–8 + 5–10 engineer-day
+  baseline is conservative for a single trivial predicate clause; it remains
+  reasonable for Phase 2 clauses that need general string, float, or
+  state-machine models. Phase 2 estimates are unchanged, with the added CI
+  cost of caching mathlib/Aeneas oleans (~500 MB compressed mathlib cache and
+  ~4 min cold Aeneas build).
+
 ### Phase 2 — pure-core refinement across all components
 
 - carbon-relay-rs: contract model for C2/C3/C8 (and pure cores of C1/C4/C9),
