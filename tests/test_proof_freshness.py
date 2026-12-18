@@ -599,6 +599,8 @@ class ProofFreshnessTests(unittest.TestCase):
             "GIT_AUTHOR_EMAIL": "test@example.invalid",
             "GIT_COMMITTER_NAME": "Test",
             "GIT_COMMITTER_EMAIL": "test@example.invalid",
+            "GIT_AUTHOR_DATE": f"{TODAY}T12:00:00Z",
+            "GIT_COMMITTER_DATE": f"{TODAY}T12:00:00Z",
         }
 
         def git(*args: str) -> None:
