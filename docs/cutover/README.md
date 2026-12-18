@@ -129,7 +129,7 @@ the detail below or to the relevant component contract.
       | GrafanaNet `spool=true` accepted and ignored | `audit_config.py` `inert` row; README matrix | Same as upstream; do not rely on spooling |
       | CLI profiling flags / pprof absent | README matrix | Use OS profiling/Prometheus |
       | `graphite-api` legacy YAML/Python config is rejected; fixed starter function set; UTC; request caps | `audit_config.py` (`mapped` env vars, `rejected` unsupported keys) | Translate to environment variables; verify every dashboard function |
-      | `go-carbon-rs` is an ingestion slice: ClickHouse replaces Whisper; no `[carbonserver]`/tagdb sync/dump/restore/carbonlink/gRPC/compressed TCP/Whisper rollups/config reload | `audit_config.py` (`mapped`/`inert`/`rejected` rows); go-carbon-rs README | Keep `graphite-api` for queries; adjust retention/backfill; accept slice limits |
+      | `go-carbon-rs` is an ingestion slice: ClickHouse replaces Whisper; no `[carbonserver]`/tagdb sync/dump/restore/carbonlink/gRPC/compressed TCP/Whisper rollups/config reload. `[carbonlink] enabled = true` fails startup (`carbonlink.enabled`); dashboards read recent points through `graphite-api-rs` directly from ClickHouse, bounded by `[clickhouse] flush-interval` (default 1s) | `audit_config.py` (`mapped`/`inert`/`rejected` rows); go-carbon-rs README and ADR 0001 | Keep `graphite-api` for queries; adjust retention/backfill; accept slice limits |
       | ClickHouse retention/TTL vs `storage-schemas.conf`; no Whisper rollups | `deploy/clickhouse/init/001-schema.sql`; [retention and backfill](clickhouse-retention-backfill.md) | Align TTL/retention and backfill; plan rollups separately |
 
 - [ ] Record shadow evidence: delivery diff, counter comparison, outage test,
