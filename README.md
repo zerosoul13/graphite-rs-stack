@@ -617,6 +617,8 @@ Key metrics used by the dashboards:
 
 The **Brownfield Stack Health** dashboard (`uid: stack-health`, 23 panels) renders scrape/target health, ingestion accepted/rejected, relay delivery and drops, queue and spool backlog, ingest/ClickHouse writes and latency, ClickHouse storage/memory, Graphite API and graphite-web HTTP traffic, latency, function requests and query errors, graphite-web liveness, and Grafana HTTP traffic/latency. The **Graphite Golden Signals** dashboard renders all 12 starter functions over the seeded data. The **ClickHouse Incoming Data** dashboard (`uid: clickhouse-incoming`) renders live SQL over `graphite.metrics`, `system.parts`, and `system.tables` through the read-only ClickHouse datasource — incoming volume, freshness/lag, active/new metrics, top/recent rows, metric lookup, and storage/compression/TTL metadata — with its wins and caveats described above.
 
+For the BRO-26 side-by-side loadtest, `compose.showcase.yaml` adds the pinned Whisper baseline (`go-carbon` v0.19.1 + `graphite-web` 1.1.10 + exporter), **Grafana Alloy** (host/process/container metrics, independent scrape of both stacks and ClickHouse, container logs; remote-writing to Prometheus and Loki) and Loki, plus the provisioned **Loadtest Showcase** dashboard (`uid: loadtest-showcase`, 26 panels). See [`docs/showcase/README.md`](docs/showcase/README.md) and the [`demo runbook`](docs/showcase/demo-runbook.md).
+
 ## Performance and soak
 
 Performance claims for the Rust stack are measured by repeatable harnesses against the
@@ -734,6 +736,33 @@ have not been executed from the local sandbox; hosted-runner calibration and leg
 `--profile graphite-api` oracle benchmarking remain pending. Numbers are evidence for the
 recorded shared host, not a production SLA; no drop-in or performance claim beyond the
 measured environment is made.
+
+### Side-by-side loadtest showcase (BRO-26, 2026-12-18)
+
+[`docs/showcase/README.md`](docs/showcase/README.md) publishes the reproducible
+BRO-26 showcase comparing the Rust + ClickHouse stack against the pinned
+Whisper baseline (`go-carbon` v0.19.1 + `graphite-web` 1.1.10) under one seeded
+workload, with Grafana Alloy/Prometheus/Grafana/Loki observability. One
+command (`make showcase`) resets clean storage, brings up both stacks, runs the
+golden-signal cross-check, 100,000-line mixed plaintext/pickle ingest
+(5,000 lines/s) and 7-function query mix (40 req/s), saves raw JSON, publishes
+the results, and leaves Grafana up; see the
+[`demo runbook`](docs/showcase/demo-runbook.md).
+
+| Headline (measured native loopback run) | Rust + ClickHouse | Traditional Whisper | Evidence |
+| --- | --- | --- | --- |
+| Ingest stored footprint | 100,000 / 100,000 | 100,000 / 100,000 | [`raw-results.json`](reports/showcase/latest/raw-results.json) |
+| Ingest process CPU / peak RSS | 5.30 µs/point / 103.86 MB | 15.10 µs/point / 93.01 MB | [`raw-results.json`](reports/showcase/latest/raw-results.json) |
+| Query render latency p50 / p95 / p99 | 14.43 / 19.90 / 24.09 ms | 58.32 / 122.30 / 151.98 ms | [`raw-results.json`](reports/showcase/latest/raw-results.json) |
+| Correctness (golden + 21,600-point dataset + 7 queries) | PASS | PASS | [`results.md`](reports/showcase/latest/results.md) |
+| Observability (11 Prometheus jobs, Alloy, Loki, 26 dashboard panels) | PASS | PASS | [`dashboard-panels.json`](reports/showcase/latest/dashboard-panels.json) |
+
+The published run was executed with native loopback processes because this
+sandbox has no Docker/Podman runtime; the Compose showcase overlay is
+implemented and statically validated but the containerized `make showcase`
+run remains **Tested (proof pending)** until executed on a Compose-capable
+host. See [limitations](docs/showcase/README.md#limitations-and-caveats) and
+the [dashboard capture](docs/showcase/captures/loadtest-showcase.png).
 
 ## Known limitations
 

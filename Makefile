@@ -1,7 +1,7 @@
 COMPOSE ?=
 COMPOSE_FILES ?= -f compose.yaml
 
-.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke clickhouse-dashboard-smoke ingest-smoke render-regression readiness-check metric-smoke proofs audit-config cutover-test legacy-conformance oracle-pins component-pins drift-report proof-check proof-refresh proof-test proof-lean
+.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke clickhouse-dashboard-smoke ingest-smoke render-regression readiness-check metric-smoke proofs audit-config cutover-test showcase showcase-down showcase-test legacy-conformance oracle-pins component-pins drift-report proof-check proof-refresh proof-test proof-lean
 
 up:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="$(COMPOSE_FILES)" ./scripts/up.sh
@@ -82,6 +82,20 @@ metric-smoke:
 
 proofs:
 	cd proofs/lean && lake build
+
+# BRO-26 Loadtest Showcase: starts the side-by-side stack (base + Whisper
+# baseline + Alloy + Loki), runs both seeded workloads, saves raw results, and
+# publishes docs/showcase/latest-results.md. The stack stays up for Grafana.
+SHOWCASE_ARGS ?=
+showcase:
+	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="-f compose.yaml -f compose.showcase.yaml" \
+		python3 scripts/showcase/run_showcase.py $(SHOWCASE_ARGS)
+
+showcase-down:
+	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="-f compose.yaml -f compose.showcase.yaml" ./scripts/down.sh
+
+showcase-test:
+	python3 -m unittest tests.test_showcase -v
 
 proof-check:
 	python3 scripts/proof_freshness.py

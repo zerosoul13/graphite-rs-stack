@@ -185,10 +185,11 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=6h
       - --web.enable-lifecycle
+      - --web.enable-remote-write-receiver
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
-      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+      - ${PROMETHEUS_CONFIG:-./deploy/prometheus/prometheus.yml}:/etc/prometheus/prometheus.yml:ro,Z
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:9090/-/ready"]
       interval: 5s
@@ -225,8 +226,9 @@ services:
       CLICKHOUSE_GRAFANA_USER: ${CLICKHOUSE_GRAFANA_USER:-grafana}
       CLICKHOUSE_GRAFANA_PASSWORD: ${CLICKHOUSE_GRAFANA_PASSWORD:-grafana-demo}
     volumes:
-      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ${GRAFANA_PROVISIONING_DIR:-./deploy/grafana/provisioning}:/etc/grafana/provisioning:ro,Z
       - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
+      - ${GRAFANA_SHOWCASE_DASHBOARDS:-./deploy/showcase/grafana/dashboards}:/var/lib/grafana/showcase-dashboards:ro,Z
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
       interval: 5s

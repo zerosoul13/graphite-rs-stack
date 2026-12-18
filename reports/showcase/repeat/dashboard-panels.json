@@ -1,0 +1,281 @@
+{
+  "alloy_missing_jobs": [],
+  "alloy_remote_write_up": {
+    "alloy-containers": null,
+    "alloy-host": 1.0,
+    "alloy-processes": 1.0,
+    "alloy-rust-stack": 1.0,
+    "alloy-whisper-stack": 1.0
+  },
+  "alloy_required_jobs": [
+    "alloy-host",
+    "alloy-processes",
+    "alloy-rust-stack",
+    "alloy-whisper-stack"
+  ],
+  "dashboard": {
+    "provisioned": true,
+    "title": "Loadtest Showcase \u2014 Rust + ClickHouse vs Whisper",
+    "uid": "loadtest-showcase",
+    "version": 3
+  },
+  "dashboard_errors": [],
+  "dashboard_panels": [
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 2,
+      "ok": true,
+      "title": "Prometheus targets up",
+      "type": "stat"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 3,
+      "ok": true,
+      "title": "Rust ingest accepted rate (pts/s)",
+      "type": "stat"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 4,
+      "ok": true,
+      "title": "Whisper TCP received rate (pts/s)",
+      "type": "stat"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 5,
+      "ok": true,
+      "title": "Rust query p95 (ms)",
+      "type": "stat"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 7,
+      "ok": true,
+      "title": "Ingest throughput \u2014 side by side",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 8,
+      "ok": true,
+      "title": "Rust stack ingest pipeline",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 9,
+      "ok": true,
+      "title": "ClickHouse inserts (subject only)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 10,
+      "ok": true,
+      "title": "ClickHouse write latency (Rust ingest)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 12,
+      "ok": true,
+      "title": "Render latency p50 \u2014 side by side",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 13,
+      "ok": true,
+      "title": "Render latency p95 \u2014 side by side",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 14,
+      "ok": true,
+      "title": "Render latency p99 \u2014 side by side",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 15,
+      "ok": true,
+      "title": "Render request throughput \u2014 side by side",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 16,
+      "ok": true,
+      "title": "Graphite function request rates",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 17,
+      "ok": true,
+      "title": "Graphite API / ClickHouse query path (Rust stack)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 18,
+      "ok": true,
+      "title": "Query error rates \u2014 side by side",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 20,
+      "ok": true,
+      "title": "Process CPU \u2014 both stacks (Alloy process exporter)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 21,
+      "ok": true,
+      "title": "Process RSS \u2014 both stacks (Alloy process exporter)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 22,
+      "ok": true,
+      "skipped": "container runtime not available in native mode",
+      "title": "Container CPU (Alloy cAdvisor)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 23,
+      "ok": true,
+      "skipped": "container runtime not available in native mode",
+      "title": "Container memory working set (Alloy cAdvisor)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 24,
+      "ok": true,
+      "title": "Host disk I/O (Alloy unix exporter)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 25,
+      "ok": true,
+      "title": "Host CPU and memory (Alloy unix exporter)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 27,
+      "ok": true,
+      "title": "Ingest and relay error rates",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 28,
+      "ok": true,
+      "title": "Queue and backlog",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 29,
+      "ok": true,
+      "title": "Alloy scrape health (remote-written targets)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "prometheus",
+      "errors": [],
+      "id": 30,
+      "ok": true,
+      "title": "Prometheus target health",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "loki",
+      "errors": [],
+      "id": 32,
+      "ok": true,
+      "title": "Container / native logs collected by Alloy",
+      "type": "logs"
+    }
+  ],
+  "datasources": {
+    "graphite": {
+      "message": "Successfully connected to Graphite",
+      "status": "OK"
+    },
+    "loki": {
+      "message": "Data source successfully connected.",
+      "status": "OK"
+    },
+    "prometheus": {
+      "message": "Successfully queried the Prometheus API.",
+      "status": "OK"
+    }
+  },
+  "failures": [],
+  "loki_logs": {
+    "errors": [],
+    "jobs": [
+      {
+        "job": "alloy-file-logs",
+        "sample_stream_labels": {
+          "detected_level": "info",
+          "filename": "/paperclip/instances/default/workspaces/8d0b6e7b-a451-4015-a853-292945e7c461/graphite-rs-stack/.run/local/logs/loki.log",
+          "job": "alloy-file-logs",
+          "service_name": "alloy-file-logs"
+        },
+        "streams": 2
+      }
+    ],
+    "labels": [
+      "filename",
+      "job",
+      "service_name"
+    ],
+    "ok": true,
+    "sample_stream_labels": {
+      "detected_level": "info",
+      "filename": "/paperclip/instances/default/workspaces/8d0b6e7b-a451-4015-a853-292945e7c461/graphite-rs-stack/.run/local/logs/loki.log",
+      "job": "alloy-file-logs",
+      "service_name": "alloy-file-logs"
+    },
+    "streams": 2
+  },
+  "passed": true,
+  "prometheus_target_problems": [],
+  "prometheus_targets_up": true
+}
