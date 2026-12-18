@@ -146,7 +146,7 @@
       "id": "relay",
       "name": "carbon-relay-rs",
       "repo": "zerosoul13/carbon-relay-rs",
-      "readme_ref": "219dd2b9fa3917cb3a02ac995e0f67ee3569583a",
+      "readme_ref": "c22c3d081b382c4518d8967eef574e41e5244a90",
       "code_pin": {
         "dockerfile": "docker/carbon-relay.Dockerfile",
         "arg": "CARBON_RELAY_REF",
@@ -170,13 +170,29 @@
       "lean_proof_level": "none",
       "implementation_refinement": false,
       "matrix_link": "https://github.com/zerosoul13/carbon-relay-rs/blob/main/README.md#compatibility-matrix",
-      "north_star": "0.0% (baseline)"
+      "north_star": "0.0% (baseline)",
+      "clause_table": {
+        "path": "docs/proof-status.md",
+        "source": "docs/contract/drop-in.md",
+        "clauses": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "C7",
+          "C8",
+          "C9"
+        ]
+      },
+      "refinement_manifest": "proofs/lean/refinement-manifest.json"
     },
     {
       "id": "cache",
       "name": "go-carbon-rs",
       "repo": "zerosoul13/go-carbon-rs",
-      "readme_ref": "f1883ce42c5537834ea24a61eab7784794701ab8",
+      "readme_ref": "ff60f44f9d3ea788435cb41b4353054b2e0a1e1b",
       "code_pin": {
         "dockerfile": "docker/go-carbon-rs.Dockerfile",
         "arg": "GO_CARBON_RS_REF",
@@ -198,13 +214,43 @@
       "lean_proof_level": "model",
       "implementation_refinement": false,
       "matrix_link": "https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v010",
-      "north_star": "0.0% (baseline)"
+      "north_star": "0.0% (baseline)",
+      "clause_table": {
+        "path": "docs/proof-status.md",
+        "source": "docs/contract/drop-in.md",
+        "clauses": [
+          "DROP-ING-01",
+          "DROP-ING-02",
+          "DROP-ING-03",
+          "DROP-TIME-01",
+          "DROP-TIME-02",
+          "DROP-TIME-03",
+          "DROP-TAG-01",
+          "DROP-TAG-02",
+          "DROP-API-01",
+          "DROP-API-02",
+          "DROP-API-03",
+          "DROP-VAL-01",
+          "DROP-FN-01",
+          "DROP-FN-02",
+          "DROP-FN-03",
+          "DROP-FN-04",
+          "DROP-FN-05",
+          "DROP-FN-06",
+          "DROP-FN-07",
+          "DROP-STO-01",
+          "DROP-STO-02",
+          "DROP-CFG-01",
+          "DROP-CFG-02"
+        ]
+      },
+      "refinement_manifest": "proofs/lean/refinement-manifest.json"
     },
     {
       "id": "api",
       "name": "graphite-api-rs",
       "repo": "zerosoul13/graphite-api-rs",
-      "readme_ref": "429cdfee2404c5f95ea43ad81b7b7f5cf0775020",
+      "readme_ref": "df304fb85629889f8204bf88e593b2deb964e770",
       "code_pin": {
         "dockerfile": "docker/graphite-api.Dockerfile",
         "arg": "GRAPHITE_API_REF",
@@ -229,7 +275,37 @@
       "lean_proof_level": "model",
       "implementation_refinement": false,
       "matrix_link": "https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix",
-      "north_star": "0.0% (baseline)"
+      "north_star": "0.0% (baseline)",
+      "clause_table": {
+        "path": "docs/proof-status.md",
+        "source": "docs/contract/drop-in.md",
+        "clauses": [
+          "DROP-ING-01",
+          "DROP-ING-02",
+          "DROP-ING-03",
+          "DROP-TIME-01",
+          "DROP-TIME-02",
+          "DROP-TIME-03",
+          "DROP-TAG-01",
+          "DROP-TAG-02",
+          "DROP-API-01",
+          "DROP-API-02",
+          "DROP-API-03",
+          "DROP-VAL-01",
+          "DROP-FN-01",
+          "DROP-FN-02",
+          "DROP-FN-03",
+          "DROP-FN-04",
+          "DROP-FN-05",
+          "DROP-FN-06",
+          "DROP-FN-07",
+          "DROP-STO-01",
+          "DROP-STO-02",
+          "DROP-CFG-01",
+          "DROP-CFG-02"
+        ]
+      },
+      "refinement_manifest": "proofs/lean/refinement-manifest.json"
     }
   ],
   "behavior_paths": [

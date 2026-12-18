@@ -51,6 +51,21 @@ STATUSES = (
 STATUS_RE = re.compile(
     r"^\s*\*{0,2}\s*(Proven drop-in|Tested \(proof pending\)|Partial|Gap|Out of scope)\s*\*{0,2}"
 )
+CLAUSE_TABLE_COLUMNS = (
+    "clause",
+    "requirement",
+    "proof obligation",
+    "lean model",
+    "refinement",
+    "evidence",
+    "status",
+)
+PROOF_OBLIGATIONS = (
+    "refinement (pure)",
+    "refinement (stateful)",
+    "none (out of scope for this component)",
+)
+DEFAULT_REFINEMENT_MANIFEST = "proofs/lean/refinement-manifest.json"
 BANNER_RE = re.compile(r"\*\*Status:\s*(.+?)\*\*")
 DATE_RE = re.compile(r"Proof last verified\s+`?(\d{4}-\d{2}-\d{2})`?")
 HEX40_RE = re.compile(r"\b[0-9a-f]{40}\b")
@@ -996,6 +1011,9 @@ def resolve_token(
     token = token.strip()
     if not token:
         return None, None
+    # Exact Lean declaration names (may be camelCase).
+    if token in ctx.lean_names:
+        return "lean", None
     # Contract clause ids are checked against the stack contract text.
     if re.fullmatch(r"DROP-[A-Z0-9-]+", token) or token.startswith("DROP-"):
         if ctx.contract_text and token in ctx.contract_text:
@@ -1103,6 +1121,410 @@ def component_evidence_date(
     if not dates:
         return None
     return max(dates)
+
+
+def parse_clause_tables(text: str) -> List[Dict[str, Any]]:
+    """Parse tables whose header is exactly the clause proof-status schema."""
+    lines = text.splitlines()
+    tables: List[Dict[str, Any]] = []
+    index = 0
+    while index < len(lines):
+        if not lines[index].strip().startswith("|"):
+            index += 1
+            continue
+        start = index
+        block: List[str] = []
+        while index < len(lines) and lines[index].strip().startswith("|"):
+            block.append(lines[index])
+            index += 1
+        if len(block) < 3:
+            continue
+        header = tuple(cell.strip().lower() for cell in split_markdown_row(block[0]))
+        if header != CLAUSE_TABLE_COLUMNS:
+            continue
+        separator = split_markdown_row(block[1])
+        if not all(re.fullmatch(r":?-{2,}:?", cell or "-") for cell in separator):
+            continue
+        rows: List[Dict[str, Any]] = []
+        for offset, raw in enumerate(block[2:], start=start + 3):
+            cells = split_markdown_row(raw)
+            if not cells or not any(cells):
+                continue
+            if len(cells) != len(CLAUSE_TABLE_COLUMNS):
+                rows.append(
+                    {
+                        "line": offset,
+                        "error": f"expected {len(CLAUSE_TABLE_COLUMNS)} cells, got {len(cells)}",
+                    }
+                )
+                continue
+            fields = {
+                name: cells[cell_index]
+                for cell_index, name in enumerate(CLAUSE_TABLE_COLUMNS)
+            }
+            status_cell = fields["status"]
+            match = STATUS_RE.match(status_cell)
+            rows.append(
+                {
+                    "line": offset,
+                    "cells": cells,
+                    "fields": fields,
+                    "clause": fields["clause"].strip().strip("`").strip(),
+                    "status": match.group(1) if match else None,
+                    "status_cell": status_cell,
+                }
+            )
+        tables.append({"start_line": start + 1, "header": header, "rows": rows})
+    return tables
+
+
+def _local_link_exists(table_path: Path, target: str, comp_dir: Path, stack_dir: Path) -> bool:
+    candidates = [
+        table_path.parent / target,
+        comp_dir / target,
+        stack_dir / target,
+    ]
+    return any(candidate.is_file() for candidate in candidates)
+
+
+def validate_clause_table(
+    ctx: Context,
+    comp: Dict[str, Any],
+    comp_dir: Path,
+    name: str,
+    implementation_refinement: bool,
+    lean_proof_level: str,
+) -> Optional[Dict[str, Any]]:
+    cfg = comp.get("clause_table")
+    if not cfg:
+        return None
+    path = cfg.get("path", "docs/proof-status.md")
+    table_path = comp_dir / path
+    expected = [str(clause).strip().strip("`") for clause in cfg.get("clauses", [])]
+    if not table_path.is_file():
+        ctx.error("clause-table", f"{name}: missing clause proof-status table {path}")
+        return {"path": path, "row_count": 0, "clause_count": len(expected), "status_counts": {}}
+    if not expected:
+        ctx.error("clause-table", f"{name}: manifest clause_table has no clauses")
+    if len(set(expected)) != len(expected):
+        ctx.error("clause-table", f"{name}: manifest clause_table has duplicate clauses")
+    source = cfg.get("source")
+    if source:
+        source_path = comp_dir / source
+        if not source_path.is_file():
+            source_path = ctx.stack / source
+        if not source_path.is_file():
+            ctx.error("clause-table", f"{name}: clause source {source} not found")
+        else:
+            source_text = source_path.read_text(encoding="utf-8")
+            missing_source = [clause for clause in expected if clause not in source_text]
+            if missing_source:
+                ctx.error(
+                    "clause-table",
+                    f"{name}: clause ids missing from contract {source}: {missing_source}",
+                )
+    text = table_path.read_text(encoding="utf-8")
+    tables = parse_clause_tables(text)
+    if not tables:
+        ctx.error(
+            "clause-table",
+            f"{name}: {path} has no clause proof-status table with columns "
+            f"{' | '.join(CLAUSE_TABLE_COLUMNS)}",
+        )
+        return {"path": path, "row_count": 0, "clause_count": len(expected), "status_counts": {}}
+    if len(tables) > 1:
+        ctx.error(
+            "clause-table",
+            f"{name}: {path} has {len(tables)} clause proof-status tables; expected one",
+        )
+    rows: List[Dict[str, Any]] = []
+    for table in tables:
+        for row in table["rows"]:
+            if "error" in row:
+                ctx.error(
+                    "clause-table",
+                    f"{name}: {path}:{row['line']}: {row['error']}",
+                )
+            else:
+                rows.append(row)
+
+    expected_set = set(expected)
+    seen: List[str] = []
+    counts = {status: 0 for status in STATUSES}
+    manifest_rel = comp.get("refinement_manifest", DEFAULT_REFINEMENT_MANIFEST)
+    refinement_manifest: Any = None
+    refinement_manifest_loaded = False
+    fixtures_exist = bool(iter_files(comp_dir, ["fixtures/golden/"]))
+    integration_tests_exist = any(
+        path_.relative_to(comp_dir).as_posix().startswith(("crates/", "tests/"))
+        and "tests" in path_.relative_to(comp_dir).as_posix()
+        for path_ in iter_files(comp_dir, ["crates/", "tests/"])
+        if path_.suffix == ".rs"
+    )
+
+    for row in rows:
+        line = row["line"]
+        clause = row["clause"]
+        fields = row["fields"]
+        status = row["status"]
+        if not clause:
+            ctx.error("clause-table", f"{name}: {path}:{line}: empty Clause cell")
+            continue
+        seen.append(clause)
+        if status is None:
+            ctx.error(
+                "clause-table",
+                f"{name}: {path}:{line} ({clause}): status {row['status_cell']!r} is "
+                "outside the five canonical statuses",
+            )
+            continue
+        counts[status] += 1
+        requirement = fields["requirement"].strip()
+        if not requirement:
+            ctx.error(
+                "clause-table",
+                f"{name}: {path}:{line} ({clause}): empty Requirement cell",
+            )
+        obligation = re.sub(r"\s+", " ", fields["proof obligation"].strip().lower())
+        if obligation not in PROOF_OBLIGATIONS:
+            ctx.error(
+                "clause-table",
+                f"{name}: {path}:{line} ({clause}): proof obligation "
+                f"{fields['proof obligation']!r} must be one of "
+                f"{', '.join(repr(item) for item in PROOF_OBLIGATIONS)}",
+            )
+        elif status == "Out of scope" and not obligation.startswith("none"):
+            ctx.error(
+                "clause-table",
+                f"{name}: {path}:{line} ({clause}): Out of scope clause must use "
+                "'none (out of scope for this component)'",
+            )
+        elif status != "Out of scope" and obligation.startswith("none"):
+            ctx.error(
+                "clause-table",
+                f"{name}: {path}:{line} ({clause}): in-scope clause cannot use an "
+                "out-of-scope proof obligation",
+            )
+
+        row_text = " | ".join(row["cells"])
+        evidence = fields["evidence"]
+        domain_tokens = set(
+            INLINE_CODE_RE.findall(
+                requirement
+                + " | "
+                + fields["lean model"]
+                + " | "
+                + fields["refinement"]
+            )
+        )
+        strict = status in ("Tested (proof pending)", "Proven drop-in")
+        resolved: List[str] = []
+        for token in INLINE_CODE_RE.findall(evidence):
+            category, error = resolve_token(ctx, comp, comp_dir, token, status)
+            if error:
+                if strict and token not in domain_tokens and not token.startswith("refines_"):
+                    ctx.error("clause-table", f"{name}: {path}:{line} ({clause}): {error}")
+            elif category:
+                resolved.append(category)
+        for link in re.findall(r"\]\(([^)]+)\)", row_text):
+            if link.startswith(("http://", "https://", "#")):
+                continue
+            target = link.split("#", 1)[0]
+            if target and not _local_link_exists(table_path, target, comp_dir, ctx.stack):
+                ctx.error(
+                    "clause-table",
+                    f"{name}: {path}:{line} ({clause}): linked file {link!r} does not exist",
+                )
+        if re.search(r"golden\s+fixture", evidence, re.IGNORECASE) and fixtures_exist:
+            resolved.append("fixture")
+        if re.search(r"(unit|integration)\s+test", evidence, re.IGNORECASE) and (
+            integration_tests_exist or ctx.tests.get(name, {}).get("fn_names")
+        ):
+            resolved.append("test")
+        resolved = sorted(set(resolved))
+
+        lean_cell = fields["lean model"]
+        lean_evidence: List[str] = []
+        for token in INLINE_CODE_RE.findall(lean_cell):
+            category, _error = resolve_token(ctx, comp, comp_dir, token, status)
+            if category == "lean":
+                lean_evidence.append(token)
+        if "none" not in lean_cell.lower() and not lean_evidence:
+            if not any(token.endswith(".lean") for token in INLINE_CODE_RE.findall(lean_cell)):
+                ctx.error(
+                    "clause-table",
+                    f"{name}: {path}:{line} ({clause}): Lean model cell cites no "
+                    "resolvable Lean theorem or file",
+                )
+
+        if status == "Proven drop-in":
+            if not implementation_refinement or lean_proof_level != "implementation":
+                ctx.error(
+                    "false-proven",
+                    f"{name}: {path}:{line} ({clause}) is labelled 'Proven drop-in' "
+                    f"but {name} has no Lean implementation-refinement proof "
+                    f"(lean_proof_level={lean_proof_level!r})",
+                )
+            refinement_cell = fields["refinement"]
+            refinement_tokens: List[str] = []
+            for token in INLINE_CODE_RE.findall(refinement_cell):
+                category, _error = resolve_token(ctx, comp, comp_dir, token, status)
+                if category == "lean":
+                    refinement_tokens.append(token)
+            refines = [token for token in refinement_tokens if token.startswith("refines_")]
+            if not refines:
+                ctx.error(
+                    "false-proven",
+                    f"{name}: {path}:{line} ({clause}) is labelled 'Proven drop-in' "
+                    "without citing a resolvable refines_* Lean theorem in Refinement",
+                )
+            if not any(c in ("signal", "parity", "test", "fixture") for c in resolved):
+                ctx.error(
+                    "false-proven",
+                    f"{name}: {path}:{line} ({clause}) is labelled 'Proven drop-in' "
+                    "without passing behavioural evidence",
+                )
+            if not lean_evidence:
+                ctx.error(
+                    "false-proven",
+                    f"{name}: {path}:{line} ({clause}) is labelled 'Proven drop-in' "
+                    "without a resolvable Lean model theorem",
+                )
+            if not refinement_manifest_loaded:
+                refinement_manifest_loaded = True
+                manifest_path = ctx.stack / manifest_rel
+                if not manifest_path.is_file():
+                    ctx.error(
+                        "refinement-manifest",
+                        f"{name}: {path}:{line} ({clause}) is Proven drop-in but "
+                        f"{manifest_rel} is missing",
+                    )
+                else:
+                    try:
+                        refinement_manifest = load_json(manifest_path)
+                    except Exception as exc:
+                        ctx.error(
+                            "refinement-manifest",
+                            f"cannot parse {manifest_rel}: {exc}",
+                        )
+            if refinement_manifest is not None:
+                entries = (
+                    refinement_manifest.get("components", {})
+                    .get(name, {})
+                    .get("clauses", {})
+                )
+                entry = entries.get(clause) if isinstance(entries, dict) else None
+                if not isinstance(entry, dict):
+                    ctx.error(
+                        "refinement-manifest",
+                        f"{name}: clause {clause} is Proven drop-in but has no entry "
+                        f"in {manifest_rel}",
+                    )
+                else:
+                    theorem = entry.get("refinement_theorem")
+                    if theorem not in refines or theorem not in ctx.lean_names:
+                        ctx.error(
+                            "refinement-manifest",
+                            f"{name}: clause {clause} refinement manifest theorem "
+                            f"{theorem!r} does not match a cited resolvable "
+                            f"refines_* theorem ({refines})",
+                        )
+                    source_files = entry.get("source_files")
+                    if not isinstance(source_files, dict) or not source_files:
+                        ctx.error(
+                            "refinement-manifest",
+                            f"{name}: clause {clause} refinement entry has no source_files",
+                        )
+                    else:
+                        for rel_path, digest in sorted(source_files.items()):
+                            source_file = comp_dir / rel_path
+                            if not source_file.is_file():
+                                ctx.error(
+                                    "refinement-manifest",
+                                    f"{name}: clause {clause} source file {rel_path} not found",
+                                )
+                            elif not isinstance(digest, str) or not re.fullmatch(
+                                r"[0-9a-f]{64}", digest
+                            ):
+                                ctx.error(
+                                    "refinement-manifest",
+                                    f"{name}: clause {clause} source file {rel_path} "
+                                    "hash must be a 64-character sha256",
+                                )
+                            elif sha256_file(source_file) != digest:
+                                ctx.error(
+                                    "refinement-manifest",
+                                    f"{name}: clause {clause} source file {rel_path} "
+                                    "hash drifted from the refinement manifest",
+                                )
+        elif status == "Tested (proof pending)":
+            if not resolved and not lean_evidence:
+                ctx.error(
+                    "clause-table",
+                    f"{name}: {path}:{line} ({clause}) is 'Tested (proof pending)' "
+                    "but cites no checkable evidence",
+                )
+        elif status == "Partial":
+            if not evidence.strip():
+                ctx.error(
+                    "clause-table",
+                    f"{name}: {path}:{line} ({clause}) is Partial but carries no evidence note",
+                )
+            elif not re.search(
+                r"(https?://|#\d+|ADR\s+\d{4}|docs/|contract|BRO-\d+)", row_text
+            ):
+                ctx.error(
+                    "clause-table",
+                    f"{name}: {path}:{line} ({clause}) is Partial without a "
+                    "tracking issue, ADR, or contract link",
+                )
+        elif status == "Gap":
+            if not re.search(
+                r"(https?://|#\d+|ADR\s+\d{4}|docs/|contract|BRO-\d+)", row_text
+            ):
+                ctx.error(
+                    "clause-table",
+                    f"{name}: {path}:{line} ({clause}) is a Gap without a "
+                    "tracking issue, ADR, or contract link",
+                )
+        elif status == "Out of scope":
+            if not re.search(
+                r"(https?://|ADR\s+\d{4}|docs/|contract|outside|excluded|another component|"
+                r"not a drop-in|by design|owned|separate|bench)",
+                row_text,
+                re.IGNORECASE,
+            ):
+                ctx.error(
+                    "clause-table",
+                    f"{name}: {path}:{line} ({clause}) is Out of scope without "
+                    "an ADR or contract citation",
+                )
+
+    duplicates = sorted({clause for clause in seen if seen.count(clause) > 1})
+    if duplicates:
+        ctx.error(
+            "clause-table",
+            f"{name}: {path} has duplicate clause row(s): {duplicates}",
+        )
+    missing = [clause for clause in expected if clause not in set(seen)]
+    if missing:
+        ctx.error(
+            "clause-table",
+            f"{name}: {path} is missing clause row(s): {missing}",
+        )
+    extra = [clause for clause in seen if clause not in expected_set]
+    if extra:
+        ctx.error(
+            "clause-table",
+            f"{name}: {path} has clause row(s) not listed in the manifest: {extra}",
+        )
+    return {
+        "path": path,
+        "row_count": len(rows),
+        "clause_count": len(expected),
+        "status_counts": counts,
+        "clauses": sorted(set(seen)),
+    }
 
 
 def validate_component(
@@ -1353,6 +1775,10 @@ def validate_component(
                     "tracking issue, ADR, or contract link",
                 )
 
+    clause_table = validate_clause_table(
+        ctx, comp, comp_dir, name, implementation_refinement, lean_proof_level
+    )
+
     # --- Behaviour fingerprint -----------------------------------------
     behavior_fingerprint = fingerprint(comp_dir, comp.get("behavior_paths", []))
 
@@ -1387,6 +1813,7 @@ def validate_component(
         "resolved_evidence_references": total_resolved,
         "evidence_reports": report_ids,
         "behavior_fingerprint": behavior_fingerprint,
+        "clause_table": clause_table,
         "north_star": comp.get("north_star", "pending BRO-15 baseline"),
     }
 
@@ -1669,6 +2096,7 @@ def build_summary(
             "row_counts": data["row_counts"],
             "row_count": data["row_count"],
             "behavior_fingerprint": data["behavior_fingerprint"],
+            "clause_table": data.get("clause_table"),
             "evidence_reports": data["evidence_reports"],
         }
     reports_fp = sha256_text(
@@ -1964,12 +2392,17 @@ def run_check(
             if comp_dir is None:
                 continue
             if base_ref:
+                evidence_paths = ["README.md"]
+                if comp.get("clause_table"):
+                    evidence_paths.append(
+                        comp["clause_table"].get("path", "docs/proof-status.md")
+                    )
                 check_diff_rule(
                     ctx,
                     comp_dir,
                     base_ref,
                     comp.get("behavior_paths", []),
-                    ["README.md"],
+                    evidence_paths,
                     comp["name"],
                 )
 
