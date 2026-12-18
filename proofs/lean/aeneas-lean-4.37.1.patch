@@ -1,0 +1,31 @@
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -3,7 +3,7 @@
+ 
+ -- Important: mathlib imports std4 and quote4: we mustn't add a `require std4` line
+ require mathlib from git
+-  "https://github.com/leanprover-community/mathlib4.git" @ "v4.36.0"
++  "https://github.com/leanprover-community/mathlib4.git" @ "v4.37.1"
+ 
+ package «aeneas» where
+   preferReleaseBuild := true
+--- a/AeneasMeta/Utils.lean
++++ b/AeneasMeta/Utils.lean
+@@ -74,7 +74,7 @@
+ meta def explore_decl (n : Name) : TermElabM Unit := do
+   logInfo m!"Name: {n}"
+   let env ← getEnv
+-  let decl := env.constants.find! n
++  let some decl := env.find? n | throwError m!"unknown declaration: {n}"
+   match decl with
+   | .defnInfo val =>
+      logInfo m!"About to explore defn: {decl.name}"
+@@ -1077,7 +1077,7 @@
+   /-- Given a local context and an array of `FVarIds` assumed to be in that local context, remove all
+     implementation details. -/
+     meta def filterOutImplementationDetails (lctx : LocalContext) (fvarIds : Array FVarId) : Array FVarId :=
+-      fvarIds.filter (fun fvar => ! (lctx.fvarIdToDecl.find! fvar).isImplementationDetail)
++      fvarIds.filter (fun fvar => ! (lctx.get! fvar).isImplementationDetail)
+ 
+     /-- Elaborate syntax for an `FVarId` in the local context of the given goal. -/
+     meta def getFVarIdAt (goal : MVarId) (id : Syntax) : TacticM FVarId := withRef id do

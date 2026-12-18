@@ -53,5 +53,44 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           bash "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache refinement toolchain and Lean dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/graphite-rs-stack/refinement
+            ~/.cache/mathlib
+            proofs/aeneas-lean
+            proofs/lean/.lake/build
+          key: refinement-lean-${{ runner.os }}-${{ hashFiles('proofs/lean/refinement-toolchain.json', 'proofs/lean/aeneas-lean-4.37.1.patch', 'proofs/lean/lake-manifest.json', 'proofs/lean/lean-toolchain') }}
+      - name: Prepare pinned Lean refinement backend
+        run: python3 scripts/setup_refinement_toolchain.py --lean-only
       - name: Build Lean proofs and verify manifest
         run: python3 scripts/proof_freshness.py --lean-only --require-lean-build
+
+  refinement-translation:
+    name: Rust to Lean translation sync (Charon/Aeneas)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out go-carbon-rs source
+        uses: actions/checkout@v4
+        with:
+          repository: zerosoul13/go-carbon-rs
+          ref: main
+          path: target/refinement-components/go-carbon-rs
+      - name: Install pinned Rust nightly for Charon
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: nightly-2026-11-25
+          components: rustc-dev,llvm-tools,rust-src
+          cache: false
+      - name: Cache refinement translation toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/graphite-rs-stack/refinement
+          key: refinement-tools-${{ runner.os }}-${{ hashFiles('proofs/lean/refinement-toolchain.json') }}
+      - name: Materialize pinned Charon/Aeneas
+        run: python3 scripts/setup_refinement_toolchain.py --translation-only
+      - name: Verify checked-in generated Lean matches translation
+        run: python3 scripts/translate_refinement.py --component-dir target/refinement-components/go-carbon-rs

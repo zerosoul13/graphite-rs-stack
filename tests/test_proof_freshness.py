@@ -776,9 +776,11 @@ class ProofFreshnessTests(unittest.TestCase):
                             "clauses": {
                                 "C1": {
                                     "refinement_theorem": "refines_input",
+                                    "model_theorems": ["fixture_thm"],
                                     "source_files": {
                                         "crates/relay/src/lib.rs": source_hash
                                     },
+                                    "tcb_assumptions": ["fixture TCB assumption"],
                                 }
                             }
                         }
@@ -809,6 +811,33 @@ class ProofFreshnessTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("[refinement-manifest]", output)
         self.assertIn("hash drifted", output)
+
+    def test_clause_table_proven_missing_refinement_theorem_fails(self) -> None:
+        self.test_clause_table_proven_with_refinement_manifest_passes()
+        manifest_path = self.fx.stack / "proofs" / "lean" / "refinement-manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["components"]["demo-relay"]["clauses"]["C1"]["refinement_theorem"] = "refines_missing"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        self._edit(
+            self.fx.relay / "docs" / "proof-status.md",
+            "| `refines_input` |",
+            "| `refines_missing` |",
+        )
+        code, output = self.fx.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[refinement-manifest]", output)
+        self.assertIn("does not match a cited resolvable", output)
+
+    def test_clause_table_proven_unresolved_model_theorem_fails(self) -> None:
+        self.test_clause_table_proven_with_refinement_manifest_passes()
+        manifest_path = self.fx.stack / "proofs" / "lean" / "refinement-manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["components"]["demo-relay"]["clauses"]["C1"]["model_theorems"] = ["missing_model_thm"]
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        code, output = self.fx.check()
+        self.assertEqual(code, 1)
+        self.assertIn("[refinement-manifest]", output)
+        self.assertIn("model theorem", output)
 
     def test_repository_stack_metadata_is_consistent(self) -> None:
         manifest = gate.load_json(ROOT / "docs" / "proof-wall.json")

@@ -51,7 +51,7 @@
     "go-carbon-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-18",
-      "behavior_fingerprint": "be259068bdbaaa47e0693620903c365bf06e6cacc2cefcc457418dcee3773b4f",
+      "behavior_fingerprint": "607f1e8962966ec802f0c792ded2993dfe8e6bac63f766fdc1996dc075eb850c",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -94,15 +94,15 @@
       "evidence_reports": [
         "stack"
       ],
-      "implementation_refinement": false,
-      "lean_proof_level": "model",
+      "implementation_refinement": true,
+      "lean_proof_level": "implementation",
       "lean_scope": "graphite-rs-stack",
-      "lean_theorem_count": 117,
+      "lean_theorem_count": 123,
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
       "pinned_code_commit": "359b554d99fb6353908508c08f5e5fd41afc682f",
-      "readme_ref": "10e6e0600141ca52051a9ee992c022912e6e7254",
-      "readme_sha256": "280a0fb1a38191bbeb21bb824add30b59271bcce581e5ef020caac8b91c4fb2d",
+      "readme_ref": "475136c8fc730671efbce0990153e682043173b0",
+      "readme_sha256": "ec43ba52585c465677ca8a1c15a18ef8d40f949789f851587eaf19dcc8c50314",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 15,
       "row_counts": {
@@ -184,14 +184,14 @@
     }
   },
   "fingerprints": {
-    "behavior": "83e94b28e059e415a119473d8bc139e8baa43f44b03fdb4fd49908c3dd46a58c",
-    "lean": "46e13621ccc4373aa3bdce82bfc686b8faf158184acab4b9344b1ae11441e972",
+    "behavior": "67ea5bbd067fa97c61e81374d69f2cd965603b1a695940684d2484070a0db133",
+    "lean": "c5938e066cd2e5155c047d48bc1a794fdfd57baf5b5af0e911a9aefe31e0e64f",
     "reports": "7d7bba7a444113dfd8d24cdd93115dfaf1dcf786712c48527dd723e53c3b1a41"
   },
-  "generated_at": "2026-12-18T10:39:55Z",
+  "generated_at": "2026-12-18T16:46:44Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
-    "implementation_refinement": false,
+    "implementation_refinement": true,
     "manifests": [
       {
         "declaration_count": 112,
@@ -283,18 +283,24 @@
         ]
       },
       {
-        "declaration_count": 217,
+        "declaration_count": 230,
         "dir": "proofs/lean",
         "files": {
-          "ContractProofs.lean": "6219970994210709cea1ec6e9d4c69f22f5161494f8e457fe1346e302e3a96e8",
+          "ContractProofs.lean": "7894c518b9eeca4d65774f783e1c0fd1c75b7b4e31ac3d4aa25409b4ce916188",
           "ContractProofs/Aggregation.lean": "31146fd8042b64c53ec6036df92c50e2f9b4d1900c417051d1607cd41b31ed69",
           "ContractProofs/Functions.lean": "b4ec698520586513c3ac35c46fac86a48b5197da0d392cdb8b0d8d81c28cb62e",
-          "ContractProofs/Model.lean": "02026a28bedb54e9c0feb581a5dc74d9aa56233079933046c08a8e7de3109ea1"
+          "ContractProofs/Model.lean": "02026a28bedb54e9c0feb581a5dc74d9aa56233079933046c08a8e7de3109ea1",
+          "Refinement.lean": "04e29f1f0bbc1dd964bce9e7426a588ee2b0c44404d79a76caf5dde61fd06b21",
+          "Refinement/ConfigPolicy.lean": "621d61d4a887fc7b52108fae4621031f964747ed0df8c35522508693648beac0",
+          "RustImpl.lean": "3d2858ad01284f289417e91959a3e0fb566b8fa451d4be8bc17deb5f5b587857",
+          "RustImpl/GoCarbonRs/ConfigPolicy/Funs.lean": "a5c73818980e8d51bcdd1eae0e33801af4b27cde239b54cb377b62908c840111",
+          "RustImpl/GoCarbonRs/ConfigPolicy/FunsExternal.lean": "b53ac8075dd16bec309e7145dd394750e720f7cb5646ecffbfcb1dc4960779ee",
+          "RustImpl/GoCarbonRs/ConfigPolicy/Types.lean": "6a0590ba5b39748719ad541dedfbf371f16b08da644e9e72e344f3b7a0f480b5"
         },
         "native_decide_count": 0,
         "scope": "graphite-rs-stack",
         "sorry_count": 0,
-        "theorem_count": 117,
+        "theorem_count": 123,
         "theorems": [
           "above_hi_excluded",
           "aggregationMethod_average_fixture",
@@ -383,6 +389,8 @@
           "malformed_rejected",
           "mapPresent_preserves_timestamps",
           "maxOpt_left_missing",
+          "model_accepted_iff",
+          "model_rejected_iff",
           "movingAverage_profile_divergence",
           "nonfinite_value_rejected",
           "noninteger_timestamp_rejected",
@@ -395,6 +403,7 @@
           "raw_name_unchanged",
           "reference_config_accepted",
           "reference_config_shape",
+          "refines_DROP_CFG_02",
           "render_grid_null_padding_example",
           "scale_preserves_gaps",
           "selectByTags_mem_iff",
@@ -405,6 +414,9 @@
           "storage_duplicate_effective_row_count",
           "storage_duplicate_last_write_wins",
           "storage_old_point_not_rendered",
+          "str_val_max_iff",
+          "str_val_noop_iff",
+          "str_val_sorted_iff",
           "sumOpt_left_missing",
           "sumOpt_right_missing",
           "summarize_epoch_alignment",
@@ -416,7 +428,7 @@
         ]
       }
     ],
-    "proof_level": "model"
+    "proof_level": "implementation"
   },
   "oracles": {
     "Graphite-web": {

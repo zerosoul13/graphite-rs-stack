@@ -6,4 +6,5 @@ target/
 __pycache__/
 .pytest_cache/
 proofs/lean/.lake/
+proofs/aeneas-lean/
 reports/ci/

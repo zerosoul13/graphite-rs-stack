@@ -2,14 +2,59 @@
 
 This directory contains the Lean 4 proof targets for the drop-in contract (v0.2.0, additive over approved v0.1.0) in [`docs/contract/drop-in.md`](../../docs/contract/drop-in.md) and the starter function contract in [`docs/contract/functions.md`](../../docs/contract/functions.md).
 
-The toolchain is pinned by `lean-toolchain` (`leanprover/lean4:v4.37.1`). There are no external Lean dependencies. Build with:
+The toolchain is pinned by `lean-toolchain` (`leanprover/lean4:v4.37.1`) and
+`refinement-toolchain.json`. The Pure Rust contract models have no external
+dependencies; the implementation-refinement modules import the pinned Aeneas
+Lean backend (`../aeneas-lean`, built from the Aeneas release in
+`refinement-toolchain.json` against mathlib `v4.37.1`).
+
+Pinned translation/refinement toolchain:
+
+| Component | Pin |
+| --- | --- |
+| Lean | `leanprover/lean4:v4.37.1` |
+| Aeneas | `nightly-2026.12.18-ab0f217` (commit `ab0f2177190919e93e9ad19ede397c239ab229eb`) |
+| Charon | `0.1.343` (commit `bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9`, bundled with the Aeneas release) |
+| Rust nightly for Charon | `nightly-2026-11-25` (`rustc-dev`, `llvm-tools`, `rust-src`) |
+| Aeneas Lean backend | mathlib `v4.37.1` + `aeneas-lean-4.37.1.patch` (two Lean 4.37 API updates, no semantics change) |
+
+Materialize the pinned backend and frozen Lake dependencies (network needed on
+the first run; CI caches `~/.cache/graphite-rs-stack/refinement`,
+`~/.cache/mathlib`, and the built Aeneas package):
 
 ```bash
+python3 scripts/setup_refinement_toolchain.py
 cd proofs/lean
 lake build
 ```
 
-The build exits `0` with `ContractProofs.Model` and `ContractProofs.Functions` checked by Lean. The executable golden-signal suite remains the oracle cross-check for these models.
+The build exits `0` with `ContractProofs.*`, the generated `RustImpl.*`
+translation, and the `Refinement.*` proofs checked by Lean. The executable
+golden-signal suite remains the oracle cross-check for these models.
+
+## Implementation-refinement translation
+
+`scripts/translate_refinement.py` re-runs the pinned Charon/Aeneas toolchain on
+the selected pure Rust cores (entries in `refinement-toolchain.json`), checks
+the generated Lean into `RustImpl/<Component>/<Module>/` (`Types.lean`,
+`Funs.lean`), and fails on drift. Hand-written external-function models live in
+`FunsExternal.lean`; the Aeneas template is only used to verify every external
+declaration is modeled. Run it against a component checkout:
+
+```bash
+python3 scripts/translate_refinement.py --component-dir ../go-carbon-rs
+# regenerate checked-in translation files after an intentional pure-core change:
+python3 scripts/translate_refinement.py --component-dir ../go-carbon-rs --write
+```
+
+CI runs this translation-sync check in `.github/workflows/proof-freshness.yml`
+(and in the affected component workflow) and runs
+`python3 scripts/proof_freshness.py --lean-only --require-lean-build` for the
+proof project. The refinement manifest
+(`proofs/lean/refinement-manifest.json`) records each clause's refinement
+theorem, model theorems, Rust source paths and SHA-256s, translated Lean files,
+and TCB assumptions; `scripts/proof_freshness.py` fails on hash drift, missing
+theorems, or missing TCB assumptions.
 
 ## What is proved
 
@@ -36,7 +81,7 @@ The build exits `0` with `ContractProofs.Model` and `ContractProofs.Functions` c
 | `DROP-STO-02` | `storage_old_point_not_rendered` |
 | `DROP-STO-03` | `aggregationMethod_average_fixture`, `aggregationMethod_sum_fixture`, `aggregationMethod_last_fixture`, `aggregationMethod_max_fixture`, `aggregationMethod_min_fixture`, `xff_three_of_five_at_half_propagates`, `xff_three_of_five_at_six_tenths_propagates`, `xff_three_of_five_below_eight_tenths`, `xff_two_of_five_below_half`, `fixture_average_rollup`, `fixture_sum_rollup`, `fixture_last_rollup`, `fixture_max_rollup`, `fixture_min_rollup`, `fixture_boundary_rollup`, `fixture_strict_no_rollup`, `fixture_half_no_rollup`, `cascade_stops_when_lower_fails`, `cascade_continues_when_lower_propagates` |
 | `DROP-CFG-01` | `reference_config_shape`, `reference_config_accepted` |
-| `DROP-CFG-02` | `invalid_write_strategy_rejected` |
+| `DROP-CFG-02` | model: `invalid_write_strategy_rejected`, `model_accepted_iff`, `model_rejected_iff`; implementation refinement: `refines_DROP_CFG_02` (`Refinement/ConfigPolicy.lean`, generated `RustImpl/GoCarbonRs/ConfigPolicy`) |
 
 ## Modeling choices
 
@@ -48,4 +93,4 @@ The build exits `0` with `ContractProofs.Model` and `ContractProofs.Functions` c
 
 ## Not proved here
 
-These proofs establish consistency of the contract model and the starter fixture expectations. They do **not** prove that the pinned go-carbon/Graphite-web oracle, the Rust ports, or the Compose stack refine the model. Implementation refinement proofs, pickle decoding semantics beyond the suite's protocol-2 fixture, and any clause listed as excluded in the parent contract remain future work.
+These proofs establish consistency of the contract model and the starter fixture expectations, plus the listed implementation-refinement theorem. They do **not** prove that the pinned go-carbon/Graphite-web oracle, the other Rust ports, or the Compose stack refine the model. Only `DROP-CFG-02` has a machine-checked implementation-refinement theorem tied to Rust source hashes; all other clauses remain model scope only. Pickle decoding semantics beyond the suite's protocol-2 fixture, and any clause listed as excluded in the parent contract, remain future work.
