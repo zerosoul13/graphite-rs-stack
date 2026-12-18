@@ -44,13 +44,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   `make metric-smoke`, then tears down; publishes reports, container logs, and
   conformance diffs on failure. Green main run: https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541.
 - Rootless Podman regression CI job (`.github/workflows/rootless-podman.yml`):
-  installs Podman 4.3.1 and podman-compose 1.0.6 in a Debian bookworm
-  environment as a non-root user with a subordinate ID map (overlay +
-  fuse-overlayfs when `/dev/fuse` is available), runs `make up` (which now
-  builds every local image explicitly), `make verify`, a direct ClickHouse
-  seeded-row and Graphite render proof, and `make metric-smoke`, then tears
-  down and uploads logs/reports. Unit tests in `tests/test_up_build_gating.py`
-  cover failed-build gating and missing-image checks.
+  installs Podman 4.3.1, podman-compose 1.0.6, and netavark/aardvark-dns for
+  container DNS in a Debian bookworm environment as a non-root user with a
+  subordinate ID map (overlay + fuse-overlayfs when `/dev/fuse` is available),
+  runs `make up` (which now builds every local image explicitly), `make
+  verify`, a direct ClickHouse seeded-row and Graphite render proof, and `make
+  metric-smoke`, then tears down and uploads logs/reports. Unit tests in
+  `tests/test_up_build_gating.py` cover failed-build gating and missing-image
+  checks. `scripts/preflight.py` warns when rootless Podman uses the CNI
+  network backend, which lacks Compose service-name DNS without a DNS plugin.
 
 ### Changed
 

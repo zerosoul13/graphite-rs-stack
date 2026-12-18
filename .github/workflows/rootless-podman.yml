@@ -42,6 +42,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             podman uidmap fuse-overlayfs slirp4netns containernetworking-plugins \
+            netavark aardvark-dns \
             ca-certificates curl git python3 python3-venv python3-pip make
           podman --version
           crun --version | head -1
@@ -109,9 +110,11 @@ jobs:
           max_uid = max(e["container_id"] + e["size"] - 1 for e in uidmap)
           max_gid = max(e["container_id"] + e["size"] - 1 for e in gidmap)
           driver = info["store"]["graphDriverName"]
-          print(f"podman={version} rootless={host['security']['rootless']} driver={driver} max_uid={max_uid} max_gid={max_gid}")
+          backend = host.get("networkBackend")
+          print(f"podman={version} rootless={host['security']['rootless']} driver={driver} backend={backend} max_uid={max_uid} max_gid={max_gid}")
           assert version.startswith("4.3.1"), version
           assert host["security"]["rootless"] is True
+          assert backend == "netavark", backend
           assert max_uid >= 65534 and max_gid >= 65534
           PY
           info_rc=$?

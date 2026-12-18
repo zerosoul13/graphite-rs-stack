@@ -163,6 +163,22 @@ class PodmanPreflightTests(unittest.TestCase):
         result = self._run_preflight(self._info(True), "docker compose")
         self.assertEqual(0, result.returncode, result.stderr)
 
+    def test_cni_network_backend_warns_about_service_dns(self) -> None:
+        info = self._info(True, 100000)
+        info["host"]["networkBackend"] = "cni"
+        result = self._run_preflight(info, "podman-compose")
+        self.assertEqual(0, result.returncode)
+        self.assertIn("CNI network backend", result.stderr)
+        self.assertIn("netavark", result.stderr)
+        self.assertIn("failed to lookup address information", result.stderr)
+
+    def test_netavark_backend_emits_no_dns_warning(self) -> None:
+        info = self._info(True, 100000)
+        info["host"]["networkBackend"] = "netavark"
+        result = self._run_preflight(info, "podman-compose")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertNotIn("warning:", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

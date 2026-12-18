@@ -88,6 +88,23 @@ def main(argv: list[str]) -> int:
     info = _podman_info()
     if info is None:
         return 0
+    host = info.get("host")
+    security = host.get("security") if isinstance(host, dict) else None
+    if (
+        isinstance(security, dict)
+        and security.get("rootless")
+        and isinstance(host, dict)
+        and host.get("networkBackend") == "cni"
+    ):
+        print(
+            "warning: rootless Podman is using the CNI network backend. Rootless "
+            "CNI networks may not resolve Compose service names; if containers "
+            'fail with "failed to lookup address information", install netavark '
+            "and aardvark-dns (for example `sudo apt install netavark "
+            "aardvark-dns`) and remove stale Podman networks and containers "
+            "before re-running `make up`.",
+            file=sys.stderr,
+        )
     mapping = _rootless_mapping_problem(info)
     if mapping is None:
         return 0
