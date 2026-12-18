@@ -235,9 +235,10 @@ The spike validated the chain end to end on one pure clause:
   manifest entry.
 - **CI.** `proof-freshness.yml` adds a Charon/Aeneas translation-sync job and
   makes the Lean build materialize the pinned Aeneas backend with a cached
-  mathlib `v4.37.1` olean cache; the Aeneas Lean backend build takes about four
-  minutes from a warm mathlib cache on the sandbox, while translation itself
-  takes about one second.
+  mathlib `v4.37.1` olean cache. Measured in stack CI: the Lean proof job
+  completed in 4m42s (Aeneas build 3m03s from the mathlib cache; 713 MB cache
+  artifact saved), the translation-sync job took 28s, and the component
+  translation-sync job took 33s; translation itself is about one second locally.
 - **Effort vs. baseline.** Setup plus the first clause's proof landed in one
   working session: the Aeneas/Lean 4.37 compatibility patch (two API calls)
   and the mathlib dependency were the only unexpected setup friction; the

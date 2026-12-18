@@ -36,8 +36,8 @@
       "name": "carbon-relay-rs",
       "oracle": "carbon-relay-ng",
       "pinned_code_commit": "7911c981661b61afc435d70534a07199432699c9",
-      "readme_ref": "26552b22739e866eebfcb6f5a9475dc2e1ea9118",
-      "readme_sha256": "4eb671cd711e0be5d98ae43bc93d1a3cfc4a69f81e418ea1c5bd5e82a6c79cb1",
+      "readme_ref": "a705f7f81068c6ad89272392d1dfbdf64604de91",
+      "readme_sha256": "aa66c58ef7854f8e750011e6988e21046610c5f5685d80f7bfb8167a8da13769",
       "repo": "zerosoul13/carbon-relay-rs",
       "row_count": 36,
       "row_counts": {
@@ -86,8 +86,8 @@
           "Gap": 0,
           "Out of scope": 11,
           "Partial": 0,
-          "Proven drop-in": 0,
-          "Tested (proof pending)": 13
+          "Proven drop-in": 1,
+          "Tested (proof pending)": 12
         }
       },
       "evidence_date": "2026-12-18",
@@ -101,16 +101,16 @@
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
       "pinned_code_commit": "359b554d99fb6353908508c08f5e5fd41afc682f",
-      "readme_ref": "475136c8fc730671efbce0990153e682043173b0",
-      "readme_sha256": "ec43ba52585c465677ca8a1c15a18ef8d40f949789f851587eaf19dcc8c50314",
+      "readme_ref": "beba5ecf29c36a71d7abcb5c0d7899117ee320c0",
+      "readme_sha256": "24e9012030929a7b29863683dc36eb869093267cf54385e09a47fed3bd3e79ca",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 15,
       "row_counts": {
         "Gap": 0,
         "Out of scope": 2,
         "Partial": 0,
-        "Proven drop-in": 0,
-        "Tested (proof pending)": 13
+        "Proven drop-in": 1,
+        "Tested (proof pending)": 12
       }
     },
     "graphite-api-rs": {
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "67ea5bbd067fa97c61e81374d69f2cd965603b1a695940684d2484070a0db133",
+    "behavior": "131631700960e58ff2e3232dccf35af08b22769ba74accec360e696be1ea76a5",
     "lean": "c5938e066cd2e5155c047d48bc1a794fdfd57baf5b5af0e911a9aefe31e0e64f",
     "reports": "7d7bba7a444113dfd8d24cdd93115dfaf1dcf786712c48527dd723e53c3b1a41"
   },
-  "generated_at": "2026-12-18T16:46:44Z",
+  "generated_at": "2026-12-18T17:06:28Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
