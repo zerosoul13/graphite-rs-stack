@@ -56,6 +56,24 @@ theorem, model theorems, Rust source paths and SHA-256s, translated Lean files,
 and TCB assumptions; `scripts/proof_freshness.py` fails on hash drift, missing
 theorems, or missing TCB assumptions.
 
+## Translation coverage limits (observed on Aeneas `nightly-2026.12.18-ab0f217`)
+
+- `f64` binary operations (`+`, `-`, `/`) fail in Aeneas (`Invalid inputs for binop`)
+  and emit `sorry`; `DROP-FN-01` combine arithmetic is therefore not translatable
+  as written.
+- `str::find`/`contains` pattern internals are unimplemented and abort
+  translation; `alloc::string::String` is an opaque Aeneas type, so
+  `DROP-TAG-01`'s allocation-heavy `normalize` does not translate without a
+  large custom standard-library model and a buffer-based pure-core rewrite.
+- `BTreeMap` has no direct Aeneas model; `DROP-API-02`'s `grid_from_points`
+  also mixes `f64` aggregation, so only integer geometry sub-pieces translate
+  (which would narrow the clause).
+- `DROP-CFG-02` translates after factoring a dependency-free pure crate
+  (`crates/config-policy`). Its only external declaration is
+  `core::str PartialEq<str> for str`, modeled as structural `Str = Slice U8`
+  equality in `FunsExternal.lean`; TOML parsing and diagnostic formatting stay
+  in the explicit TCB.
+
 ## What is proved
 
 `ContractProofs/Model.lean` models the normative ingest, tag, time, and grid semantics. `ContractProofs/Functions.lean` models the starter Graphite functions, canonical target names, tag selection, configuration decisions, and effective ClickHouse storage semantics. `ContractProofs/Aggregation.lean` models the `DROP-STO-03` storage-aggregation methods, `xFilesFactor` threshold, and multi-archive cascade.
