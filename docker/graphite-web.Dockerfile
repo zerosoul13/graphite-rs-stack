@@ -1,4 +1,4 @@
-FROM python:3.12-slim-bookworm
+FROM docker.io/library/python:3.12-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -8,8 +8,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     GRAPHITE_SETTINGS_MODULE=graphite.local_settings \
     PYTHONPATH=/opt/graphite/webapp
 
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl libcairo2 \
+RUN apt-get -o APT::Sandbox::User=root update \
+ && apt-get -o APT::Sandbox::User=root install -y --no-install-recommends ca-certificates curl libcairo2 \
  && rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p /opt/graphite \

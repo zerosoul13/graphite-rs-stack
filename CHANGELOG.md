@@ -56,6 +56,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Fixed
 
+- Podman builds no longer fail on unqualified base-image short names: all
+  Compose and Dockerfile images use explicit `docker.io/` references. `apt-get`
+  calls pass `-o APT::Sandbox::User=root` so rootless/nested Podman builds do
+  not fail on `setgroups`/`setegid` when apt drops to `_apt`.
 - `docker/graphite-web.Dockerfile` creates `/opt/graphite` before unpacking the
   fixed `graphite-web` release.
 

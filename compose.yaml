@@ -2,7 +2,7 @@ name: brownfield-graphite
 
 services:
   clickhouse:
-    image: clickhouse/clickhouse-server:26.3.78.119
+    image: docker.io/clickhouse/clickhouse-server:26.3.78.119
     restart: unless-stopped
     ports:
       - "127.0.0.1:8123:8123"
@@ -148,7 +148,7 @@ services:
       start_period: 5s
 
   prometheus:
-    image: prom/prometheus:v3.13.7
+    image: docker.io/prom/prometheus:v3.13.7
     restart: unless-stopped
     depends_on:
       - clickhouse
@@ -173,7 +173,7 @@ services:
       start_period: 10s
 
   grafana:
-    image: grafana/grafana:13.3.3
+    image: docker.io/grafana/grafana:13.3.3
     restart: unless-stopped
     depends_on:
       - graphite-web-exporter
