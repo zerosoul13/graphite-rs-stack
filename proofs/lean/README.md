@@ -1,6 +1,6 @@
 # Lean 4 contract proofs
 
-This directory contains the Lean 4 proof targets for the drop-in contract (v0.3.0, semantic revision of v0.2.0 / approved v0.1.0) in [`docs/contract/drop-in.md`](../../docs/contract/drop-in.md) and the starter function contract in [`docs/contract/functions.md`](../../docs/contract/functions.md).
+This directory contains the Lean 4 proof targets for the drop-in contract (v0.4.0, semantic revision of v0.3.0 / approved v0.1.0) in [`docs/contract/drop-in.md`](../../docs/contract/drop-in.md) and the starter function contract in [`docs/contract/functions.md`](../../docs/contract/functions.md).
 
 The toolchain is pinned by `lean-toolchain` (`leanprover/lean4:v4.37.1`) and
 `refinement-toolchain.json`. The Pure Rust contract models have no external
@@ -81,7 +81,7 @@ theorems, or missing TCB assumptions.
 | Contract clause | Lean targets |
 | --- | --- |
 | `DROP-ING-01` | `parse_finite_some`, `applyRecord_valid_updates`, `insert_last_write_wins` |
-| `DROP-ING-02` | `nonfinite_value_rejected`, `nonnumeric_value_rejected`, `noninteger_timestamp_rejected`, `malformed_record_isolated`, `applyRecord_preserves_other_metric` |
+| `DROP-ING-02` | `nonfinite_value_rejected`, `nonnumeric_value_rejected`, `nonfinite_timestamp_rejected`, `nonnumeric_timestamp_rejected`, `fractional_timestamp_truncated`, `malformed_record_isolated`, `applyRecord_preserves_other_metric` |
 | `DROP-TIME-01` | `insert_last_write_wins`, `insert_twice_last_wins`, `insert_dedupes_timestamp`, `insert_preserves_other_timestamp`, `effectiveSamples_sorted` |
 | `DROP-TIME-02` | `old_sample_not_visible`, `old_ingest_preserves_recent_value`, `storage_old_point_not_rendered` |
 | `DROP-TIME-03` | `future_sample_not_visible` |

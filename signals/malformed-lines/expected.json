@@ -11,6 +11,14 @@
       ]
     },
     "bad-value-series": {"series": []},
-    "bad-timestamp-series": {"series": []}
+    "bad-timestamp-series": {"series": []},
+    "fractional-timestamp-series": {
+      "series": [
+        {
+          "name": "gold.malformed.floatts",
+          "points": [[-180, null], [-120, null], [-60, 5], [0, null]]
+        }
+      ]
+    }
   }
 }
