@@ -83,10 +83,11 @@ the detail below or to the relevant component contract.
       The demo stack has a deliberate mismatch to resolve before production:
       `storage-schemas.conf` is `60s:24h` while
       `deploy/clickhouse/init/001-schema.sql` sets a 30-day TTL.
-- [ ] Decide the rollup story: `go-carbon-rs` validates
-      `storage-aggregation.conf` but does not apply Whisper rollups. Graphite
-      functions run at query time; plan downsampling separately if your SLAs
-      depend on Whisper archives.
+- [ ] Confirm the rollup story: `go-carbon-rs` applies
+      `storage-aggregation.conf` and materializes go-whisper-compatible
+      lower-archive rows in `<table>_rollups` (`DROP-STO-03`) for multi-archive
+      schemas. Decide whether long-range queries read that table or compute at
+      query time from raw rows; the values must match for complete intervals.
 - [ ] Backfill or dual-write historical data and verify row counts, time
       ranges and a sample of rendered series against the old stack.
 - [ ] Confirm `[clickhouse]` connection settings (`url`, `database`, `table`,
@@ -129,9 +130,8 @@ the detail below or to the relevant component contract.
       | GrafanaNet `spool=true` accepted and ignored | `audit_config.py` `inert` row; README matrix | Same as upstream; do not rely on spooling |
       | CLI profiling flags / pprof absent | README matrix | Use OS profiling/Prometheus |
       | `graphite-api` legacy YAML/Python config is rejected; fixed starter function set; UTC; request caps | `audit_config.py` (`mapped` env vars, `rejected` unsupported keys) | Translate to environment variables; verify every dashboard function |
-      | `go-carbon-rs` is an ingestion slice: ClickHouse replaces Whisper; no `[carbonserver]`/tagdb sync/dump/restore/carbonlink/gRPC/compressed TCP/Whisper rollups/config reload. `[carbonlink] enabled = true` fails startup (`carbonlink.enabled`); dashboards read recent points through `graphite-api-rs` directly from ClickHouse, bounded by `[clickhouse] flush-interval` (default 1s) | `audit_config.py` (`mapped`/`inert`/`rejected` rows); go-carbon-rs README and ADR 0001 | Keep `graphite-api` for queries; adjust retention/backfill; accept slice limits |
-      | ClickHouse retention/TTL vs `storage-schemas.conf`; no Whisper rollups | `deploy/clickhouse/init/001-schema.sql`; [retention and backfill](clickhouse-retention-backfill.md) | Align TTL/retention and backfill; plan rollups separately |
-
+      | `go-carbon-rs` is an ingestion slice: ClickHouse replaces Whisper; no `[carbonserver]`/tagdb sync/dump/restore/carbonlink/gRPC/compressed TCP/config reload; multi-archive rollups are materialized in `<table>_rollups` instead of Whisper files. `[carbonlink] enabled = true` fails startup (`carbonlink.enabled`); dashboards read recent points through `graphite-api-rs` directly from ClickHouse, bounded by `[clickhouse] flush-interval` (default 1s) | `audit_config.py` (`mapped`/`inert`/`rejected` rows); go-carbon-rs README and ADR 0001 | Keep `graphite-api` for queries; adjust retention/backfill; accept slice limits |
+      | ClickHouse retention/TTL vs `storage-schemas.conf`; rollups materialized in `metrics_rollups` per `storage-aggregation.conf` | `deploy/clickhouse/init/001-schema.sql`; [retention and backfill](clickhouse-retention-backfill.md) | Align TTL/retention and backfill; read rollups or query-time aggregates consistently |
 - [ ] Record shadow evidence: delivery diff, counter comparison, outage test,
       startup logs with no named errors, and the audit JSON.
 

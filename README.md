@@ -70,7 +70,7 @@ on pull requests, pushes to `main`, and weekly on a schedule.
 | Component | Status banner | Matrix link | Latest conformance/parity report | Lean proof status | North-star score |
 | --- | --- | --- | --- | --- | --- |
 | carbon-relay-rs | Partial slice | [README](https://github.com/zerosoul13/carbon-relay-rs/blob/main/README.md#compatibility-matrix) | parity tests: 26 modules (no stored report) | none | 0.0% (baseline) |
-| go-carbon-rs | Partial slice | [README](https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v010) | 16/16 passed (`reports/local/go-carbon-rs.json`); parity 9/9 in-contract pass (component `reports/parity-report.json`) | model only — implementation refinement not proved | 0.0% (baseline) |
+| go-carbon-rs | Partial slice | [README](https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v020) | 16/16 passed (`reports/local/go-carbon-rs.json`); parity 10/10 in-contract pass (component `reports/parity-report.json`) | model only — implementation refinement not proved | 0.0% (baseline) |
 | graphite-api-rs | Partial slice | [README](https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix) | 16/16 passed (`reports/local/go-carbon-rs.json`); 13/16 passed (`reports/local/bro4-local-conformance.json`); 13/13 applicable | model only — implementation refinement not proved | 0.0% (baseline) |
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a857e8`), `Graphite-web` 1.1.10 (`6d5d845`), `graphite-api` 1.1.3 (`00a0e5b`), `Whisper` 1.1.10 (`51f798f`).
@@ -396,9 +396,11 @@ Documented differences from a stock go-carbon deployment (also in the
 - `[carbonserver]` is accepted so the starter config runs unmodified, but
   go-carbon-rs does not serve port 48080; Graphite query/render HTTP APIs are
   provided by `graphite-api`.
-- `[whisper] aggregation-file` is validated, not applied; ClickHouse stores raw
-  aligned rows and query-time functions operate on them (no Whisper
-  multi-archive rollups).
+- `[whisper] aggregation-file` is parsed and applied for multi-archive schemas:
+  go-carbon-rs materializes go-whisper-compatible lower-archive rollups in
+  `<table>_rollups` (`DROP-STO-03`), while raw rows stay in `<table>`. The
+  starter stack schema is single-archive (`60s:24h`), so it produces no rollup
+  rows; query-time functions also operate on raw rows.
 - Deliberate pickle edge-case differences (negative integer and negative
   timestamp) and the sorted retention-boundary behavior are recorded in the
   go-carbon-rs oracle parity report.
@@ -612,7 +614,7 @@ measured environment is made.
 ## Known limitations
 
 - Local single-node demo only; default credentials and loopback host bindings are not production hardening.
-- `go-carbon-rs` is a slice, not a full go-carbon replacement: it writes ClickHouse instead of Whisper, does not serve `[carbonserver]`, does not apply Whisper rollups/aggregation, and lacks carbonlink/gRPC/protobuf/msgpack inputs and Whisper file migration. Carbonlink recent-point cache queries are out of scope: dashboards read recent points through `graphite-api-rs` directly from ClickHouse, bounded by the ingest `[clickhouse] flush-interval` (default 1s), and `[carbonlink] enabled = true` is a named startup error (`carbonlink.enabled`); see go-carbon-rs [ADR 0001](https://github.com/zerosoul13/go-carbon-rs/blob/main/docs/adr/0001-carbonlink-out-of-scope.md). Implementation refinement is not Lean-proved, so the port remains partial/unproven; see the `go-carbon-rs` README compatibility matrix and deliberate-difference list.
+- `go-carbon-rs` is a slice, not a full go-carbon replacement: it writes ClickHouse instead of Whisper, does not serve `[carbonserver]`, materializes `storage-aggregation.conf` rollups into `<table>_rollups` instead of Whisper archive files, and lacks carbonlink/gRPC/protobuf/msgpack inputs and Whisper file migration. Carbonlink recent-point cache queries are out of scope: dashboards read recent points through `graphite-api-rs` directly from ClickHouse, bounded by the ingest `[clickhouse] flush-interval` (default 1s), and `[carbonlink] enabled = true` is a named startup error (`carbonlink.enabled`); see go-carbon-rs [ADR 0001](https://github.com/zerosoul13/go-carbon-rs/blob/main/docs/adr/0001-carbonlink-out-of-scope.md). Implementation refinement is not Lean-proved, so the port remains partial/unproven; see the `go-carbon-rs` README compatibility matrix and deliberate-difference list.
 - `graphite-api-rs` implements the approved contract starter function/tag set and golden-fixture functions, not the full Graphite catalog. It caps requests by `MAX_RANGE_SECONDS` and 100,000 data points; legacy graphite-api YAML/Python config files are not parsed (`GRAPHITE_API_CONFIG` is rejected explicitly). Graph image rendering is not part of the verified path; JSON/msgpack/CSV API rendering is. Full containerized Compose/Grafana end-to-end is exercised in CI ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)); the local sandbox has no Docker/Podman runtime, so local evidence above uses loopback processes.
 - Graphite-web has no native Prometheus endpoint. Its HTTP/function/latency metrics are measured by the `graphite-web-exporter` sidecar; requests sent directly to the internal `graphite-web:8000` address bypass instrumentation.
 - `carbon-relay-rs` listens on TCP only; UDP Carbon ingress goes directly to `ingest` and is not relayed.

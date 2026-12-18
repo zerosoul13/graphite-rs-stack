@@ -1,6 +1,6 @@
 # Lean 4 contract proofs
 
-This directory contains the Lean 4 proof targets for the approved v0.1.0 drop-in contract in [`docs/contract/drop-in.md`](../../docs/contract/drop-in.md) and the starter function contract in [`docs/contract/functions.md`](../../docs/contract/functions.md).
+This directory contains the Lean 4 proof targets for the drop-in contract (v0.2.0, additive over approved v0.1.0) in [`docs/contract/drop-in.md`](../../docs/contract/drop-in.md) and the starter function contract in [`docs/contract/functions.md`](../../docs/contract/functions.md).
 
 The toolchain is pinned by `lean-toolchain` (`leanprover/lean4:v4.37.1`). There are no external Lean dependencies. Build with:
 
@@ -13,7 +13,7 @@ The build exits `0` with `ContractProofs.Model` and `ContractProofs.Functions` c
 
 ## What is proved
 
-`ContractProofs/Model.lean` models the normative ingest, tag, time, and grid semantics. `ContractProofs/Functions.lean` models the starter Graphite functions, canonical target names, tag selection, configuration decisions, and effective ClickHouse storage semantics.
+`ContractProofs/Model.lean` models the normative ingest, tag, time, and grid semantics. `ContractProofs/Functions.lean` models the starter Graphite functions, canonical target names, tag selection, configuration decisions, and effective ClickHouse storage semantics. `ContractProofs/Aggregation.lean` models the `DROP-STO-03` storage-aggregation methods, `xFilesFactor` threshold, and multi-archive cascade.
 
 | Contract clause | Lean targets |
 | --- | --- |
@@ -34,6 +34,7 @@ The build exits `0` with `ContractProofs.Model` and `ContractProofs.Functions` c
 | `DROP-FN-06` | `fixture_movingAverage_graphiteWeb`, `fixture_movingAverage_graphiteApi`, `movingAverage_profile_divergence` |
 | `DROP-STO-01` | `storage_duplicate_last_write_wins`, `storage_duplicate_effective_row_count` |
 | `DROP-STO-02` | `storage_old_point_not_rendered` |
+| `DROP-STO-03` | `aggregationMethod_average_fixture`, `aggregationMethod_sum_fixture`, `aggregationMethod_last_fixture`, `aggregationMethod_max_fixture`, `aggregationMethod_min_fixture`, `xff_three_of_five_at_half_propagates`, `xff_three_of_five_at_six_tenths_propagates`, `xff_three_of_five_below_eight_tenths`, `xff_two_of_five_below_half`, `fixture_average_rollup`, `fixture_sum_rollup`, `fixture_last_rollup`, `fixture_max_rollup`, `fixture_min_rollup`, `fixture_boundary_rollup`, `fixture_strict_no_rollup`, `fixture_half_no_rollup`, `cascade_stops_when_lower_fails`, `cascade_continues_when_lower_propagates` |
 | `DROP-CFG-01` | `reference_config_shape`, `reference_config_accepted` |
 | `DROP-CFG-02` | `invalid_write_strategy_rejected` |
 
@@ -43,6 +44,7 @@ The build exits `0` with `ContractProofs.Model` and `ContractProofs.Functions` c
 - **Starter boundary.** `diffSeries` models the two combinations pinned by the contract (`some a, some b` and `none, some b`). Its absent-second-operand case is outside the starter signal and is not claimed. `movingAverage` models the all-present fixture; gap behavior for other moving-average inputs is outside the starter contract.
 - **Configuration model.** `checkConfig` abstracts the decision required by the suite: the reference sample with `write-strategy = "max"` and ports 2003/2004 is accepted, and `write-strategy = "bogus"` is rejected with the required `write-strategy` and `support only` diagnostics.
 - **Storage model.** `insertSample` represents arrival-ordered `ReplacingMergeTree(received_at)` rows observed with `FINAL`: the latest write for a `(metric, timestamp)` pair is the effective row and earlier duplicates are not observable.
+- **Storage aggregation model.** `Aggregation.lean` represents the fixture values as exact integers and `xFilesFactor` in hundredths, so the threshold `known / total >= xff` is checked with integer cross-multiplication. The real port compares `float32` ratios; the model captures the decision boundary and exact fixture aggregates rather than floating-point rounding.
 
 ## Not proved here
 

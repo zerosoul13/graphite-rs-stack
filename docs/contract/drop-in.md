@@ -2,10 +2,10 @@
 
 | Field | Value |
 | --- | --- |
-| Contract version | `0.1.0` (approved 2026-12-17) |
+| Contract version | `0.2.0` (additive revision of approved `0.1.0`) |
 | Suite version | `0.1.0` |
-| Status | Approved by product owner on `2026-12-17` |
-| Last updated | 2026-12-17 |
+| Status | `0.1.0` approved by product owner on `2026-12-17`; `0.2.0` adds `DROP-STO-03` for review under BRO-30 |
+| Last updated | 2026-12-18 |
 | Suite home | `zerosoul13/graphite-rs-stack` repository root |
 | Primary oracle profile | `graphite-web` |
 | Legacy oracle profile | `graphite-api` |
@@ -167,6 +167,14 @@ These clauses apply only when a target claims the `storage` capability.
 
 **`DROP-STO-02` — Effective retention compatibility.** A ClickHouse-backed drop-in MUST make out-of-retention samples unobservable in the same way as the configured Graphite retention policy. For the starter `60s:24h` profile this means a 24-hour effective window. Physical table TTL alone is not sufficient, because ClickHouse TTL cleanup is asynchronous and the current example DDL uses a 30-day TTL; the port must enforce the effective policy at ingest or query time.
 
+**`DROP-STO-03` — Storage aggregation and rollup equivalence.** A ClickHouse-backed drop-in that accepts multi-archive `storage-schemas.conf` retentions and `[whisper] aggregation-file` MUST apply `storage-aggregation.conf` with the pinned go-carbon v0.19.1 / go-whisper semantics:
+
+- Rules are matched in file order against the metric name. An unmatched metric, and every metric when `aggregation-file` is empty, uses the go-carbon default `xFilesFactor = 0.5` with `aggregationMethod = average`.
+- Supported methods are `average` (`avg`), `sum`, `min`, `max`, and `last`. For a propagation from a higher-precision archive with step `h` to a lower-precision archive with step `l`, let `n = l / h` be the number of higher-archive slots in the lower interval `[start, start + l)`, where `start` is aligned to `l`. Values are taken in ascending timestamp order from the higher archive only. The aggregate is computed over the `k` known values when `float32(k) / float32(n) >= xFilesFactor` (with `xFilesFactor` converted to `float32` as go-carbon does).
+- If `k = 0` or the threshold is not met, that lower interval is not updated; any previously stored lower-archive value remains. Propagation cascades to a still-coarser archive only when at least one interval in the immediately lower archive propagated, matching go-whisper.
+- Materialized rollups in ClickHouse MUST be stored per archive step so raw rows and coarser-archive rows at the same timestamp cannot collapse: go-carbon-rs uses `<table>_rollups` keyed by `(metric, step, timestamp)` with `ReplacingMergeTree(received_at)` and `FINAL` last-write-wins, while raw rows remain in `<table>` under `DROP-STO-01`. Query-time aggregation over the raw rows of the next finer archive and the materialized rollup rows MUST produce the same value for any interval that meets the threshold; consumers MAY use either view as long as the observed samples match the oracle's archive.
+- The observable check is the `go-carbon-rs` oracle parity scenario `storage_aggregation_rollups`, which runs the oracle and Rust subject over a multi-archive schema and `storage-aggregation.conf` fixture and compares raw and aggregated archive values exactly.
+
 ### 4.9 Configuration compatibility
 
 **`DROP-CFG-01` — Reference configuration acceptance.** The pinned go-carbon binary MUST accept the valid reference configuration in `signals/config-valid/go-carbon.conf`, including `[common]`, `[whisper]`, `[cache] write-strategy = "max"`, TCP `2003`, pickle `2004`, tag settings, carbonserver, disabled UDP/carbonlink/gRPC, and the accompanying `storage-schemas.conf` and `storage-aggregation.conf`.
@@ -210,7 +218,7 @@ The following are outside version `0.1.0` of this contract. A target is not judg
 - Carbonlink recent-point cache queries (`[carbonlink]` listener and cache-query protocol). go-carbon-rs is an ingestion slice with a ClickHouse read path: dashboards read recent points through graphite-api-rs directly from ClickHouse, with visibility bounded by the ingest `[clickhouse] flush-interval` (default 1s) and the graceful shutdown flush. Enabling `[carbonlink]` is a named startup error (`carbonlink.enabled`); see go-carbon-rs [ADR 0001](https://github.com/zerosoul13/go-carbon-rs/blob/main/docs/adr/0001-carbonlink-out-of-scope.md).
 - Pickle protocols other than protocol 2, including streaming/incremental unpickling beyond the length-prefixed payload used by the suite.
 - Physical Whisper file layout, hashing, orphan file materialization, and migration of existing Whisper data to ClickHouse.
-- Rollup aggregation, downsampling, `xFilesFactor` behavior, and archive selection beyond accepting the reference schema and aggregation configuration.
+- Rollup methods or archive-selection behavior not expressible in `storage-aggregation.conf` (for example `percentile` or `mix` aggregation methods, online migration, and backfill tooling).
 - Graphite UI, composer, dashboards, events, annotations, metrics/find APIs, authentication, authorization, and HTTP caching.
 - Graphite functions outside the starter set in `docs/contract/functions.md`, including graphical, layout, legend, color, and image-rendering options.
 - Legacy tag APIs for targets that do not expose Graphite 1.x `seriesByTag` behavior. Such targets may use the `graphite-api` profile and skip `tags-normalization`.
@@ -231,6 +239,7 @@ These items were recorded at contract version `0.1.0` and must be resolved or ex
 4. **ClickHouse retention mismatch.** The example ClickHouse DDL uses a 30-day TTL while the reference retention signal requires an effective 24-hour window. See `DROP-STO-02`; implementers must enforce the configured retention policy rather than assuming the TTL removes data in time.
 5. **Rust stack coverage is partial (starter slice passes).** `targets/graphite-rs-stack.json` defines the concrete Compose target and claims plaintext/pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon config checks. `go-carbon-rs` supplies ingestion, tag normalization, effective 24-hour retention, storage writes, and go-carbon config acceptance; `graphite-api-rs` supplies the starter function set, tags/`seriesByTag`, the `(from, until]` grid (`DROP-API-02`), and future clipping. Combined local conformance passes all 16 starter signals, and the containerized CI stack passes all 16 starter signals in the same suite with exit code `0` ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)). Implementation-refinement proofs are not yet checked, so no release claim may say "drop-in" until the applicable suite passes in CI and the Lean proof obligations are complete.
 6. **Coverage is intentionally small.** The starter set prioritizes a reviewable weekend milestone. Additional functions, protocols, config options, and storage paths require new fixtures and a contract revision where they add or tighten obligations.
+7. **Rollup equivalence is parity-evidenced but not yet a starter signal or refinement-proved.** Contract `0.2.0` adds `DROP-STO-03`. The `go-carbon-rs` parity scenario `storage_aggregation_rollups` covers the aggregation methods, `xFilesFactor` threshold, and multi-archive propagation against go-carbon v0.19.1, and `proofs/lean/ContractProofs/Aggregation.lean` models the same decisions; no starter conformance signal exercises rollups yet, and implementation refinement is not proved.
 
 ## 8. Formal Equivalence and Lean 4 Proof Obligations
 
@@ -249,6 +258,7 @@ Lean 4 proofs should model these normative obligations directly, with the pinned
 - **Time model:** prove `(from, until]` window membership, 60-second grid generation with `null` padding, out-of-order sorting, 24-hour retention behavior, and clipping of future samples from render output.
 - **Function model:** prove each starter function's result, output name, missing-operand behavior, and the `graphite-web` versus `graphite-api` `movingAverage` distinction from `docs/contract/functions.md`.
 - **Storage model:** prove insertion and duplicate replacement for `graphite.metrics` and prove that out-of-retention rows are unobservable in the effective query view when `storage` is claimed.
+- **Storage aggregation model:** model the `storage-aggregation.conf` methods (`average`/`avg`, `sum`, `min`, `max`, `last`), the `xFilesFactor` propagation threshold, and multi-archive cascade rules, and prove the fixture aggregate values used by `storage_aggregation_rollups`.
 - **Config model:** prove acceptance of the valid reference sample and rejection of the unsupported `write-strategy` sample.
 
 A proof may abstract away implementation details, but it MUST not contradict a clause or uncovered behavior without a recorded contract change. The executable suite is the release cross-check for the Lean model.
