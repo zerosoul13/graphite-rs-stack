@@ -2,8 +2,8 @@
   "components": {
     "carbon-relay-rs": {
       "banner": "Partial slice",
-      "banner_date": "2026-12-17",
-      "behavior_fingerprint": "9003449b101f07e2c6f5a40c89487b3e6cf8baaf951a799b8c0c7f19ed47a918",
+      "banner_date": "2026-12-18",
+      "behavior_fingerprint": "33549b2aba3fd25ea14c8339dcbfae232fdfe9edcfc9f8a096124286f95dacb9",
       "clause_table": {
         "clause_count": 9,
         "clauses": [
@@ -27,7 +27,7 @@
           "Tested (proof pending)": 6
         }
       },
-      "evidence_date": "2026-12-17",
+      "evidence_date": "2026-12-18",
       "evidence_reports": [],
       "implementation_refinement": false,
       "lean_proof_level": "none",
@@ -36,8 +36,8 @@
       "name": "carbon-relay-rs",
       "oracle": "carbon-relay-ng",
       "pinned_code_commit": "7911c981661b61afc435d70534a07199432699c9",
-      "readme_ref": "a705f7f81068c6ad89272392d1dfbdf64604de91",
-      "readme_sha256": "aa66c58ef7854f8e750011e6988e21046610c5f5685d80f7bfb8167a8da13769",
+      "readme_ref": "f56f220036c2bee7e8585d4daef2d0a2692cfac5",
+      "readme_sha256": "aa6ceafb75eb534d35aecd83a5c790b428fe850a8285adbc536d1c52b97eac52",
       "repo": "zerosoul13/carbon-relay-rs",
       "row_count": 36,
       "row_counts": {
@@ -51,7 +51,7 @@
     "go-carbon-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-18",
-      "behavior_fingerprint": "607f1e8962966ec802f0c792ded2993dfe8e6bac63f766fdc1996dc075eb850c",
+      "behavior_fingerprint": "b1cc30163742ec0e1d74001d1be470af8dc332756f3683dcbe06b3cd3dffacb2",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -85,9 +85,9 @@
         "status_counts": {
           "Gap": 0,
           "Out of scope": 11,
-          "Partial": 0,
+          "Partial": 1,
           "Proven drop-in": 1,
-          "Tested (proof pending)": 12
+          "Tested (proof pending)": 11
         }
       },
       "evidence_date": "2026-12-18",
@@ -101,22 +101,22 @@
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
       "pinned_code_commit": "359b554d99fb6353908508c08f5e5fd41afc682f",
-      "readme_ref": "beba5ecf29c36a71d7abcb5c0d7899117ee320c0",
-      "readme_sha256": "24e9012030929a7b29863683dc36eb869093267cf54385e09a47fed3bd3e79ca",
+      "readme_ref": "e1d9c73a26f7be407ba0a2689e25ae5b3de159e1",
+      "readme_sha256": "d766cb17115a02c63921459c62065ae81a1b6221fbf2520abf6f1e312c33f17f",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 15,
       "row_counts": {
         "Gap": 0,
         "Out of scope": 2,
-        "Partial": 0,
+        "Partial": 1,
         "Proven drop-in": 1,
-        "Tested (proof pending)": 12
+        "Tested (proof pending)": 11
       }
     },
     "graphite-api-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-17",
-      "behavior_fingerprint": "e361cf9fe20d34d4fda675215a7b98a699a42c376d46dac61ae41d8c628c4936",
+      "behavior_fingerprint": "f6dffe512fba681556f8082f3f150bc9d3ecf65bb3ccb4c5987109fed48b824a",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -150,9 +150,9 @@
         "status_counts": {
           "Gap": 0,
           "Out of scope": 10,
-          "Partial": 5,
+          "Partial": 7,
           "Proven drop-in": 0,
-          "Tested (proof pending)": 9
+          "Tested (proof pending)": 7
         }
       },
       "evidence_date": "2026-12-17",
@@ -170,25 +170,25 @@
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
       "pinned_code_commit": "6d6d829b330051f73b4758966e71ad6b199f9474",
-      "readme_ref": "fc0127b17b4b69305078c6c70e584cfcb5f7ede3",
-      "readme_sha256": "bc2242e7dc2c940266f8566488b73d321ec103183df938b2cb501c15d2bce231",
+      "readme_ref": "ade527dcd32285e956293109f98b0d167d355059",
+      "readme_sha256": "b651e5127dd41f1e54013b45079db9e21a0bc9a6b232aac5aaba634c2d04c5fb",
       "repo": "zerosoul13/graphite-api-rs",
       "row_count": 26,
       "row_counts": {
         "Gap": 0,
         "Out of scope": 6,
-        "Partial": 8,
+        "Partial": 10,
         "Proven drop-in": 0,
-        "Tested (proof pending)": 12
+        "Tested (proof pending)": 10
       }
     }
   },
   "fingerprints": {
-    "behavior": "131631700960e58ff2e3232dccf35af08b22769ba74accec360e696be1ea76a5",
+    "behavior": "f38e74340157fdc39aa252d751d0cbf802a694e25a00746b0f4a6d02f3631244",
     "lean": "c5938e066cd2e5155c047d48bc1a794fdfd57baf5b5af0e911a9aefe31e0e64f",
     "reports": "7d7bba7a444113dfd8d24cdd93115dfaf1dcf786712c48527dd723e53c3b1a41"
   },
-  "generated_at": "2026-12-18T17:06:28Z",
+  "generated_at": "2026-12-18T17:25:01Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,

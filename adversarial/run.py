@@ -472,6 +472,8 @@ def run_api(args: argparse.Namespace) -> dict:
             log.close()
             with contextlib.suppress(OSError):
                 os.unlink(log.name)
+        with contextlib.suppress(Exception):
+            ch_query(args.clickhouse_url, f"DROP DATABASE IF EXISTS {database} SYNC")
     return {"cases": results}
 
 
