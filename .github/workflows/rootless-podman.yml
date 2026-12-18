@@ -34,16 +34,41 @@ jobs:
           set -euxo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            podman uidmap fuse-overlayfs containernetworking-plugins
-          curl -fsSL -o /tmp/podman431.deb \
-            "https://deb.debian.org/debian/pool/main/libp/libpod/podman_4.3.1+ds1-8+deb12u1+b3_amd64.deb"
-          dpkg-deb -x /tmp/podman431.deb /tmp/podman431
-          sudo install -m 0755 /tmp/podman431/usr/bin/podman /usr/local/bin/podman
+            podman uidmap fuse-overlayfs containernetworking-plugins \
+            libyajl2 libslirp0 libfuse3-3 libglib2.0-0 libseccomp2
+          # Install the exact Debian bookworm Podman 4.3.1 binary and matching
+          # helpers (crun 1.8.1, conmon 2.1.6, ...) so the CI host matches the
+          # rootless Podman 4.3.1 stack used in the bug report.
+          mkdir -p /tmp/bookworm-debs /tmp/bookworm-root
+          for path in \
+            pool/main/libp/libpod/podman_4.3.1+ds1-8+deb12u1+b3_amd64.deb \
+            pool/main/c/conmon/conmon_2.1.6+ds1-1_amd64.deb \
+            pool/main/c/crun/crun_1.8.1-1+deb12u1_amd64.deb \
+            pool/main/s/slirp4netns/slirp4netns_1.2.0-1_amd64.deb \
+            pool/main/f/fuse-overlayfs/fuse-overlayfs_1.10-1_amd64.deb \
+            pool/main/c/catatonit/catatonit_0.1.7-1+b2_amd64.deb \
+            pool/main/n/netavark/netavark_1.4.0-3_amd64.deb \
+            pool/main/a/aardvark-dns/aardvark-dns_1.4.0-3_amd64.deb; do
+            curl -fsSL -o "/tmp/bookworm-debs/$(basename "$path")" \
+              "https://deb.debian.org/debian/$path"
+          done
+          for deb in /tmp/bookworm-debs/*.deb; do
+            dpkg-deb -x "$deb" /tmp/bookworm-root
+          done
+          sudo install -m 0755 /tmp/bookworm-root/usr/bin/podman /usr/local/bin/podman
+          sudo install -m 0755 /tmp/bookworm-root/usr/bin/crun /usr/bin/crun
+          sudo install -m 0755 /tmp/bookworm-root/usr/bin/conmon /usr/bin/conmon
+          sudo install -m 0755 /tmp/bookworm-root/usr/bin/slirp4netns /usr/bin/slirp4netns
+          sudo install -m 0755 /tmp/bookworm-root/usr/bin/fuse-overlayfs /usr/bin/fuse-overlayfs
+          sudo install -m 0755 /tmp/bookworm-root/usr/bin/catatonit /usr/bin/catatonit
+          sudo install -m 0755 /tmp/bookworm-root/usr/lib/podman/netavark /usr/lib/podman/netavark
+          sudo install -m 0755 /tmp/bookworm-root/usr/lib/podman/aardvark-dns /usr/lib/podman/aardvark-dns
+          sudo install -m 0755 /tmp/bookworm-root/usr/lib/podman/rootlessport /usr/lib/podman/rootlessport
           echo "/usr/local/bin" >> "$GITHUB_PATH"
           pip install --disable-pip-version-check "podman-compose==1.0.6"
           command -v podman
-          podman --version
-          command -v podman-compose
+          podman --version | grep -F "podman version 4.3.1"
+          crun --version | head -1
           podman-compose --version
       - name: Configure rootless subordinate UID/GID mapping
         run: |
