@@ -2,8 +2,8 @@
   "schema": 1,
   "id": "malformed-lines",
   "title": "Malformed plaintext lines are dropped individually",
-  "description": "Bad syntax, non-finite values, and invalid timestamps do not corrupt neighboring valid points and do not create bad series.",
-  "tags": ["ingest", "plaintext", "reject", "malformed"],
+  "description": "Bad syntax, non-finite values, and non-numeric/invalid timestamps do not corrupt neighboring valid points and do not create bad series; numeric fractional timestamps are accepted and truncated to int64 seconds.",
+  "tags": ["ingest", "plaintext", "reject", "malformed", "fractional-timestamp"],
   "steps": [
     {
       "action": "ingest",
@@ -14,6 +14,7 @@
         "gold.malformed.valid NaN {base-120}",
         "gold.malformed.badvalue NaN {base-120}",
         "gold.malformed.badts 3 not-a-timestamp",
+        "gold.malformed.floatts 5 {base-60}.9",
         "gold.malformed.valid 3 {base-60}",
         "gold.malformed.valid abc {base}"
       ]
@@ -37,6 +38,13 @@
       "id": "bad-timestamp-series",
       "targets": ["gold.malformed.badts"],
       "from": -240,
+      "until": 0
+    },
+    {
+      "action": "render",
+      "id": "fractional-timestamp-series",
+      "targets": ["gold.malformed.floatts"],
+      "from": -120,
       "until": 0
     }
   ]

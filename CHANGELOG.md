@@ -31,6 +31,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   annotates it. Re-pinned `docker/go-carbon-rs.Dockerfile` (`GO_CARBON_RS_REF`)
   and the proof wall to merged go-carbon-rs `e2d86c4` so the stack image emits
   the new `invalid_name` series.
+- Contract `0.4.0` (BRO-57 / DEF-004 product ruling): amended `DROP-ING-02` to
+  the observed pinned-oracle behavior — non-numeric and non-finite (`NaN`)
+  timestamps are rejected, and numeric fractional timestamps are accepted and
+  truncated to int64 seconds (`go-carbon` v0.19.1 `strconv.ParseFloat` then
+  `int64(tsf)`). Updated `docs/contract/drop-in.md`, the stack Lean model
+  (`ContractProofs/Model.lean`), the `malformed-lines` conformance fixture, and
+  the go-carbon-rs proof-status/parity coverage for the fractional-timestamp
+  case.
 - Contract `0.3.0` (BRO-49 product ruling): amended `DROP-API-02`,
   `DROP-FN-03`, and `DROP-FN-05` to the observed pinned-oracle behavior —
   leading nulls from the aligned grid start after `from`, the aligned null grid

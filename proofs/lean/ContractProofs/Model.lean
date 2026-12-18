@@ -1,5 +1,5 @@
 /-!
-# Formal model of the Brownfield drop-in compatibility contract (v0.3.0)
+# Formal model of the Brownfield drop-in compatibility contract (v0.4.0)
 
 This module models the observable semantics in `docs/contract/drop-in.md` that
 are covered by the starter golden-signal suite. The model is intentionally
@@ -31,15 +31,21 @@ def parseRawValue : RawValue → Option Value
   | .nonFinite => none
   | .nonNumeric => none
 
-/-- Lexical classification of a plaintext timestamp field. -/
+/-- Lexical classification of a plaintext timestamp field. A numeric fractional
+timestamp carries its truncated int64 seconds, matching go-carbon v0.19.1
+(`strconv.ParseFloat` then `int64(tsf)`). -/
 inductive RawTimestamp where
   | integer (ts : Timestamp)
-  | nonInteger
+  | fractional (ts : Timestamp)
+  | nonFinite
+  | nonNumeric
   deriving Repr, DecidableEq
 
 def parseRawTimestamp : RawTimestamp → Option Timestamp
   | .integer ts => some ts
-  | .nonInteger => none
+  | .fractional ts => some ts
+  | .nonFinite => none
+  | .nonNumeric => none
 
 /-- A classified plaintext record. -/
 inductive Record where
@@ -52,7 +58,9 @@ def acceptRecord : Record → Option (Metric × Timestamp × Value)
   | .valid metric ts value => some (metric, ts, value)
   | .malformed => none
 
-/-- `DROP-ING-02`: non-finite/non-numeric values and non-integer timestamps reject the record. -/
+/-- `DROP-ING-02`: non-finite/non-numeric values and non-finite/non-numeric
+timestamps reject the record; numeric fractional timestamps are truncated to
+their int64 seconds and accepted. -/
 def classifyRecord (metric : Metric) (value : RawValue) (ts : RawTimestamp) : Record :=
   match parseRawValue value, parseRawTimestamp ts with
   | some v, some t => .valid metric t v
@@ -131,10 +139,22 @@ theorem nonnumeric_value_rejected (metric : Metric) (ts : RawTimestamp) :
   unfold classifyRecord
   simp [parseRawValue]
 
-theorem noninteger_timestamp_rejected (metric : Metric) (value : RawValue) :
-    classifyRecord metric value .nonInteger = .malformed := by
+theorem nonfinite_timestamp_rejected (metric : Metric) (value : RawValue) :
+    classifyRecord metric value .nonFinite = .malformed := by
   unfold classifyRecord
-  cases value <;> simp [parseRawTimestamp]
+  cases value <;> simp [parseRawValue, parseRawTimestamp]
+
+theorem nonnumeric_timestamp_rejected (metric : Metric) (value : RawValue) :
+    classifyRecord metric value .nonNumeric = .malformed := by
+  unfold classifyRecord
+  cases value <;> simp [parseRawValue, parseRawTimestamp]
+
+/-- `DROP-ING-02`: a numeric fractional timestamp is accepted and truncated to
+its int64 seconds, matching go-carbon v0.19.1. -/
+theorem fractional_timestamp_truncated (metric : Metric) (value : Value) (ts : Timestamp) :
+    classifyRecord metric (.finite value) (.fractional ts) = .valid metric ts value := by
+  unfold classifyRecord
+  simp [parseRawValue, parseRawTimestamp]
 
 /-- `DROP-ING-02`: malformed input is isolated and cannot corrupt stored samples. -/
 theorem malformed_record_isolated (state : IngestState) :
