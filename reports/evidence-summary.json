@@ -3,7 +3,7 @@
     "carbon-relay-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-18",
-      "behavior_fingerprint": "33549b2aba3fd25ea14c8339dcbfae232fdfe9edcfc9f8a096124286f95dacb9",
+      "behavior_fingerprint": "9937a5ff87b333a6057034d073a3cae45a7e4584447f31fa007e00955b7e3208",
       "clause_table": {
         "clause_count": 9,
         "clauses": [
@@ -35,9 +35,9 @@
       "lean_theorem_count": 0,
       "name": "carbon-relay-rs",
       "oracle": "carbon-relay-ng",
-      "pinned_code_commit": "7911c981661b61afc435d70534a07199432699c9",
-      "readme_ref": "5874dd0fee15aad41fb3b8e44efa7d7f9ada6cbd",
-      "readme_sha256": "3cbdc29fb81cc63e9f788bd4ffbcbf4cba2856086df44024b00dbd62559365a9",
+      "pinned_code_commit": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa",
+      "readme_ref": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa",
+      "readme_sha256": "cc041f5371f34a29ebe79e5341dbc757c9e30c31fe04848a1ab5a22bea976f0f",
       "repo": "zerosoul13/carbon-relay-rs",
       "row_count": 36,
       "row_counts": {
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "ae3d47cf3e445f6bb8942018b5ed7f1b3ced078e70ca23ce61edf69aeaca47df",
+    "behavior": "b55fabb2198233ed159b84345a6bfa4fcce9295cdb6dc18dc738ab3200761d08",
     "lean": "77e3eb0d3e3a6fe3f8a41d4bcc8723e4731c50bf9ceae13c54e37ef84f5baf9b",
     "reports": "a7a58ca5aba26243cc82828509245e64bc3df552f5b530b74c2983cacfae3b45"
   },
-  "generated_at": "2026-12-18T19:21:04Z",
+  "generated_at": "2026-12-18T19:31:58Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -536,7 +536,7 @@
     "carbon-relay-rs": {
       "arg": "CARBON_RELAY_REF",
       "dockerfile": "docker/carbon-relay.Dockerfile",
-      "value": "7911c981661b61afc435d70534a07199432699c9"
+      "value": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa"
     },
     "go-carbon-rs": {
       "arg": "GO_CARBON_RS_REF",

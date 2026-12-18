@@ -3,8 +3,8 @@
 
 Checks performed against a running Compose stack:
 
-1. Baseline: ingest `/readyz` is 200 and (optionally) every Compose service
-   reports healthy.
+1. Baseline: ingest `/readyz` and carbon-relay `/readyz` are 200 and
+   (optionally) every Compose service reports healthy.
 2. ClickHouse outage: stop the ClickHouse container, wait for ingest
    `/readyz` to turn 503 (and, with ``--require-container-health``, for the
    ingest container health to become ``unhealthy``), then start ClickHouse and
@@ -13,7 +13,12 @@ Checks performed against a running Compose stack:
    shallow ``SELECT 1`` ping would still succeed while writes/table access are
    broken. Wait for ingest `/readyz` to turn 503 (and unhealthy), rename the
    table back, then wait for 200/healthy again.
-4. Recovery: send a fresh metric through the documented Carbon TCP path and
+4. Relay destination outage: stop the ingest container so the relay's
+   configured TCP destination is unreachable. Wait for carbon-relay `/readyz`
+   to turn 503 (and, with ``--require-container-health``, for the carbon-relay
+   container health to become ``unhealthy``) while `/health` stays 200, then
+   start ingest and wait for 200/healthy again.
+5. Recovery: send a fresh metric through the documented Carbon TCP path and
    verify it lands in ClickHouse and is visible via graphite-api and Grafana.
 """
 
@@ -174,21 +179,54 @@ def readyz(urls: Dict[str, str]) -> Tuple[Optional[int], str]:
         return None, str(error)
 
 
-def wait_readyz(
-    urls: Dict[str, str], expected: int, timeout: float
+def relay_readyz(urls: Dict[str, str]) -> Tuple[Optional[int], str]:
+    try:
+        response = http_request(urls["carbon_relay"] + "/readyz", timeout=5.0)
+        return response.status, body_snippet(response, 300)
+    except Exception as error:  # noqa: BLE001 - collect as diagnostic
+        return None, str(error)
+
+
+def relay_health(urls: Dict[str, str]) -> Tuple[Optional[int], str]:
+    try:
+        response = http_request(urls["carbon_relay"] + "/health", timeout=5.0)
+        return response.status, body_snippet(response, 300)
+    except Exception as error:  # noqa: BLE001 - collect as diagnostic
+        return None, str(error)
+
+
+def _wait_probe(
+    probe: Any,
+    name: str,
+    expected: int,
+    timeout: float,
 ) -> Tuple[int, str]:
     deadline = time.monotonic() + timeout
     last: Tuple[Optional[int], str] = (None, "no probe yet")
     while True:
-        last = readyz(urls)
+        last = probe()
         if last[0] == expected:
             return expected, last[1]
         if time.monotonic() >= deadline:
             raise GateError(
-                f"ingest /readyz did not return HTTP {expected} within {timeout:.0f}s "
+                f"{name} did not return HTTP {expected} within {timeout:.0f}s "
                 f"(last: HTTP {last[0]} {last[1]!r})"
             )
         time.sleep(0.5)
+
+
+def wait_readyz(
+    urls: Dict[str, str], expected: int, timeout: float
+) -> Tuple[int, str]:
+    return _wait_probe(lambda: readyz(urls), "ingest /readyz", expected, timeout)
+
+
+def wait_relay_readyz(
+    urls: Dict[str, str], expected: int, timeout: float
+) -> Tuple[int, str]:
+    return _wait_probe(
+        lambda: relay_readyz(urls), "carbon-relay /readyz", expected, timeout
+    )
 
 
 def wait_health(
@@ -261,30 +299,34 @@ def execute_gate(
     hold_ref = f"`{database}`.`{hold}`"
     clickhouse_stopped = False
     table_renamed = False
+    ingest_stopped = False
 
     try:
         status, body = wait_readyz(urls, 200, timeout)
+        relay_status, relay_body = wait_relay_readyz(urls, 200, timeout)
         if require_container_health:
             observed = wait_all_healthy(compose_cmd, compose_files, max(timeout, 60.0))
             checks.append(
                 _check(
                     "baseline-healthy",
-                    "All Compose services and ingest /readyz report healthy.",
+                    "All Compose services, ingest /readyz and carbon-relay /readyz report healthy.",
                     True,
                     "all healthy",
                     observed,
-                    f"all {len(EXPECTED_SERVICES)} services healthy; ingest /readyz HTTP {status}",
+                    f"all {len(EXPECTED_SERVICES)} services healthy; ingest /readyz HTTP {status} "
+                    f"{body!r}; carbon-relay /readyz HTTP {relay_status} {relay_body!r}",
                 )
             )
         else:
             checks.append(
                 _check(
                     "baseline-healthy",
-                    "Ingest /readyz reports ready before faults are injected.",
+                    "Ingest and carbon-relay /readyz report ready before faults are injected.",
                     True,
                     200,
                     status,
-                    f"ingest /readyz HTTP {status} {body!r}",
+                    f"ingest /readyz HTTP {status} {body!r}; "
+                    f"carbon-relay /readyz HTTP {relay_status} {relay_body!r}",
                 )
             )
 
@@ -397,6 +439,77 @@ def execute_gate(
             )
         )
 
+        # --- Relay destination outage -----------------------------------------
+        stop = compose_run(compose_cmd, compose_files, ["stop", "ingest"])
+        if stop.returncode != 0:
+            raise GateError(
+                f"compose stop ingest failed ({stop.returncode}): "
+                f"{stop.stderr.strip() or stop.stdout.strip()}"
+            )
+        ingest_stopped = True
+        status, body = wait_relay_readyz(urls, 503, timeout)
+        health_status, health_body = relay_health(urls)
+        if health_status != 200:
+            raise GateError(
+                "carbon-relay /health liveness did not stay 200 during the destination outage "
+                f"(got HTTP {health_status} {health_body!r})"
+            )
+        detail = (
+            f"carbon-relay /readyz HTTP {status} {body!r} after ingest stop; "
+            f"/health HTTP {health_status} {health_body!r}"
+        )
+        if require_container_health:
+            wait_health(
+                compose_cmd,
+                compose_files,
+                "carbon-relay",
+                "unhealthy",
+                max(timeout, 45.0),
+            )
+            detail += "; container health unhealthy"
+        checks.append(
+            _check(
+                "relay-destination-outage-unhealthy",
+                "Stopping ingest makes carbon-relay /readyz (and container health) fail while /health stays live.",
+                True,
+                503,
+                status,
+                detail,
+            )
+        )
+        start = compose_run(compose_cmd, compose_files, ["start", "ingest"])
+        if start.returncode != 0:
+            raise GateError(
+                f"compose start ingest failed ({start.returncode}): "
+                f"{start.stderr.strip() or start.stdout.strip()}"
+            )
+        ingest_stopped = False
+        ingest_status, ingest_body = wait_readyz(urls, 200, max(timeout, 60.0))
+        status, body = wait_relay_readyz(urls, 200, max(timeout, 60.0))
+        detail = (
+            f"carbon-relay /readyz HTTP {status} {body!r} after ingest restart; "
+            f"ingest /readyz HTTP {ingest_status} {ingest_body!r}"
+        )
+        if require_container_health:
+            wait_health(
+                compose_cmd,
+                compose_files,
+                "carbon-relay",
+                "healthy",
+                max(timeout, 45.0),
+            )
+            detail += "; container health healthy"
+        checks.append(
+            _check(
+                "relay-destination-outage-recovery",
+                "Restarting ingest returns carbon-relay to ready and healthy without a restart.",
+                True,
+                200,
+                status,
+                detail,
+            )
+        )
+
         # --- Fresh ingestion recovers -----------------------------------------
         summary = verify_live_ingestion(
             carbon_host=env("CARBON_HOST", "127.0.0.1"),
@@ -437,6 +550,12 @@ def execute_gate(
             if result.returncode != 0:
                 cleanup_errors.append(
                     f"start clickhouse: {result.stderr.strip() or result.stdout.strip()}"
+                )
+        if ingest_stopped:
+            result = compose_run(compose_cmd, compose_files, ["start", "ingest"])
+            if result.returncode != 0:
+                cleanup_errors.append(
+                    f"start ingest: {result.stderr.strip() or result.stdout.strip()}"
                 )
         if cleanup_errors:
             print(

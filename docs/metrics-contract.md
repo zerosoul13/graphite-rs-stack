@@ -63,7 +63,7 @@ seven jobs below are the complete expected target set enforced by
 | Job (`job` label) | Compose service | Scrape target | Path | Coverage | Owner / status |
 | --- | --- | --- | --- | --- | --- |
 | `prometheus` | `prometheus` | `prometheus:9090` | `/metrics` | Native built-in | Stack / ready |
-| `carbon-relay-rs` | `carbon-relay` | `carbon-relay:9110` | `/metrics` | Native `/metrics` + `/health` | `carbon-relay-rs` / implemented |
+| `carbon-relay-rs` | `carbon-relay` | `carbon-relay:9110` | `/metrics` | Native `/metrics`, liveness `/health`, readiness `/readyz` | `carbon-relay-rs` / implemented |
 | `go-carbon-rs` | `ingest` | `ingest:9100` | `/metrics` | Native go-carbon-rs port; contract-defined metrics | `go-carbon-rs` / wired (BRO-3) |
 | `graphite-api-rs` | `graphite-api` | `graphite-api:9112` | `/metrics` | Native graphite-api-rs port; contract-defined metrics | `graphite-api-rs` / wired (BRO-4) |
 | `clickhouse` | `clickhouse` | `clickhouse:9363` | `/metrics` | Native built-in | Stack / verified on 26.3.78.119 |
@@ -136,7 +136,17 @@ counters keep upstream carbon-relay-ng names and values.
 | `carbon_relay_process_resident_memory_bytes` | gauge | — | bytes | Process RSS from `/proc`. |
 | `carbon_relay_process_virtual_memory_bytes` | gauge | — | bytes | Process virtual memory from `/proc`. |
 
-Health: `GET /health` or `/healthz` on `9110` returns `200`.
+Health: `GET /health` or `/healthz` on `9110` is process liveness and returns `200 ok`
+while the relay is serving, even during a destination outage. `GET /readyz` is readiness:
+it returns `200 ok` only when every configured TCP destination currently has an open
+connection (`carbon_relay_destination_connected == 1`). If any destination is
+disconnected — initial dial pending or failed (`connect` error), a write or flush failure,
+or a peer close — it returns `503 Service Unavailable` with a body such as
+`not ready: storage_ingest_2003: destination disconnected` and returns `200` again once a
+reconnect succeeds. A spooled outage does not mask the failure: `/readyz` stays `503`
+while points spool. Compose gates `carbon-relay` container health on `/readyz` and the
+readiness gate asserts it turns unhealthy when `ingest` stops and recovers when it
+restarts.
 
 ### 3.3 go-carbon-rs (`job="go-carbon-rs"`, native)
 

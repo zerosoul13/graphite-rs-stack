@@ -34,6 +34,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Fixed
 
+- Carbon-relay false-green health (BRO-61 / DEF-009): `carbon-relay-rs` adds
+  destination-aware readiness `GET /readyz` on `:9110` (503 while any configured
+  TCP destination is disconnected, 200 after reconnect; `/health` remains
+  liveness-only). The stack pins relay commit `4330fa6`, switches the
+  carbon-relay Compose healthcheck from `/health` to `/readyz` with a 15s
+  `start_period`, polls `/readyz` in `scripts/ready.py`, and extends
+  `scripts/readiness_gate_check.py` with a relay destination-outage phase:
+  `compose stop ingest` must turn carbon-relay `/readyz` and container health
+  unhealthy while `/health` stays 200, and `compose start ingest` must restore
+  200/healthy and reconnect the relay destination.
 - Docker Compose false-green ingestion (BRO-52): `ingest` now starts only after
   the ClickHouse container healthcheck is healthy (`depends_on:
   condition: service_healthy`), and `carbon-relay` starts only after ingest is

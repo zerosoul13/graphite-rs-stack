@@ -35,7 +35,7 @@ def build_checks() -> list[tuple[str, Callable[[], None]]]:
     return [
         ("ClickHouse", check_clickhouse),
         ("ingest", lambda: require_http(urls["ingest"] + "/readyz")),
-        ("carbon-relay", lambda: require_http(urls["carbon_relay"] + "/health")),
+        ("carbon-relay", lambda: require_http(urls["carbon_relay"] + "/readyz")),
         ("graphite-api", lambda: require_http(urls["graphite_api"] + "/readyz")),
         ("graphite-web", check_graphite_web),
         (

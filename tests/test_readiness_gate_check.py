@@ -93,7 +93,11 @@ class ReadinessGateUnitTests(unittest.TestCase):
     def test_gate_simulates_outage_table_loss_and_recovery(self) -> None:
         gate = _load_gate_module()
         sink = TcpSink()
-        state = {"clickhouse": "running", "table_present": True}
+        state = {
+            "clickhouse": "running",
+            "table_present": True,
+            "ingest_running": True,
+        }
         compose_events: list[tuple[str, ...]] = []
 
         def handler(method, path, headers, body):
@@ -103,6 +107,8 @@ class ReadinessGateUnitTests(unittest.TestCase):
                     return 503, "not ready: ClickHouse unavailable: connection refused"
                 if not state["table_present"]:
                     return 503, "not ready: ClickHouse unavailable: Unknown table 'graphite.metrics'"
+                if not state["ingest_running"]:
+                    return 503, "not ready: ingest stopped"
                 return 200, "ready"
             if parsed.path in ("/", ""):
                 sql = body.decode("utf-8", errors="replace")
@@ -144,6 +150,16 @@ class ReadinessGateUnitTests(unittest.TestCase):
                 }
             return 404, {"error": "not found"}
 
+        def relay_handler(method, path, headers, body):
+            parsed = urllib.parse.urlsplit(path)
+            if parsed.path == "/readyz":
+                if not state["ingest_running"]:
+                    return 503, "not ready: storage_ingest_2003: destination disconnected"
+                return 200, "ok"
+            if parsed.path in ("/health", "/healthz"):
+                return 200, "ok"
+            return 404, "not found"
+
         def fake_compose_run(compose_cmd, compose_files, args, timeout=120.0):
             compose_events.append(tuple(args))
             if args == ["stop", "clickhouse"]:
@@ -152,14 +168,36 @@ class ReadinessGateUnitTests(unittest.TestCase):
             if args == ["start", "clickhouse"]:
                 state["clickhouse"] = "running"
                 return gate.subprocess.CompletedProcess(args, 0, "", "")
+            if args == ["stop", "ingest"]:
+                state["ingest_running"] = False
+                return gate.subprocess.CompletedProcess(args, 0, "", "")
+            if args == ["start", "ingest"]:
+                state["ingest_running"] = True
+                return gate.subprocess.CompletedProcess(args, 0, "", "")
             if args == ["ps", "--format", "json"]:
-                healthy = state["clickhouse"] == "running" and state["table_present"]
+                clickhouse_ok = state["clickhouse"] == "running"
+                ingest_ok = (
+                    clickhouse_ok
+                    and state["table_present"]
+                    and state["ingest_running"]
+                )
                 entries = []
                 for service in gate.EXPECTED_SERVICES:
                     if service == "clickhouse":
-                        health = "healthy" if state["clickhouse"] == "running" else ""
-                    elif service in ("ingest", "graphite-api", "graphite-web"):
-                        health = "healthy" if healthy else "unhealthy"
+                        health = "healthy" if clickhouse_ok else ""
+                    elif service == "ingest":
+                        if not state["ingest_running"]:
+                            health = ""
+                        else:
+                            health = "healthy" if ingest_ok else "unhealthy"
+                    elif service == "carbon-relay":
+                        health = "healthy" if state["ingest_running"] else "unhealthy"
+                    elif service in ("graphite-api", "graphite-web"):
+                        health = (
+                            "healthy"
+                            if clickhouse_ok and state["table_present"]
+                            else "unhealthy"
+                        )
                     else:
                         health = "healthy"
                     entries.append({"Service": service, "Health": health})
@@ -171,6 +209,7 @@ class ReadinessGateUnitTests(unittest.TestCase):
         env = {
             "CLICKHOUSE_URL": "URL",
             "INGEST_URL": "URL",
+            "CARBON_RELAY_URL": "URL",
             "GRAPHITE_API_URL": "URL",
             "GRAFANA_URL": "URL",
             "CLICKHOUSE_DATABASE": "graphite",
@@ -181,10 +220,17 @@ class ReadinessGateUnitTests(unittest.TestCase):
         previous = {key: os.environ.get(key) for key in env}
         original_compose_run = gate.compose_run
         try:
-            with serve_http(handler) as url:
-                os.environ.update({key: url for key in env if key.endswith("_URL")})
+            with serve_http(handler) as url, serve_http(relay_handler) as relay_url:
                 os.environ.update(
                     {
+                        key: url
+                        for key in env
+                        if key.endswith("_URL") and key != "CARBON_RELAY_URL"
+                    }
+                )
+                os.environ.update(
+                    {
+                        "CARBON_RELAY_URL": relay_url,
                         "CLICKHOUSE_DATABASE": "graphite",
                         "CLICKHOUSE_TABLE": "metrics",
                         "CARBON_HOST": "127.0.0.1",
@@ -215,6 +261,8 @@ class ReadinessGateUnitTests(unittest.TestCase):
                 "clickhouse-outage-recovery",
                 "write-path-unhealthy",
                 "write-path-recovery",
+                "relay-destination-outage-unhealthy",
+                "relay-destination-outage-recovery",
                 "recovery-ingestion",
                 "recovery-all-healthy",
             ],
@@ -222,6 +270,8 @@ class ReadinessGateUnitTests(unittest.TestCase):
         self.assertTrue(all(check["status"] == "passed" for check in checks))
         self.assertIn(("stop", "clickhouse"), compose_events)
         self.assertIn(("start", "clickhouse"), compose_events)
+        self.assertIn(("stop", "ingest"), compose_events)
+        self.assertIn(("start", "ingest"), compose_events)
         self.assertEqual(len(sink.messages), 1)
 
 

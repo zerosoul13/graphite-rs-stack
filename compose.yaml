@@ -78,11 +78,14 @@ services:
     volumes:
       - ./deploy/carbon-relay/relay.ini:/etc/carbon-relay-ng.ini:ro,Z
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9110/health"]
+      # /readyz is 200 only while every configured TCP destination has an open
+      # connection; /health remains liveness-only. The start_period covers the
+      # first dial during startup so the container does not flap.
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9110/readyz"]
       interval: 3s
       timeout: 5s
       retries: 5
-      start_period: 10s
+      start_period: 15s
 
   graphite-api:
     image: localhost/brownfield/graphite-api:local
