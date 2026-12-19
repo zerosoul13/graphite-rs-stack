@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "name": "graphite-rs-stack-api-legacy",
+  "description": "graphite-rs-stack api-legacy profile (BRO-4): graphite-api-rs on the Compose stack with the legacy graphite-api profile and plaintext ingest plus render capabilities.",
+  "profile": "graphite-api",
+  "oracles": {
+    "expected": "reference-graphite",
+    "clickhouse": "26.3.78.119",
+    "storage-schema": "graphite.metrics"
+  },
+  "capabilities": [
+    "ingest.plaintext",
+    "render"
+  ],
+  "carbon": {
+    "plaintext": {
+      "host": "127.0.0.1",
+      "port": 2003
+    }
+  },
+  "render": {
+    "url": "http://127.0.0.1:8080/render",
+    "probe_url": "http://127.0.0.1:8080/readyz",
+    "style": "graphite"
+  },
+  "settle_seconds": 2.0,
+  "poll_timeout_seconds": 15.0,
+  "timebase": {
+    "alignment_seconds": 600,
+    "lookback_seconds": 7200
+  }
+}

@@ -212,7 +212,7 @@
       "id": "cache",
       "name": "go-carbon-rs",
       "repo": "zerosoul13/go-carbon-rs",
-      "readme_ref": "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c",
+      "readme_ref": "39cfe8b5072feaa3a4d3c3e15f6c2821c47c90c6",
       "code_pin": {
         "dockerfile": "docker/go-carbon-rs.Dockerfile",
         "arg": "GO_CARBON_RS_REF",
@@ -271,7 +271,7 @@
       "id": "api",
       "name": "graphite-api-rs",
       "repo": "zerosoul13/graphite-api-rs",
-      "readme_ref": "c549751e359fa3440db2e38475c4a07f08c4e5ee",
+      "readme_ref": "7d5c995a11b5e985c4ace3da703780beb69b389f",
       "code_pin": {
         "dockerfile": "docker/graphite-api.Dockerfile",
         "arg": "GRAPHITE_API_REF",

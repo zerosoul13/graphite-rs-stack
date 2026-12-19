@@ -212,6 +212,20 @@ jobs:
             --target "$STACK_TARGET" \
             --no-lifecycle \
             --report reports/graphite-rs-stack.json 2>&1 | tee reports/ci/conformance.log
+      - name: Run BRO-4 api-single profile conformance against the Compose stack
+        run: |
+          set -o pipefail
+          python3 -m conformance run \
+            --target targets/graphite-rs-stack-api-single.json \
+            --no-lifecycle \
+            --report reports/api-single.json 2>&1 | tee reports/ci/conformance-api-single.log
+      - name: Run BRO-4 api-legacy profile conformance against the Compose stack
+        run: |
+          set -o pipefail
+          python3 -m conformance run \
+            --target targets/graphite-rs-stack-api-legacy.json \
+            --no-lifecycle \
+            --report reports/api-legacy.json 2>&1 | tee reports/ci/conformance-api-legacy.log
       - name: Run Prometheus metric smoke check
         run: |
           set -o pipefail
@@ -268,6 +282,8 @@ jobs:
           name: graphite-rs-stack-e2e
           path: |
             reports/graphite-rs-stack.json
+            reports/api-single.json
+            reports/api-legacy.json
             reports/metric-smoke.json
             reports/ingestion-smoke.json
             reports/render-regression.json
