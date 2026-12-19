@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-18T14:09:35Z",
-  "date": "2026-12-18",
-  "run_url": "https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50310390960",
-  "run_id": "50310390960",
-  "commit": "8776fb6776b7f3dfe5da6c4e4fcc838ef04da9ad",
+  "generated_at": "2026-12-19T13:32:07Z",
+  "date": "2026-12-19",
+  "run_url": "https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50492509748",
+  "run_id": "50492509748",
+  "commit": "5a8b81ae6e2bb93394b0c60f1c3fc7a34cb84821",
   "overall": "pass",
   "regression": false,
   "pin_mismatch": false,
   "upstream_drift": false,
   "needs_attention": false,
-  "issue_title": "[drift-watch] Nightly drift watch passed on 2026-12-18",
+  "issue_title": "[drift-watch] Nightly drift watch passed on 2026-12-19",
   "checks": [
     {
       "id": "reference-graphite",
@@ -115,10 +115,10 @@
       "status": "passed",
       "error": null,
       "summary": {
-        "in_contract_scenarios": 10,
-        "in_contract_passed": 10,
+        "in_contract_scenarios": 11,
+        "in_contract_passed": 11,
         "in_contract_failed": 0,
-        "documented_differences": 3,
+        "documented_differences": 12,
         "unexpected_differences": 0
       },
       "diffs": [],
@@ -145,20 +145,21 @@
         "commit": "e1c18bebf9f7c59ee2d092e34e6d8d3252fc4478"
       },
       "log_excerpt": [
-        "test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.76s",
+        "test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.77s",
         "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.92s",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 199.44s",
-        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.48s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.91s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 199.77s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.54s",
         "test witness_connection_thread_scaling_differs ... ok",
         "test witness_outage_burst_intake_differs ... ok",
-        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.71s",
-        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.28s",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.67s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.29s",
         "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.36s",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.31s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.33s",
         "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.24s",
-        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.98s",
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.01s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
       ]
     },
@@ -225,6 +226,36 @@
         }
       ],
       "upstream_drift": []
+    },
+    {
+      "id": "component-pins",
+      "kind": "component-pins",
+      "label": "Component pin freshness (reviewed component mains)",
+      "report_file": "component-pins.json",
+      "status": "passed",
+      "error": null,
+      "summary": {
+        "status": "ok",
+        "errors": 0,
+        "checks": 3
+      },
+      "diffs": []
+    },
+    {
+      "id": "adversarial",
+      "kind": "adversarial",
+      "label": "Adversarial oracle parity corpus (gated)",
+      "report_file": "adversarial.json",
+      "status": "passed",
+      "error": null,
+      "summary": {
+        "checked": 234,
+        "unexpected": 0,
+        "tracked": 27,
+        "out_of_scope": 5,
+        "deliberate": 1
+      },
+      "diffs": []
     }
   ],
   "upstream": [
