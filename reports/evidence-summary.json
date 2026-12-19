@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "985733cf5c0d2ae8817b063a636ab7692393650c97466c47dd054683490dc601",
+    "behavior": "f6a99e00d22c49872c56976f905bf095d86d07e71991e5be3d32376d4bafb62a",
     "lean": "46308862542bb8988ba3035a4592f64e9c7eb42b656b1338525cdda221307c26",
     "reports": "10d36f7b2b0551ec058611c1e6b0480581fb448f45932d00d4bbaac621579c8d"
   },
-  "generated_at": "2026-12-19T09:31:42Z",
+  "generated_at": "2026-12-19T16:59:46Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,

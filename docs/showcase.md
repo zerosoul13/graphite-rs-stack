@@ -312,7 +312,7 @@ job.
 1. **`make demo`** — watch it build, start, seed, and print `Verification passed.`
    (one `PASS` line per section).
 2. **Open Grafana** at <http://localhost:3000> (`admin` / `admin`).
-   - *Graphite Golden Signals* — the 12 starter functions rendered over the seeded data.
+   - *Graphite Golden Signals* — the 12 starter functions rendered over the seeded `golden.*` fixture data only (not live traffic; see *ClickHouse Incoming Data* for live rows).
    - *Brownfield Stack Health* — 23 panels of live Prometheus metrics from every component.
    - *ClickHouse Incoming Data* — 20 panels (19 live SQL + cover/caveats text) over `graphite.metrics`:
      incoming volume, freshness/lag, active/new metrics, top/recent rows, metric lookup,
