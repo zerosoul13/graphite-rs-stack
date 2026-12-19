@@ -51,7 +51,7 @@
     "go-carbon-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-18",
-      "behavior_fingerprint": "68ab375f19ae0f915bc41ed7c3f65e0793bd7b1acc7c65856ac8d9c81bfca68f",
+      "behavior_fingerprint": "5b9d6578da4b933e2e4f5aaa4e4a193ed15badb2875e0a3b8badb315444c2cb4",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -101,8 +101,8 @@
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
       "pinned_code_commit": "2a1a1bbae8d9e32e0957f8f40e2087c47867ac11",
-      "readme_ref": "2a1a1bbae8d9e32e0957f8f40e2087c47867ac11",
-      "readme_sha256": "604d8af29b6c3fe8e853f764e908a224a653a0918e4f1c574394714ca96e8707",
+      "readme_ref": "464695d17e86aba6f162e42c7d42bae122830efb",
+      "readme_sha256": "a143b6e2929129f70184b58a1179c8b665874656446b69c1bce980eed9190c0f",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 16,
       "row_counts": {
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "3669dc38a91ad91da56d0ebd87dcf3a0b330b73552056667d6a588eef205fdd8",
+    "behavior": "b20833c8fbbedb45a5f43eef4baef00a6cd90c63077d260d45902383ab0ffb35",
     "lean": "135bc1a0ac43cb4a264bb382a2684b2cd5cc7e09709ba63689dce4d434ba7120",
     "reports": "65efe8b5a72c4b5b4dcf82d0151f9d5d556740cac6782719b41c5d8036465732"
   },
-  "generated_at": "2026-12-19T06:29:36Z",
+  "generated_at": "2026-12-19T06:45:10Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,

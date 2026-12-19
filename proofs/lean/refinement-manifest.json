@@ -14,7 +14,7 @@
           ],
           "source_files": {
             "crates/config-policy/src/lib.rs": "6f5bf37d4f4a1eb93de10ba2df027bb9196fd34c32f1106f4da293d6fc2f7f6d",
-            "crates/carbon/src/config.rs": "47c5772df8e97348061cea12dbf8e4242b7627d8f72e1a26ae50b8566c1dd8c5"
+            "crates/carbon/src/config.rs": "7b0a884ab85fd2e8adb6f42d8f35782434f69cd94decf467deb6d338dbbf0113"
           },
           "translated_source_files": [
             "crates/config-policy/src/lib.rs"

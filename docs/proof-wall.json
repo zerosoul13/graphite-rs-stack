@@ -207,7 +207,7 @@
       "id": "cache",
       "name": "go-carbon-rs",
       "repo": "zerosoul13/go-carbon-rs",
-      "readme_ref": "2a1a1bbae8d9e32e0957f8f40e2087c47867ac11",
+      "readme_ref": "464695d17e86aba6f162e42c7d42bae122830efb",
       "code_pin": {
         "dockerfile": "docker/go-carbon-rs.Dockerfile",
         "arg": "GO_CARBON_RS_REF",
