@@ -73,6 +73,11 @@ class IngestionSmokeTests(unittest.TestCase):
                         }
                     }
                 }
+            if parsed.path == "/api/datasources/proxy/uid/graphite/tags/autoComplete/tags":
+                return 200, ["host", "name", "region"]
+            if parsed.path == "/api/datasources/proxy/uid/graphite/tags/autoComplete/values":
+                prefix = urllib.parse.parse_qs(parsed.query).get("valuePrefix", [""])[0]
+                return 200, [prefix] if prefix else []
             if parsed.path == "/readyz":
                 body_text = "ready" if ready_status == 200 else "not ready: ClickHouse writes failing: injected"
                 return ready_status, body_text
@@ -147,7 +152,13 @@ class IngestionSmokeTests(unittest.TestCase):
         ids = {check["id"] for check in checks}
         self.assertEqual(
             ids,
-            {"carbon-send", "clickhouse-rows", "graphite-api-render", "grafana-query"},
+            {
+                "carbon-send",
+                "clickhouse-rows",
+                "graphite-api-render",
+                "grafana-query",
+                "grafana-tags",
+            },
         )
         self.assertTrue(context["metric"].startswith("brownfield.ingest_smoke."))
         self.assertEqual(len(sink.messages), 1)
@@ -155,6 +166,34 @@ class IngestionSmokeTests(unittest.TestCase):
         self.assertEqual(len(lines), 3)
         for line in lines:
             self.assertTrue(line.startswith("brownfield.ingest_smoke."))
+
+    def test_smoke_fails_when_grafana_graphite_tag_fetch_404s(self) -> None:
+        smoke = _load_ingestion_smoke_module()
+        base_handler = self._base_handler(store_rows=True)
+
+        def handler(method, path, headers, body):
+            parsed = urllib.parse.urlsplit(path)
+            if parsed.path.startswith(
+                "/api/datasources/proxy/uid/graphite/tags/autoComplete/"
+            ):
+                return 404, {"error": "not found"}
+            return base_handler(method, path, headers, body)
+
+        sink = TcpSink()
+        try:
+            with serve_http(handler) as url:
+                checks, _ = self._run_with_env(
+                    url,
+                    lambda: smoke.execute_smoke("127.0.0.1", sink.port, 0.3),
+                )
+        finally:
+            sink.close()
+
+        by_id = {check["id"]: check for check in checks}
+        self.assertEqual(by_id["grafana-tags"]["status"], "failed")
+        self.assertIn(
+            "tag fetch returned HTTP 404", by_id["grafana-tags"]["detail"]
+        )
 
     def test_smoke_fails_loudly_when_healthy_containers_store_zero_points(self) -> None:
         smoke = _load_ingestion_smoke_module()

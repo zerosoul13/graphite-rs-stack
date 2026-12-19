@@ -9,6 +9,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Added
 
+- Grafana Graphite datasource tag-fetch smoke check (BRO-126): `scripts/ingestion_smoke.py`
+  now verifies `tags/autoComplete/tags` and `tags/autoComplete/values` through Grafana's
+  datasource proxy (which graphite-web's `RemoteFinder` forwards to `graphite-api-rs`)
+  and fails loudly when the tag endpoints return 404 or omit the fresh metric; covered by
+  `tests/test_ingestion_smoke.py` and documented in README.
 - ClickHouse incoming-data dashboard (BRO-89): `deploy/grafana/dashboards/clickhouse-incoming.json`
   (`uid: clickhouse-incoming`, 20 panels / 19 live SQL queries) over the read-only
   provisioned ClickHouse datasource (`uid: clickhouse`, `type: grafana-clickhouse-datasource`,
