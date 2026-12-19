@@ -350,8 +350,8 @@
   },
   "cache:name-edge-dot-segments": {
     "issue": "BRO-51",
-    "note": "Oracle Whisper path layout collapses empty dot segments; ClickHouse stores raw metric names; decision tracked for go-carbon-rs",
-    "status": "tracked"
+    "note": "Matched pinned go-carbon v0.19.1 after BRO-51: untagged metric names normalize to the Whisper-path identity (empty dot segments collapse, leading dots drop, slashes become dots, trailing dot preserved; also closes DEF-006)",
+    "status": "fixed"
   },
   "cache:name-edge-nul-and-length": {
     "note": "NUL-byte and over-long Whisper path/filename names are now dropped like go-carbon v0.19.1 (regression tests in go-carbon-rs)",
@@ -423,6 +423,11 @@
   },
   "stack:stack-summarize-gap": {
     "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
+    "status": "fixed"
+  },
+  "cache:name-edge-leading-dot-and-slash": {
+    "issue": "BRO-51",
+    "note": "QA DEF-006 repro cases: leading-dot, empty-dot-segment and slash metric names now normalize like the pinned oracle Whisper path",
     "status": "fixed"
   }
 }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "adversarial-parity",
-  "generated_at": "2026-12-18T17:47:35Z",
+  "generated_at": "2026-12-18T19:14:47Z",
   "oracle_pins": {
     "carbon-relay-ng": "v1.5.22 (e1c18be)",
     "go-carbon": "v0.19.1 (9a857e8)",
@@ -6922,9 +6922,9 @@
     },
     "cache": {
       "timebase": {
-        "reference_now": 1797616060,
-        "now_floor": 1797616020,
-        "base": 1797615420
+        "reference_now": 1797621287,
+        "now_floor": 1797621240,
+        "base": 1797620640
       },
       "cases": [
         {
@@ -6932,73 +6932,73 @@
           "input": {
             "prefix": "plain.",
             "lines": [
-              "plain.normal 1.5 1797615420",
-              "plain.negzero -0.0 1797615420",
-              "plain.plus +1.5 1797615420",
-              "plain.exp 1e3 1797615420",
-              "plain.huge 1e308 1797615420",
-              "plain.tiny 5e-324 1797615420",
-              "plain.hex 0x1p4 1797615420",
-              "plain.underscore 1_000 1797615420",
-              "plain.unary 4 1797615420"
+              "plain.normal 1.5 1797620640",
+              "plain.negzero -0.0 1797620640",
+              "plain.plus +1.5 1797620640",
+              "plain.exp 1e3 1797620640",
+              "plain.huge 1e308 1797620640",
+              "plain.tiny 5e-324 1797620640",
+              "plain.hex 0x1p4 1797620640",
+              "plain.underscore 1_000 1797620640",
+              "plain.unary 4 1797620640"
             ]
           },
           "oracle": {
             "plain.exp": {
-              "1797615420": 4652007308841189376
+              "1797620640": 4652007308841189376
             },
             "plain.hex": {
-              "1797615420": 4625196817309499392
+              "1797620640": 4625196817309499392
             },
             "plain.huge": {
-              "1797615420": 9214871658872686752
+              "1797620640": 9214871658872686752
             },
             "plain.negzero": {
-              "1797615420": 9223372036854775808
+              "1797620640": 9223372036854775808
             },
             "plain.normal": {
-              "1797615420": 4609434218613702656
+              "1797620640": 4609434218613702656
             },
             "plain.plus": {
-              "1797615420": 4609434218613702656
+              "1797620640": 4609434218613702656
             },
             "plain.tiny": {
-              "1797615420": 1
+              "1797620640": 1
             },
             "plain.unary": {
-              "1797615420": 4616189618054758400
+              "1797620640": 4616189618054758400
             },
             "plain.underscore": {
-              "1797615420": 4652007308841189376
+              "1797620640": 4652007308841189376
             }
           },
           "rust": {
             "plain.exp": {
-              "1797615420": 4652007308841189376
+              "1797620640": 4652007308841189376
             },
             "plain.hex": {
-              "1797615420": 4625196817309499392
+              "1797620640": 4625196817309499392
             },
             "plain.huge": {
-              "1797615420": 9214871658872686752
+              "1797620640": 9214871658872686752
             },
             "plain.negzero": {
-              "1797615420": 9223372036854775808
+              "1797620640": 9223372036854775808
             },
             "plain.normal": {
-              "1797615420": 4609434218613702656
+              "1797620640": 4609434218613702656
             },
             "plain.plus": {
-              "1797615420": 4609434218613702656
+              "1797620640": 4609434218613702656
             },
             "plain.tiny": {
-              "1797615420": 1
+              "1797620640": 1
             },
             "plain.unary": {
-              "1797615420": 4616189618054758400
+              "1797620640": 4616189618054758400
             },
             "plain.underscore": {
-              "1797615420": 4652007308841189376
+              "1797620640": 4652007308841189376
             }
           },
           "verdict": "pass",
@@ -7013,51 +7013,51 @@
             "lines": [
               "bad.short 1",
               "bad.extra 1 2 3",
-              "bad.space  1  1797615420",
-              "bad.crlf 1 1797615420\r",
-              "bad.tab\tsep 1 1797615420",
-              "bad.nanvalue nan 1797615420",
+              "bad.space  1  1797620640",
+              "bad.crlf 1 1797620640\r",
+              "bad.tab\tsep 1 1797620640",
+              "bad.nanvalue nan 1797620640",
               "bad.nants 1 nan",
-              "bad.badvalue abc 1797615420",
-              "bad.badtime 1 1797615420x",
+              "bad.badvalue abc 1797620640",
+              "bad.badtime 1 1797620640x",
               "bad.negtime 1 -1",
-              "bad.glob*char 1 1797615420",
-              "  bad.leadspaces 6 1797615420",
-              "bad.parens(1) 7 1797615420"
+              "bad.glob*char 1 1797620640",
+              "  bad.leadspaces 6 1797620640",
+              "bad.parens(1) 7 1797620640"
             ]
           },
           "oracle": {
             "bad.crlf": {
-              "1797615420": 4607182418800017408
+              "1797620640": 4607182418800017408
             },
             "bad.glob*char": {
-              "1797615420": 4607182418800017408
+              "1797620640": 4607182418800017408
             },
             "bad.leadspaces": {
-              "1797615420": 4618441417868443648
+              "1797620640": 4618441417868443648
             },
             "bad.parens(1)": {
-              "1797615420": 4619567317775286272
+              "1797620640": 4619567317775286272
             },
             "bad.tab\tsep": {
-              "1797615420": 4607182418800017408
+              "1797620640": 4607182418800017408
             }
           },
           "rust": {
             "bad.crlf": {
-              "1797615420": 4607182418800017408
+              "1797620640": 4607182418800017408
             },
             "bad.glob*char": {
-              "1797615420": 4607182418800017408
+              "1797620640": 4607182418800017408
             },
             "bad.leadspaces": {
-              "1797615420": 4618441417868443648
+              "1797620640": 4618441417868443648
             },
             "bad.parens(1)": {
-              "1797615420": 4619567317775286272
+              "1797620640": 4619567317775286272
             },
             "bad.tab\tsep": {
-              "1797615420": 4607182418800017408
+              "1797620640": 4607182418800017408
             }
           },
           "verdict": "pass",
@@ -7071,98 +7071,98 @@
           "input": {
             "prefix": "val.",
             "lines": [
-              "val.inf +Inf 1797615420",
-              "val.ninf -Inf 1797615420",
-              "val.infinity infinity 1797615420",
-              "val.overflow 1e309 1797615420",
-              "val.dotless .5 1797615420",
-              "val.trailingdot 5. 1797615420",
-              "val.plusint +5 1797615420",
-              "val.hexint 0x10 1797615420",
-              "val.expled 1e+3 1797615420",
-              "val.expled2 1E3 1797615420",
-              "val.subnormal 4.9e-324 1797615420",
-              "val.max 1.7976931348623157e308 1797615420",
-              "val.negzero2 -0 1797615420",
-              "val.zeros 0.0 1797615420",
-              "val.bad 1e 1797615420",
-              "val.underscorebad 1__0 1797615420"
+              "val.inf +Inf 1797620640",
+              "val.ninf -Inf 1797620640",
+              "val.infinity infinity 1797620640",
+              "val.overflow 1e309 1797620640",
+              "val.dotless .5 1797620640",
+              "val.trailingdot 5. 1797620640",
+              "val.plusint +5 1797620640",
+              "val.hexint 0x10 1797620640",
+              "val.expled 1e+3 1797620640",
+              "val.expled2 1E3 1797620640",
+              "val.subnormal 4.9e-324 1797620640",
+              "val.max 1.7976931348623157e308 1797620640",
+              "val.negzero2 -0 1797620640",
+              "val.zeros 0.0 1797620640",
+              "val.bad 1e 1797620640",
+              "val.underscorebad 1__0 1797620640"
             ]
           },
           "oracle": {
             "val.dotless": {
-              "1797615420": 4602678819172646912
+              "1797620640": 4602678819172646912
             },
             "val.expled": {
-              "1797615420": 4652007308841189376
+              "1797620640": 4652007308841189376
             },
             "val.expled2": {
-              "1797615420": 4652007308841189376
+              "1797620640": 4652007308841189376
             },
             "val.inf": {
-              "1797615420": 9218868437227405312
+              "1797620640": 9218868437227405312
             },
             "val.infinity": {
-              "1797615420": 9218868437227405312
+              "1797620640": 9218868437227405312
             },
             "val.max": {
-              "1797615420": 9218868437227405311
+              "1797620640": 9218868437227405311
             },
             "val.negzero2": {
-              "1797615420": 9223372036854775808
+              "1797620640": 9223372036854775808
             },
             "val.ninf": {
-              "1797615420": 18442240474082181120
+              "1797620640": 18442240474082181120
             },
             "val.plusint": {
-              "1797615420": 4617315517961601024
+              "1797620640": 4617315517961601024
             },
             "val.subnormal": {
-              "1797615420": 1
+              "1797620640": 1
             },
             "val.trailingdot": {
-              "1797615420": 4617315517961601024
+              "1797620640": 4617315517961601024
             },
             "val.zeros": {
-              "1797615420": 0
+              "1797620640": 0
             }
           },
           "rust": {
             "val.dotless": {
-              "1797615420": 4602678819172646912
+              "1797620640": 4602678819172646912
             },
             "val.expled": {
-              "1797615420": 4652007308841189376
+              "1797620640": 4652007308841189376
             },
             "val.expled2": {
-              "1797615420": 4652007308841189376
+              "1797620640": 4652007308841189376
             },
             "val.inf": {
-              "1797615420": 9218868437227405312
+              "1797620640": 9218868437227405312
             },
             "val.infinity": {
-              "1797615420": 9218868437227405312
+              "1797620640": 9218868437227405312
             },
             "val.max": {
-              "1797615420": 9218868437227405311
+              "1797620640": 9218868437227405311
             },
             "val.negzero2": {
-              "1797615420": 9223372036854775808
+              "1797620640": 9223372036854775808
             },
             "val.ninf": {
-              "1797615420": 18442240474082181120
+              "1797620640": 18442240474082181120
             },
             "val.plusint": {
-              "1797615420": 4617315517961601024
+              "1797620640": 4617315517961601024
             },
             "val.subnormal": {
-              "1797615420": 1
+              "1797620640": 1
             },
             "val.trailingdot": {
-              "1797615420": 4617315517961601024
+              "1797620640": 4617315517961601024
             },
             "val.zeros": {
-              "1797615420": 0
+              "1797620640": 0
             }
           },
           "verdict": "pass",
@@ -7175,58 +7175,58 @@
           "input": {
             "prefix": "dup.",
             "lines": [
-              "dup.same 1 1797615420",
-              "dup.same 2 1797615420",
-              "dup.same 3 1797615420",
-              "dup.same 4 1797615420",
-              "dup.order 2 1797615600",
-              "dup.order 1 1797615480",
-              "dup.order 3 1797615420",
-              "dup.unaligned30 5 1797615450",
-              "dup.unaligned61 6 1797615481",
-              "dup.across 7 1797615420",
-              "dup.across 8 1797615480",
-              "dup.across 9 1797615420"
+              "dup.same 1 1797620640",
+              "dup.same 2 1797620640",
+              "dup.same 3 1797620640",
+              "dup.same 4 1797620640",
+              "dup.order 2 1797620820",
+              "dup.order 1 1797620700",
+              "dup.order 3 1797620640",
+              "dup.unaligned30 5 1797620670",
+              "dup.unaligned61 6 1797620701",
+              "dup.across 7 1797620640",
+              "dup.across 8 1797620700",
+              "dup.across 9 1797620640"
             ]
           },
           "oracle": {
             "dup.across": {
-              "1797615420": 4621256167635550208,
-              "1797615480": 4620693217682128896
+              "1797620640": 4621256167635550208,
+              "1797620700": 4620693217682128896
             },
             "dup.order": {
-              "1797615420": 4613937818241073152,
-              "1797615480": 4607182418800017408,
-              "1797615600": 4611686018427387904
+              "1797620640": 4613937818241073152,
+              "1797620700": 4607182418800017408,
+              "1797620820": 4611686018427387904
             },
             "dup.same": {
-              "1797615420": 4616189618054758400
+              "1797620640": 4616189618054758400
             },
             "dup.unaligned30": {
-              "1797615420": 4617315517961601024
+              "1797620640": 4617315517961601024
             },
             "dup.unaligned61": {
-              "1797615480": 4618441417868443648
+              "1797620700": 4618441417868443648
             }
           },
           "rust": {
             "dup.across": {
-              "1797615420": 4621256167635550208,
-              "1797615480": 4620693217682128896
+              "1797620640": 4621256167635550208,
+              "1797620700": 4620693217682128896
             },
             "dup.order": {
-              "1797615420": 4613937818241073152,
-              "1797615480": 4607182418800017408,
-              "1797615600": 4611686018427387904
+              "1797620640": 4613937818241073152,
+              "1797620700": 4607182418800017408,
+              "1797620820": 4611686018427387904
             },
             "dup.same": {
-              "1797615420": 4616189618054758400
+              "1797620640": 4616189618054758400
             },
             "dup.unaligned30": {
-              "1797615420": 4617315517961601024
+              "1797620640": 4617315517961601024
             },
             "dup.unaligned61": {
-              "1797615480": 4618441417868443648
+              "1797620700": 4618441417868443648
             }
           },
           "verdict": "pass",
@@ -7239,62 +7239,62 @@
           "input": {
             "prefix": "tag.",
             "lines": [
-              "tag.multi;b=2;a=1 10 1797615420",
-              "tag.multi;a=1;b=2 11 1797615420",
-              "tag.dup;b=2;b=1;a=3 12 1797615420",
-              "tag.duporder;c=1;a=2;b=3 13 1797615420",
-              "tag.invalid;broken 14 1797615420",
-              "tag.invalid;=v 15 1797615420",
-              "tag.invalid;k= 16 1797615420",
-              "tag.name;name=other;host=web1 17 1797615420",
-              "tag.eq;b=c=d 18 1797615420",
-              "tag.empty 19 1797615420"
+              "tag.multi;b=2;a=1 10 1797620640",
+              "tag.multi;a=1;b=2 11 1797620640",
+              "tag.dup;b=2;b=1;a=3 12 1797620640",
+              "tag.duporder;c=1;a=2;b=3 13 1797620640",
+              "tag.invalid;broken 14 1797620640",
+              "tag.invalid;=v 15 1797620640",
+              "tag.invalid;k= 16 1797620640",
+              "tag.name;name=other;host=web1 17 1797620640",
+              "tag.eq;b=c=d 18 1797620640",
+              "tag.empty 19 1797620640"
             ]
           },
           "oracle": {
             "tag.dup;a=3;b=1": {
-              "1797615420": 4622945017495814144
+              "1797620640": 4622945017495814144
             },
             "tag.duporder;a=2;b=3;c=1": {
-              "1797615420": 4623507967449235456
+              "1797620640": 4623507967449235456
             },
             "tag.empty": {
-              "1797615420": 4626041242239631360
+              "1797620640": 4626041242239631360
             },
             "tag.eq;b=c=d": {
-              "1797615420": 4625759767262920704
+              "1797620640": 4625759767262920704
             },
             "tag.invalid;k=": {
-              "1797615420": 4625196817309499392
+              "1797620640": 4625196817309499392
             },
             "tag.multi;a=1;b=2": {
-              "1797615420": 4622382067542392832
+              "1797620640": 4622382067542392832
             },
             "tag.name;host=web1;name=other": {
-              "1797615420": 4625478292286210048
+              "1797620640": 4625478292286210048
             }
           },
           "rust": {
             "tag.dup;a=3;b=1": {
-              "1797615420": 4622945017495814144
+              "1797620640": 4622945017495814144
             },
             "tag.duporder;a=2;b=3;c=1": {
-              "1797615420": 4623507967449235456
+              "1797620640": 4623507967449235456
             },
             "tag.empty": {
-              "1797615420": 4626041242239631360
+              "1797620640": 4626041242239631360
             },
             "tag.eq;b=c=d": {
-              "1797615420": 4625759767262920704
+              "1797620640": 4625759767262920704
             },
             "tag.invalid;k=": {
-              "1797615420": 4625196817309499392
+              "1797620640": 4625196817309499392
             },
             "tag.multi;a=1;b=2": {
-              "1797615420": 4622382067542392832
+              "1797620640": 4622382067542392832
             },
             "tag.name;host=web1;name=other": {
-              "1797615420": 4625478292286210048
+              "1797620640": 4625478292286210048
             }
           },
           "verdict": "pass",
@@ -7307,24 +7307,24 @@
           "input": {
             "prefix": "fut.",
             "lines": [
-              "fut.a 1 1797617220",
-              "fut.b 2 1797618420"
+              "fut.a 1 1797622440",
+              "fut.b 2 1797623640"
             ]
           },
           "oracle": {
             "fut.a": {
-              "1797617220": 4607182418800017408
+              "1797622440": 4607182418800017408
             },
             "fut.b": {
-              "1797618420": 4611686018427387904
+              "1797623640": 4611686018427387904
             }
           },
           "rust": {
             "fut.a": {
-              "1797617220": 4607182418800017408
+              "1797622440": 4607182418800017408
             },
             "fut.b": {
-              "1797618420": 4611686018427387904
+              "1797623640": 4611686018427387904
             }
           },
           "verdict": "pass",
@@ -7337,26 +7337,26 @@
           "input": {
             "prefix": "ret.",
             "lines": [
-              "ret.recent 1 1797615540",
-              "ret.mid 2 1797614220",
-              "ret.old 3 1797608220",
-              "ret.older 4 1797525420"
+              "ret.recent 1 1797620760",
+              "ret.mid 2 1797619440",
+              "ret.old 3 1797613440",
+              "ret.older 4 1797530640"
             ]
           },
           "oracle": {
             "ret.mid": {
-              "1797614220": 4611686018427387904
+              "1797619440": 4611686018427387904
             },
             "ret.recent": {
-              "1797615540": 4607182418800017408
+              "1797620760": 4607182418800017408
             }
           },
           "rust": {
             "ret.mid": {
-              "1797614220": 4611686018427387904
+              "1797619440": 4611686018427387904
             },
             "ret.recent": {
-              "1797615540": 4607182418800017408
+              "1797620760": 4607182418800017408
             }
           },
           "verdict": "pass",
@@ -7369,45 +7369,112 @@
           "input": {
             "prefix": "dotcase.",
             "lines": [
-              "dotcase.bad..dots 5 1797615420",
-              "dotcase.a..b 20 1797615420",
-              "dotcase...c 21 1797615420",
-              "dotcase.d.. 22 1797615420"
+              "dotcase.bad..dots 5 1797620640",
+              "dotcase.a..b 20 1797620640",
+              "dotcase...c 21 1797620640",
+              "dotcase.d.. 22 1797620640",
+              ".dotcase.lead 23 1797620640",
+              "dotcase.slash/x 24 1797620640",
+              "dotcase.a..b..c 25 1797620640",
+              "dotcase.trail/ 26 1797620640"
             ]
           },
           "oracle": {
             "dotcase.a.b": {
-              "1797615420": 4626322717216342016
+              "1797620640": 4626322717216342016
+            },
+            "dotcase.a.b.c": {
+              "1797620640": 4627730092099895296
             },
             "dotcase.bad.dots": {
-              "1797615420": 4617315517961601024
+              "1797620640": 4617315517961601024
             },
             "dotcase.c": {
-              "1797615420": 4626604192193052672
+              "1797620640": 4626604192193052672
             },
             "dotcase.d.": {
-              "1797615420": 4626885667169763328
+              "1797620640": 4626885667169763328
+            },
+            "dotcase.lead": {
+              "1797620640": 4627167142146473984
+            },
+            "dotcase.slash.x": {
+              "1797620640": 4627448617123184640
+            },
+            "dotcase.trail.": {
+              "1797620640": 4628011567076605952
             }
           },
           "rust": {
-            "dotcase...c": {
-              "1797615420": 4626604192193052672
+            "dotcase.a.b": {
+              "1797620640": 4626322717216342016
             },
-            "dotcase.a..b": {
-              "1797615420": 4626322717216342016
+            "dotcase.a.b.c": {
+              "1797620640": 4627730092099895296
             },
-            "dotcase.bad..dots": {
-              "1797615420": 4617315517961601024
+            "dotcase.bad.dots": {
+              "1797620640": 4617315517961601024
             },
-            "dotcase.d..": {
-              "1797615420": 4626885667169763328
+            "dotcase.c": {
+              "1797620640": 4626604192193052672
+            },
+            "dotcase.d.": {
+              "1797620640": 4626885667169763328
+            },
+            "dotcase.lead": {
+              "1797620640": 4627167142146473984
+            },
+            "dotcase.slash.x": {
+              "1797620640": 4627448617123184640
+            },
+            "dotcase.trail.": {
+              "1797620640": 4628011567076605952
             }
           },
-          "verdict": "divergence",
-          "disposition": "tracked",
-          "detail": "stored series/values differ",
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "stored points match",
           "note": null,
-          "disposition_note": "Oracle Whisper path layout collapses empty dot segments; ClickHouse stores raw metric names; decision tracked for go-carbon-rs",
+          "disposition_note": "Matched pinned go-carbon v0.19.1 after BRO-51: untagged metric names normalize to the Whisper-path identity (empty dot segments collapse, leading dots drop, slashes become dots, trailing dot preserved; also closes DEF-006)",
+          "follow_up": "BRO-51"
+        },
+        {
+          "id": "name-edge-leading-dot-and-slash",
+          "input": {
+            "prefix": "qa.",
+            "lines": [
+              "qa..p.seg 40 1797620640",
+              ".qa.p.lead 41 1797620640",
+              "qa.p.slash/x 42 1797620640"
+            ]
+          },
+          "oracle": {
+            "qa.p.lead": {
+              "1797620640": 4630967054332067840
+            },
+            "qa.p.seg": {
+              "1797620640": 4630826316843712512
+            },
+            "qa.p.slash.x": {
+              "1797620640": 4631107791820423168
+            }
+          },
+          "rust": {
+            "qa.p.lead": {
+              "1797620640": 4630967054332067840
+            },
+            "qa.p.seg": {
+              "1797620640": 4630826316843712512
+            },
+            "qa.p.slash.x": {
+              "1797620640": 4631107791820423168
+            }
+          },
+          "verdict": "pass",
+          "disposition": "fixed",
+          "detail": "stored points match",
+          "note": null,
+          "disposition_note": "QA DEF-006 repro cases: leading-dot, empty-dot-segment and slash metric names now normalize like the pinned oracle Whisper path",
           "follow_up": "BRO-51"
         },
         {
@@ -7415,19 +7482,19 @@
           "input": {
             "prefix": "longcase.",
             "lines": [
-              "longcase.a\u0000b 30 1797615420",
-              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 31 1797615420",
-              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 32 1797615420"
+              "longcase.a\u0000b 30 1797620640",
+              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 31 1797620640",
+              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 32 1797620640"
             ]
           },
           "oracle": {
             "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": {
-              "1797615420": 4629418941960159232
+              "1797620640": 4629418941960159232
             }
           },
           "rust": {
             "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": {
-              "1797615420": 4629418941960159232
+              "1797620640": 4629418941960159232
             }
           },
           "verdict": "pass",
@@ -9813,9 +9880,9 @@
       "deliberate_differences": 0
     },
     "cache": {
-      "total": 9,
-      "passed": 8,
-      "divergences": 1,
+      "total": 10,
+      "passed": 10,
+      "divergences": 0,
       "deliberate_differences": 0
     },
     "relay": {
@@ -9830,5 +9897,6 @@
       "divergences": 0,
       "deliberate_differences": 0
     }
-  }
+  },
+  "rerun_note": "BRO-51: cache component rerun with fixed go-carbon-rs build at 2026-12-18T19:14:47Z; api, relay and stack cases carried forward from the full 2026-12-18T17:47:35Z run"
 }

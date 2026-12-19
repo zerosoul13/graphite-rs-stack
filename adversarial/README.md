@@ -32,7 +32,8 @@ fails if this table or the emitted metadata drifts from the manifest.
 - `corpus/cache.json` — plaintext values bits, malformed lines, duplicate and
   out-of-order writes, epoch alignment, tag normalization, within-retention
   future points, retention margins, and metric-name edges (NUL, over-long
-  Whisper path/filename, empty dot segments).
+  Whisper path/filename, empty dot segments, leading dot, `/`, and trailing
+  dot; including the QA DEF-006 repro names).
 - `corpus/relay.json` — 35 startup config accept/reject edges (destination
   matchers/options, zero numeric options, route types, `[init]` commands,
   unsupported features) and 20 wire cases (routing/matcher precedence,
@@ -189,7 +190,7 @@ Summary from the committed run:
 | Component | Cases | Pass | Divergence | Deliberate |
 | --- | ---: | ---: | ---: | ---: |
 | api | 157 | 127 | 30 | 0 |
-| cache | 9 | 8 | 1 | 0 |
+| cache | 10 | 10 | 0 | 0 |
 | relay | 55 | 54 | 0 | 1 |
 | stack | 12 | 12 | 0 | 0 |
 
@@ -210,7 +211,9 @@ Fixed in place in this change set (with regression tests):
   (contract v0.3.0; regression tests in `series.rs`, `functions.rs`, and
   `http_integration.rs`).
 - `go-carbon-rs`: metric names with NUL bytes or over-long Whisper
-  path/filename components are dropped like go-carbon v0.19.1.
+  path/filename components are dropped like go-carbon v0.19.1; untagged names
+  normalize to the oracle's Whisper-path identity (empty dot segments collapse,
+  leading dots drop, `/` becomes `.`, trailing dot preserved; BRO-51/DEF-006).
 - `carbon-relay-rs`: empty destination matcher values (`prefix=` etc.) fail
   startup like upstream's tokenizer; zero values are accepted for numeric
   destination options where upstream accepts them (keeping `reconn=0` as a
@@ -223,8 +226,6 @@ Tracked follow-ups (affected README/proof-status rows remain **Partial**):
   `movingAverage` windows, out-of-range `aliasByNode`, malformed/numeric targets,
   oracle 500 vs Rust 400 error statuses, ATTime/timezone edges, legacy
   graphite-api wall-clock `now` quirk).
-- **BRO-51** — `go-carbon-rs` empty-dot-segment metric-name normalization
-  versus Whisper path layout.
 
 Out of contract scope (recorded, not claimed): `maxDataPoints` and
 `noNullPoints` (contract §6), non-JSON formats, and the ADR 0005 burst-intake

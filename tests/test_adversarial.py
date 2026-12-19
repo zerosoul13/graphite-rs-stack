@@ -184,7 +184,7 @@ class AdversarialCorpusTests(unittest.TestCase):
         gate = self.run_mod.evaluate_gate(self.evidence, self.dispositions)
         self.assertEqual(gate["status"], "passed", gate["unexpected"])
         self.assertEqual(gate["unexpected_count"], 0)
-        self.assertEqual(gate["accepted"]["tracked"], 25)
+        self.assertEqual(gate["accepted"]["tracked"], 24)
         self.assertEqual(gate["accepted"]["out-of-scope"], 6)
         self.assertEqual(gate["accepted"]["deliberate-out-of-scope"], 1)
 
