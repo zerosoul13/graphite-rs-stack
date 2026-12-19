@@ -19,6 +19,7 @@ PASS Rust Graphite API: 12/12 function targets matched
 PASS graphite-web: 12/12 function targets matched
 PASS Prometheus: 7/7 scrape targets up and reporting
 PASS Grafana: 12 graphite-golden and 23 stack-health panels returned series
+PASS Live ingestion: fresh metric reached ClickHouse and rendered by graphite-api
 Verification passed.
 make: Leaving directory '/work/graphite-rs-stack'
 """
@@ -52,7 +53,7 @@ class CheckDemoLogTests(unittest.TestCase):
         result = self._run(text)
         self.assertNotEqual(0, result.returncode)
         self.assertIn("PASS Grafana:", result.stderr)
-        self.assertIn("expected 5 PASS lines, found 4", result.stderr)
+        self.assertIn("expected 6 PASS lines, found 5", result.stderr)
 
     def test_rejects_failure_line(self) -> None:
         result = self._run(GOOD_LOG + "FAIL Prometheus: target down\n")

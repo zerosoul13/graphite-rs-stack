@@ -291,7 +291,7 @@ That is `make up && make verify`:
 
 **CI coverage:** every pull request and push to `main` runs the literal `make demo`
 target from a clean checkout in the `rust-compose` job of
-`.github/workflows/conformance.yml`; it asserts the selected Compose line, all five
+`.github/workflows/conformance.yml`; it asserts the selected Compose line, all six
 `PASS` sections, and `Verification passed.`, then tears down with `make down`.
 
 The Podman-default stack is **not** run in CI. GitHub-hosted `ubuntu-24.04` runners

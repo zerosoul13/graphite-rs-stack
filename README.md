@@ -270,7 +270,7 @@ make down              # remove containers by default; no volumes are deleted
 
 Compose gates `ingest` on ClickHouse's healthcheck and `carbon-relay` on `ingest`'s healthcheck (`depends_on: condition: service_healthy`). The ClickHouse healthcheck probes `--host clickhouse` (the service address resolving to the container interface) rather than `127.0.0.1`, because the official entrypoint's temporary init server binds loopback only and would otherwise report healthy before ClickHouse is reachable from `ingest`.
 
-`make demo` is gated in CI: the `rust-compose` job in `.github/workflows/conformance.yml` runs `make demo COMPOSE="docker compose"` from a clean checkout on every pull request and push to `main`, asserts the five `PASS` sections and `Verification passed.`, and tears down with `make down`. Hosted `ubuntu-24.04` runners do not provide a working rootless Podman service (their `podman compose` only delegates to the Docker Compose plugin and fails without `/run/user/.../podman/podman.sock`), so CI uses Docker Compose as the explicit proxy for the Podman-default quickstart; the Podman path stays manual, and the provider auto-detection order is unit-tested in `tests/test_compose_selection.py`. See the [showcase](docs/showcase.md#one-command-demo) for details and the runner's recorded providers.
+`make demo` is gated in CI: the `rust-compose` job in `.github/workflows/conformance.yml` runs `make demo COMPOSE="docker compose"` from a clean checkout on every pull request and push to `main`, asserts the six `PASS` sections and `Verification passed.`, and tears down with `make down`. Hosted `ubuntu-24.04` runners do not provide a working rootless Podman service (their `podman compose` only delegates to the Docker Compose plugin and fails without `/run/user/.../podman/podman.sock`), so CI uses Docker Compose as the explicit proxy for the Podman-default quickstart; the Podman path stays manual, and the provider auto-detection order is unit-tested in `tests/test_compose_selection.py`. See the [showcase](docs/showcase.md#one-command-demo) for details and the runner's recorded providers.
 
 The equivalent raw Compose flow is (use `docker compose` in place of `podman compose` if you use Docker):
 
@@ -591,7 +591,7 @@ repeated at `ae8557b`.
 The containerized path is verified by the required `rust-compose`
 job in `.github/workflows/conformance.yml`: from a clean checkout it runs the
 documented one-command quickstart, `make demo COMPOSE="docker compose"` (build,
-health wait, seed, and the 5/5 `verify.py` checks, asserted by
+health wait, seed, and the 6/6 `verify.py` checks, asserted by
 `scripts/check_demo_log.py`), runs the golden-signal conformance suite against
 `targets/graphite-rs-stack.json` (16/16 passed, 0 skipped), and `make
 metric-smoke` (35/35 checks), collects container logs and conformance diffs,

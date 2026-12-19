@@ -13,6 +13,7 @@ EXPECTED_CHECKS = (
     "graphite-web",
     "Prometheus",
     "Grafana",
+    "Live ingestion",
 )
 
 
