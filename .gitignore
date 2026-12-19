@@ -8,3 +8,4 @@ __pycache__/
 proofs/lean/.lake/
 proofs/aeneas-lean/
 reports/ci/
+.adversarial/

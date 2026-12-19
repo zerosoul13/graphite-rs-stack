@@ -57,10 +57,12 @@ matrix, with no silent upgrades.
    - `component-go-carbon-parity`: builds go-carbon v0.19.1 and the Whisper dump
      helper and runs `go-carbon-rs`'s `go-carbon-parity` harness against
      ClickHouse.
-   - `component-graphite-api-conformance`: rebuilds `graphite-api-rs` from its
-     default branch and runs the golden-signal suite against the stack
-     `brownfield-ingest` binary and ClickHouse, matching that component's CI
-     conformance job.
+   - `component-graphite-api-conformance`: builds current `go-carbon-rs` main
+     (shipped ingest path) and current `graphite-api-rs` main, applies the
+     shipped ClickHouse schema, and runs the golden-signal suite through
+     go-carbon-rs -> ClickHouse -> graphite-api-rs. (Amended 2026-12-19,
+     BRO-62 / DEF-010: retired the interim `brownfield-ingest` binary and
+     hand-written schema.)
 
 3. **Report history.** Every job uploads its JSON report and logs as GitHub
    Actions artifacts (`nightly-*`, 90-day retention). The `drift-report` job
@@ -110,3 +112,29 @@ matrix, with no silent upgrades.
 - Alerting is GitHub Issues + Actions notifications; no external pager/webhook
   is configured. If an on-call channel is added later, it can subscribe to the
   `drift-watch` label without changing the checks.
+
+
+## Amendment (2026-12-19, BRO-62 / DEF-010)
+
+QA Report 3 found CI green while component image pins drifted, the nightly
+graphite-api job still used the retired interim `brownfield-ingest`, and the
+adversarial corpus never ran in CI. The decision is amended to add:
+
+- `component-pins` in PR (`conformance.yml`) and nightly
+  (`nightly-drift-watch.yml`): `scripts/check_component_pins.py` enforces that
+  every `ARG *_REF` in `docker/*.Dockerfile` matches the reviewed component
+  `main` or release tag named in `component-pins.json`; stale/diverged/unknown/
+  uncovered pins fail. Policy and procedure: `docs/component-pin-freshness.md`.
+- `component-graphite-api-conformance` now builds current `go-carbon-rs` main
+  and current `graphite-api-rs` main and exercises the shipped ingest path
+  through ClickHouse and render using the shipped schema.
+- `adversarial-corpus` nightly job runs `adversarial/run.py --components all
+  --gate`, exits non-zero on unexpected divergences while honoring explicit
+  `tracked`/`out-of-scope`/`deliberate-out-of-scope` dispositions, and uploads
+  `reports/nightly/adversarial.json` (+ log) as `nightly-adversarial`. Oracle
+  prerequisites for API/stack (pinned Graphite-web Python 3.9, legacy
+  graphite-api Python 3.11, pinned oracle binaries) are documented in
+  `adversarial/README.md`.
+
+`scripts/drift_watch.py` classifies a failed `component-pins` report as
+`pin_mismatch` and a failed `adversarial` gate as `regression`.

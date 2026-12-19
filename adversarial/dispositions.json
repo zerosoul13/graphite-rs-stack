@@ -9,6 +9,11 @@
     "note": "Oracle error/argument-handling edge differs from Rust; tracked with the full edge list",
     "status": "tracked"
   },
+  "api:graphite-api:divide-missing-divisor": {
+    "issue": "BRO-50",
+    "note": "Legacy graphite-api 1.1.3 returns HTTP 500 for a missing divisor series while Rust returns HTTP 200 with the null series; tracked with the render error/status edge list",
+    "status": "tracked"
+  },
   "api:graphite-api:divide-multiple-divisors-error": {
     "issue": "BRO-50",
     "note": "Legacy graphite-api 1.1.3 error/status or wall-clock `now` behavior differs from Rust; tracked with the edge list",
@@ -24,8 +29,9 @@
     "status": "fixed"
   },
   "api:graphite-api:gaps-keepLastValue-limit": {
-    "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
-    "status": "fixed"
+    "issue": "BRO-50",
+    "note": "Legacy graphite-api 1.1.3 leaves a trailing gap of exactly `limit` unfilled (`< limit`) while Rust and graphite-web fill trailing gaps up to `limit`; observed by gated nightly adversarial CI at graphite-api-rs main ae8557b, tracked with the render argument-edge list",
+    "status": "tracked"
   },
   "api:graphite-api:gaps-transformNull": {
     "note": "Matched pinned oracle after BRO-49 aligned render grid/empty-window/summarize fix (regression tests added in graphite-api-rs)",
@@ -149,6 +155,11 @@
   "api:graphite-api:time-now-offset": {
     "issue": "BRO-50",
     "note": "Legacy graphite-api 1.1.3 error/status or wall-clock `now` behavior differs from Rust; tracked with the edge list",
+    "status": "tracked"
+  },
+  "api:graphite-api:time-relative": {
+    "issue": "BRO-50",
+    "note": "Legacy graphite-api 1.1.3 ignores the request `now` parameter for relative time expressions and uses wall-clock now (returning [] for the fixed corpus window); Rust honors `now`; tracked with the legacy wall-clock `now` quirk list",
     "status": "tracked"
   },
   "api:graphite-api:time-tz-invalid": {

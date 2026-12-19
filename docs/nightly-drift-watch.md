@@ -16,7 +16,9 @@ attention is required.
 | `rust-stack-conformance` | Golden-signal conformance against the Graphite Rust stack Compose target | Component commits pinned in `docker/*.Dockerfile` | `graphite-rs-stack.json` |
 | `component-carbon-relay-parity` | `carbon-relay-rs` black-box parity tests (`cargo test` with `PARITY_SUBJECT`) | carbon-relay-ng `v1.5.22` (`e1c18be`) | `carbon-relay-parity.json` + `.log` |
 | `component-go-carbon-parity` | `go-carbon-rs` parity harness against ClickHouse and Whisper dumps | go-carbon `v0.19.1` (`9a857e8`) | `go-carbon-parity.json` + `.log` |
-| `component-graphite-api-conformance` | Golden-signal conformance against `graphite-api-rs` default branch + stack ingest + ClickHouse | Reference Graphite oracle expected outputs | `graphite-api-rs.json` |
+| `component-graphite-api-conformance` | Golden-signal conformance through current `go-carbon-rs` main (shipped ingest) -> ClickHouse -> current `graphite-api-rs` main, using the shipped ClickHouse schema | Reference Graphite oracle expected outputs | `graphite-api-rs.json` + service logs |
+| `component-pins` | Component image pins in `docker/*.Dockerfile` match reviewed component mains/tags per `component-pins.json` | `component-pins.json` | `component-pins.json` + `.log` |
+| `adversarial-corpus` | Full hostile adversarial corpus with pinned oracles, `--gate` failing on unexpected divergences and honoring explicit tracked/deliberate dispositions | Pinned oracles in `oracles/pins.json`; prerequisite setup in `adversarial/README.md` | `adversarial.json` + `.log` |
 | `drift-report` | Merges reports, classifies drift/regressions, writes summary, retains history, opens/updates issue | — | `summary.json`, `summary.md` |
 
 Conformance expectations on a clean run:
@@ -30,6 +32,14 @@ Conformance expectations on a clean run:
 - `component-go-carbon-parity`: 9/9 in-contract scenarios, 0 unexpected
   differences (the 4 documented deliberate differences are not regressions).
 - `component-carbon-relay-parity`: parity tests exit `0` with the pinned oracle.
+- `component-graphite-api-conformance`: golden-signal conformance passes through
+  current `go-carbon-rs` main -> ClickHouse -> current `graphite-api-rs` main
+  (no interim `brownfield-ingest`).
+- `component-pins`: all component image pins equal their reviewed component
+  main/tag commit (a stale pin fails the run and the drift issue).
+- `adversarial-corpus`: zero unexpected divergences; only cases with explicit
+  `tracked`/`out-of-scope`/`deliberate-out-of-scope` dispositions are accepted,
+  and the `gate` section of `adversarial.json` reports `status: "passed"`.
 
 ## Report history
 
@@ -50,6 +60,8 @@ nightly-reports/
     go-carbon-parity.json
     carbon-relay-parity.json
     oracle-pins.json
+    component-pins.json
+    adversarial.json
     *.log
 ```
 
@@ -63,8 +75,8 @@ run page also includes the summary in its step summary.
 
 | Condition | `summary.json` field | Workflow result |
 | --- | --- | --- |
-| Any conformance signal `failed`/`errored`, non-zero report exit code, go-carbon parity `unexpected_differences`/failed in-contract scenario, non-zero carbon-relay parity tests, or a missing expected report | `regression: true` | Issue opened/updated; job fails |
-| Pin check errors or inconsistent pin files | `pin_mismatch: true` | Issue opened/updated; job fails |
+| Any conformance signal `failed`/`errored`, non-zero report exit code, go-carbon parity `unexpected_differences`/failed in-contract scenario, non-zero carbon-relay parity tests, adversarial gate `failed`/unexpected divergence, or a missing expected report | `regression: true` | Issue opened/updated; job fails |
+| Oracle pin check errors/inconsistent pin files, or stale/diverged/unknown/uncovered component image pins in `docker/*.Dockerfile` | `pin_mismatch: true` | Issue opened/updated; job fails |
 | A newer stable upstream tag exists for a pinned oracle | `upstream_drift: true` | Issue opened/updated; job stays green |
 
 Issue behaviour:
@@ -120,6 +132,12 @@ without opening issues, pushing history, or failing the run.
 ```bash
 # Fast pin consistency check (also runs in pull-request CI)
 python3 scripts/check_oracle_pins.py
+
+# Component image pin freshness against reviewed component mains (PR + nightly CI)
+python3 scripts/check_component_pins.py
+
+# Gate an existing adversarial evidence artifact against dispositions
+python3 adversarial/run.py --gate-only reports/adversarial.json
 
 # Include upstream stable-tag drift detection (needs network / optional GITHUB_TOKEN)
 GITHUB_TOKEN=... python3 scripts/check_oracle_pins.py --check-upstream \

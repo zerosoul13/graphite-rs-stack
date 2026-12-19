@@ -10,10 +10,14 @@ Pinned oracles (see [`oracles/pins.json`](../oracles/pins.json)):
 
 | Component | Oracle pin | Rust subject |
 | --- | --- | --- |
-| `api` | Graphite-web 1.1.10 (`6d5d845`) and graphite-api 1.1.3 (`0886b7a`) | `graphite-api-rs` |
-| `cache` | go-carbon v0.19.1 (`9a857e8`) + Whisper 1.1.10 | `go-carbon-rs` |
+| `api` | Graphite-web 1.1.10 (`6d5d845`) and graphite-api 1.1.3 (`00a0e5b`) | `graphite-api-rs` |
+| `cache` | go-carbon v0.19.1 (`9a857e8`) + Whisper 1.1.10 (`51f798f`) | `go-carbon-rs` |
 | `relay` | carbon-relay-ng v1.5.22 (`e1c18be`) | `carbon-relay-rs` |
-| `stack` | go-carbon v0.19.1 + Whisper 1.1.10 + Graphite-web 1.1.10 | `go-carbon-rs` + ClickHouse + `graphite-api-rs` |
+| `stack` | go-carbon v0.19.1 (`9a857e8`) + Whisper 1.1.10 (`51f798f`) + Graphite-web 1.1.10 (`6d5d845`) | `go-carbon-rs` + ClickHouse + `graphite-api-rs` |
+
+The runner emits the evidence `oracle_pins` metadata from
+[`oracles/pins.json`](../oracles/pins.json) at run time; `tests/test_adversarial.py`
+fails if this table or the emitted metadata drifts from the manifest.
 
 ## Layout
 
@@ -74,12 +78,86 @@ python3 adversarial/run.py --components all \
 (built by the component oracle harness scripts or the pinned reference build).
 Component subsetting works with `--components api`, `cache`, `relay`, or `stack`
 (comma-separated). The runner needs a ClickHouse HTTP endpoint for the API,
-cache, and stack components. `Makefile` exposes `make adversarial`.
+cache, and stack components (`CLICKHOUSE_USER`/`CLICKHOUSE_PASSWORD` are sent
+when set, otherwise ClickHouse's default user is used). `Makefile` exposes
+`make adversarial`.
+
+### Disposition gate and CI wiring
+
+`--gate` evaluates every case after applying `dispositions.json` and exits
+non-zero on any unexpected divergence. A non-passing case is accepted only with
+an explicit disposition: `tracked` (with `issue` and `note`), `out-of-scope`
+(with `note`), or `deliberate-out-of-scope` (with `note`). A `deliberate_difference`
+verdict requires `deliberate-out-of-scope`; a divergence whose disposition says
+`fixed` (a regression), or has no disposition, fails the gate. The runner still
+writes the full evidence artifact with a `gate` section (`status`, `checked`,
+`unexpected`, `accepted`). `--gate-only REPORT` applies the same gate to an
+existing evidence artifact without running oracles (use `--dispositions` for a
+custom policy). Unit fixtures for the gate live in
+`tests/fixtures/adversarial/` (`unexpected_divergence.json`,
+`clean_with_dispositions.json`, `expected_dispositions.json`), and
+`tests/test_adversarial.py` asserts both accepted tracked/deliberate evidence
+and the failure fixture.
+
+CI runs the full corpus in the nightly `adversarial-corpus` job in
+`.github/workflows/nightly-drift-watch.yml` (also runnable via
+`workflow_dispatch`), passing `--gate`; it uploads
+`reports/nightly/adversarial.json` and `reports/nightly/adversarial.log` as the
+`nightly-adversarial` artifact and fails on unexpected divergences.
+`scripts/drift_watch.py` classifies the gated artifact as a regression if it
+fails.
+
+The first gated nightly run on current component heads surfaced three legacy
+`graphite-api` 1.1.3 render divergences that were not yet dispositioned:
+`gaps-keepLastValue-limit` (legacy trailing-gap limit uses `< limit` while Rust
+and graphite-web fill up to `limit`), `divide-missing-divisor` (legacy HTTP 500
+vs Rust HTTP 200 null series), and `time-relative` (legacy ignores the request
+`now` and uses wall-clock time; Rust honors `now`). All three are explicitly
+tracked under BRO-50 (render argument/error and legacy wall-clock `now` edges),
+so the gate accepts them while still failing any new divergence.
+
+Oracle prerequisites for the nightly job (all pinned by `oracles/pins.json`):
+
+- **Oracle binaries** (Go): build the Go oracles with the component build scripts at the pinned commits:
+  - Go 1.24.x: run `scripts/build-oracle.sh` in a `go-carbon-rs` checkout
+    (`go-carbon v0.19.1` + `whisperdump` from the component's
+    `scripts/oracle/whisperdump`).
+  - Go 1.26: run `scripts/build-oracle.sh` in a `carbon-relay-rs` checkout
+    (`carbon-relay-ng v1.5.22`).
+  - Copy `go-carbon`, `whisperdump`, and `carbon-relay-ng` into one
+    `--oracle-bin-dir`.
+- **Rust subjects** (Rust 1.95.0): build current component `main` with
+  `cargo build --locked --release --bin go-carbon-rs`,
+  `--bin graphite-api`, and `--bin carbon-relay` from `go-carbon-rs`,
+  `graphite-api-rs`, and `carbon-relay-rs` checkouts.
+- **Graphite-web 1.1.10 oracle (API + stack components)**: requires **Python
+  3.9** because the pinned Django 2.2.28 dependency does not support newer
+  Pythons. Install the pinned web dependencies (`Django==2.2.28`,
+  `django-tagging==0.4.6`, `pytz==2024.2`, `pyparsing==2.4.7`, `six==1.16.0`,
+  `sqlparse==0.5.5`, `urllib3==1.26.20`, `cairocffi==1.7.1`,
+  `whitenoise==4.1.4`) and `Whisper 1.1.10` (tarball SHA-256
+  `f6535b4e73766ea745606f8a9b16080efa69e5756cda5f7b9d1457dd9515d99a`) into a
+  Python 3.9 venv. Extract the `Graphite-web 1.1.10` source tarball (SHA-256
+  `1ac42a2871ea58b76b42aa3671affb87c7a92616e949bf1312fca831075a501b`) and pass
+  `--python-web`, that venv's `site-packages` as `--python-web-site-packages`,
+  and the extracted source root as `--graphite-web-src`.
+- **Legacy graphite-api 1.1.3 oracle**: requires Python 3.11 (`structlog
+  26.1.0` requires Python >= 3.10); install `Flask==2.0.3`, `Werkzeug==2.0.3`,
+  `Jinja2==3.0.3`, `MarkupSafe==2.1.5`, `itsdangerous==2.0.1`, `click==8.0.4`,
+  `blinker==1.9.0`, `PyYAML==6.0.5`, `cairocffi==1.7.1`, `pyparsing==3.3.4`,
+  `pytz==2026.6`, `six==1.17.0`, `structlog==26.1.0`, `tzlocal==2.1`, and
+  `gunicorn==23.0.0` into a Python 3.11 venv. Check out `brutasse/graphite-api`
+  at `00a0e5bae2c03b9b824b6e22341525ef7ee0a91c` and pass the checkout as
+  `--graphite-api-oracle-dir` and that venv's interpreter as `--python-api`.
+- **ClickHouse**: HTTP endpoint at `--clickhouse-url` (the nightly job uses the
+  stack-pinned `clickhouse/clickhouse-server:26.3.78.119` service); the runner
+  creates and drops its own per-run databases.
 
 Checks that run in CI without oracle binaries:
 
 ```bash
 python3 -m unittest tests.test_adversarial -v
+python3 adversarial/run.py --gate-only reports/adversarial.json
 ```
 
 The API/cache/stack cases are deterministic; cache and stack materialize

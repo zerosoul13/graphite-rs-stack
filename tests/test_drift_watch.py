@@ -103,6 +103,33 @@ def _write_clean_reports(directory: Path) -> None:
             ],
             "upstream_drift": [],
         },
+        "component-pins.json": {
+            "schema": 1,
+            "status": "ok",
+            "errors": [],
+            "checks": [
+                {"component": "carbon-relay-rs", "status": "fresh"},
+                {"component": "go-carbon-rs", "status": "fresh"},
+                {"component": "graphite-api-rs", "status": "fresh"},
+            ],
+        },
+        "adversarial.json": {
+            "schema": 1,
+            "tool": "adversarial-parity",
+            "components": {},
+            "summary": {},
+            "gate": {
+                "status": "passed",
+                "checked": 233,
+                "unexpected_count": 0,
+                "unexpected": [],
+                "accepted": {
+                    "tracked": 25,
+                    "out-of-scope": 6,
+                    "deliberate-out-of-scope": 1,
+                },
+            },
+        },
     }
     for filename, payload in reports.items():
         (directory / filename).write_text(
@@ -272,6 +299,74 @@ class DriftWatchTests(unittest.TestCase):
             self.assertEqual(summary["overall"], "regression")
             self.assertIn("oracle-pins", title)
             self.assertIn("stale commit", markdown)
+
+    def test_component_pin_stale_report_sets_pin_mismatch(self) -> None:
+        watch = _load_module()
+        with tempfile.TemporaryDirectory() as directory:
+            reports = Path(directory)
+            _write_clean_reports(reports)
+            payload = json.loads(
+                (reports / "component-pins.json").read_text(encoding="utf-8")
+            )
+            payload["status"] = "failed"
+            payload["errors"] = [
+                "go-carbon-rs: stale pin: docker/go-carbon-rs.Dockerfile:GO_CARBON_RS_REF="
+                + "a" * 40
+                + " is 2 commit(s) behind reviewed main ("
+                + "b" * 40
+                + ")"
+            ]
+            (reports / "component-pins.json").write_text(
+                json.dumps(payload), encoding="utf-8"
+            )
+            summary, title, markdown = watch.build_summary(
+                reports, MANIFEST, date="2026-12-17"
+            )
+            self.assertFalse(summary["regression"])
+            self.assertTrue(summary["pin_mismatch"])
+            self.assertTrue(summary["needs_attention"])
+            self.assertIn("component-pins", title)
+            self.assertIn("stale pin", markdown)
+
+    def test_adversarial_unexpected_divergence_is_regression(self) -> None:
+        watch = _load_module()
+        with tempfile.TemporaryDirectory() as directory:
+            reports = Path(directory)
+            _write_clean_reports(reports)
+            payload = json.loads(
+                (reports / "adversarial.json").read_text(encoding="utf-8")
+            )
+            payload["gate"] = {
+                "status": "failed",
+                "checked": 233,
+                "unexpected_count": 1,
+                "unexpected": [
+                    {
+                        "key": "cache:unexpected-divergence",
+                        "component": "cache",
+                        "id": "unexpected-divergence",
+                        "verdict": "divergence",
+                        "disposition": "divergence",
+                        "reason": "divergence lacks an explicit tracked/deliberate disposition",
+                    }
+                ],
+                "accepted": {
+                    "tracked": 25,
+                    "out-of-scope": 6,
+                    "deliberate-out-of-scope": 1,
+                },
+            }
+            (reports / "adversarial.json").write_text(
+                json.dumps(payload), encoding="utf-8"
+            )
+            summary, title, markdown = watch.build_summary(
+                reports, MANIFEST, date="2026-12-17"
+            )
+            self.assertTrue(summary["regression"])
+            self.assertFalse(summary["pin_mismatch"])
+            self.assertIn("adversarial", title)
+            self.assertIn("unexpected divergence", markdown)
+            self.assertIn("cache:unexpected-divergence", markdown)
 
     def test_upstream_drift_only_opens_issue_without_regression(self) -> None:
         watch = _load_module()

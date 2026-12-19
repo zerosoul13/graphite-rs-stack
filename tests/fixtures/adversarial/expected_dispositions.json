@@ -1,0 +1,15 @@
+{
+  "api:graphite-web:regressed-fixed-case": {
+    "status": "fixed",
+    "note": "Previously fixed case regressed; must fail the gate"
+  },
+  "cache:tracked-divergence": {
+    "status": "tracked",
+    "issue": "BRO-999",
+    "note": "Tracked hostile-name divergence"
+  },
+  "relay:wire:spurious-deliberate": {
+    "status": "deliberate-out-of-scope",
+    "note": "Documented ADR difference"
+  }
+}

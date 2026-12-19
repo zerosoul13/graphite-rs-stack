@@ -180,6 +180,213 @@ class AdversarialCorpusTests(unittest.TestCase):
         unknown = sorted(set(self.dispositions) - recorded)
         self.assertEqual(unknown, [], "dispositions reference unknown cases")
 
+    def test_checked_in_evidence_passes_disposition_gate(self):
+        gate = self.run_mod.evaluate_gate(self.evidence, self.dispositions)
+        self.assertEqual(gate["status"], "passed", gate["unexpected"])
+        self.assertEqual(gate["unexpected_count"], 0)
+        self.assertEqual(gate["accepted"]["tracked"], 25)
+        self.assertEqual(gate["accepted"]["out-of-scope"], 6)
+        self.assertEqual(gate["accepted"]["deliberate-out-of-scope"], 1)
+
+    def test_gate_accepts_tracked_and_deliberate_dispositions(self):
+        fixtures = ROOT / "tests" / "fixtures" / "adversarial"
+        evidence = json.loads(
+            (fixtures / "clean_with_dispositions.json").read_text(encoding="utf-8")
+        )
+        dispositions = json.loads(
+            (fixtures / "expected_dispositions.json").read_text(encoding="utf-8")
+        )
+        self.run_mod.annotate_dispositions(evidence, dispositions)
+        gate = self.run_mod.evaluate_gate(evidence, dispositions)
+        self.assertEqual(gate["status"], "passed", gate["unexpected"])
+        self.assertEqual(gate["accepted"]["tracked"], 1)
+        self.assertEqual(gate["accepted"]["deliberate-out-of-scope"], 1)
+        cache_case = evidence["components"]["cache"]["cases"][1]
+        self.assertEqual(cache_case["disposition"], "tracked")
+        self.assertEqual(cache_case["follow_up"], "BRO-999")
+
+    def test_gate_fails_unexpected_divergence_and_regressed_fixed_case(self):
+        fixtures = ROOT / "tests" / "fixtures" / "adversarial"
+        evidence = json.loads(
+            (fixtures / "unexpected_divergence.json").read_text(encoding="utf-8")
+        )
+        dispositions = json.loads(
+            (fixtures / "expected_dispositions.json").read_text(encoding="utf-8")
+        )
+        self.run_mod.annotate_dispositions(evidence, dispositions)
+        gate = self.run_mod.evaluate_gate(evidence, dispositions)
+        self.assertEqual(gate["status"], "failed")
+        self.assertEqual(gate["unexpected_count"], 2)
+        keys = {item["key"]: item for item in gate["unexpected"]}
+        self.assertIn("cache:unexpected-divergence", keys)
+        self.assertIn("lacks an explicit tracked/deliberate disposition", keys["cache:unexpected-divergence"]["reason"])
+        self.assertIn("api:graphite-web:regressed-fixed-case", keys)
+        self.assertIn("does not accept a current divergence", keys["api:graphite-web:regressed-fixed-case"]["reason"])
+
+    def test_gate_requires_tracked_issue_and_notes(self):
+        output = {
+            "components": {
+                "cache": {
+                    "cases": [
+                        {
+                            "id": "tracked-without-issue",
+                            "verdict": "divergence",
+                            "disposition": "divergence",
+                        },
+                        {
+                            "id": "deliberate-without-note",
+                            "verdict": "deliberate_difference",
+                            "disposition": "deliberate-out-of-scope",
+                        },
+                    ]
+                }
+            }
+        }
+        dispositions = {
+            "cache:tracked-without-issue": {"status": "tracked", "note": "known"},
+            "cache:deliberate-without-note": {"status": "deliberate-out-of-scope"},
+        }
+        gate = self.run_mod.evaluate_gate(output, dispositions)
+        self.assertEqual(gate["status"], "failed")
+        reasons = {item["id"]: item["reason"] for item in gate["unexpected"]}
+        self.assertIn("requires a follow-up issue", reasons["tracked-without-issue"])
+        self.assertIn("requires a note", reasons["deliberate-without-note"])
+
+    def test_gate_only_cli_exits_nonzero_on_fixture_and_zero_on_clean(self):
+        fixtures = ROOT / "tests" / "fixtures" / "adversarial"
+        import io
+        import subprocess
+        from contextlib import redirect_stderr, redirect_stdout
+        import sys
+
+        def run_cli(report: str, dispositions: str):
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            old_argv = sys.argv
+            try:
+                sys.argv = [
+                    "adversarial/run.py",
+                    "--gate-only",
+                    str(fixtures / report),
+                    "--dispositions",
+                    str(fixtures / dispositions),
+                ]
+                with redirect_stdout(stdout), redirect_stderr(stderr):
+                    code = self.run_mod.main()
+            finally:
+                sys.argv = old_argv
+            return code, stdout.getvalue(), stderr.getvalue()
+
+        code, stdout, stderr = run_cli(
+            "unexpected_divergence.json", "expected_dispositions.json"
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("adversarial gate failed", stdout)
+        self.assertIn("UNEXPECTED cache:unexpected-divergence", stderr)
+
+        code, stdout, stderr = run_cli(
+            "clean_with_dispositions.json", "expected_dispositions.json"
+        )
+        self.assertEqual(code, 0, stderr)
+        self.assertIn("adversarial gate passed", stdout)
+
+
+class AdversarialOraclePinMetadataTests(unittest.TestCase):
+    """DEF-013: runner metadata and README pin table must derive from pins.json."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pins = json.loads(
+            (ROOT / "oracles" / "pins.json").read_text(encoding="utf-8")
+        )
+        cls.expected_oracle_pins = {
+            name: f"{pin['version']} ({pin['commit'][:7]})"
+            for name, pin in cls.pins["pins"].items()
+        }
+
+    def test_runner_oracle_pins_match_manifest(self):
+        import subprocess
+        import sys
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "adversarial.json"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ADVERSARIAL / "run.py"),
+                    "--components",
+                    "",
+                    "--output",
+                    str(output),
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            report = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(report["oracle_pins"], self.expected_oracle_pins)
+
+    def test_readme_pin_table_matches_manifest(self):
+        text = (ADVERSARIAL / "README.md").read_text(encoding="utf-8")
+        lines = text.splitlines()
+        header_index = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if line.strip() == "| Component | Oracle pin | Rust subject |"
+            ),
+            None,
+        )
+        self.assertIsNotNone(header_index, "adversarial/README.md pin table missing")
+        self.assertTrue(lines[header_index + 1].strip().startswith("| ---"))
+        rows = []
+        for line in lines[header_index + 2:]:
+            if not line.startswith("|"):
+                break
+            rows.append(line)
+        self.assertGreaterEqual(len(rows), 4, "pin table must cover every component")
+
+        token_re = re.compile(
+            r"(?P<name>[A-Za-z][A-Za-z0-9-]*)\s+"
+            r"(?P<version>v?\d+(?:\.\d+)*)\s+"
+            r"\(`(?P<commit>[0-9a-f]{7})`\)"
+        )
+        found = set()
+        for line in rows:
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            self.assertEqual(len(cells), 3, f"unexpected pin table row: {line}")
+            matches = list(token_re.finditer(cells[1]))
+            self.assertTrue(matches, f"no pinned oracle token in row: {line}")
+            for match in matches:
+                name = match.group("name").lower()
+                self.assertIn(name, self.pins["pins"], f"unknown pin {name!r}")
+                pin = self.pins["pins"][name]
+                self.assertEqual(
+                    match.group("version"),
+                    pin["version"],
+                    f"README version drift for {name}",
+                )
+                self.assertEqual(
+                    match.group("commit"),
+                    pin["commit"][:7],
+                    f"README commit drift for {name}",
+                )
+                found.add(name)
+        self.assertEqual(found, set(self.pins["pins"]))
+
+    def test_readme_graphite_api_checkout_matches_manifest(self):
+        text = (ADVERSARIAL / "README.md").read_text(encoding="utf-8")
+        match = re.search(
+            r"Check out `brutasse/graphite-api`\s+at `([0-9a-f]{40})`", text
+        )
+        self.assertIsNotNone(match, "graphite-api checkout instruction missing")
+        self.assertEqual(
+            match.group(1), self.pins["pins"]["graphite-api"]["commit"]
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

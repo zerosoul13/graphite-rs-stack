@@ -66,6 +66,18 @@ EXPECTED_CHECKS: List[Dict[str, str]] = [
         "file": "oracle-pins.json",
         "label": "Oracle pin consistency and upstream drift",
     },
+    {
+        "id": "component-pins",
+        "kind": "component-pins",
+        "file": "component-pins.json",
+        "label": "Component pin freshness (reviewed component mains)",
+    },
+    {
+        "id": "adversarial",
+        "kind": "adversarial",
+        "file": "adversarial.json",
+        "label": "Adversarial oracle parity corpus (gated)",
+    },
 ]
 
 
@@ -414,6 +426,99 @@ def _parse_oracle_pins(spec: Dict[str, str], path: Path) -> Dict[str, Any]:
     return check
 
 
+def _parse_component_pins(spec: Dict[str, str], path: Path) -> Dict[str, Any]:
+    check: Dict[str, Any] = {
+        "id": spec["id"],
+        "kind": spec["kind"],
+        "label": spec["label"],
+        "report_file": spec["file"],
+        "status": "passed",
+        "error": None,
+        "summary": {},
+        "diffs": [],
+    }
+    payload, error = _load_json(path)
+    if error:
+        check["status"] = "missing" if error == "report not found" else "error"
+        check["error"] = error
+        return check
+    if not isinstance(payload, dict) or payload.get("schema") != 1:
+        check["status"] = "error"
+        check["error"] = "component pin report schema is not 1"
+        return check
+    errors = payload.get("errors") or []
+    checks = payload.get("checks") or []
+    check["summary"] = {
+        "status": payload.get("status"),
+        "errors": len(errors),
+        "checks": len(checks),
+    }
+    if payload.get("status") != "ok" or errors:
+        check["status"] = "failed"
+        check["error"] = "; ".join(str(item) for item in errors) or "pin check status is not ok"
+        check["diffs"] = [{"kind": "pin", "message": str(item)} for item in errors]
+    return check
+
+
+def _parse_adversarial(spec: Dict[str, str], path: Path) -> Dict[str, Any]:
+    check: Dict[str, Any] = {
+        "id": spec["id"],
+        "kind": spec["kind"],
+        "label": spec["label"],
+        "report_file": spec["file"],
+        "status": "passed",
+        "error": None,
+        "summary": {},
+        "diffs": [],
+    }
+    payload, error = _load_json(path)
+    if error:
+        check["status"] = "missing" if error == "report not found" else "error"
+        check["error"] = error
+        return check
+    if not isinstance(payload, dict) or payload.get("schema") != 1:
+        check["status"] = "error"
+        check["error"] = "adversarial report schema is not 1"
+        return check
+    gate = payload.get("gate")
+    if not isinstance(gate, dict):
+        check["status"] = "error"
+        check["error"] = "adversarial report missing gate section"
+        return check
+    unexpected = gate.get("unexpected") or []
+    accepted = gate.get("accepted") or {}
+    check["summary"] = {
+        "checked": gate.get("checked", 0),
+        "unexpected": gate.get("unexpected_count", len(unexpected)),
+        "tracked": accepted.get("tracked", 0),
+        "out_of_scope": accepted.get("out-of-scope", 0),
+        "deliberate": accepted.get("deliberate-out-of-scope", 0),
+    }
+    if gate.get("status") != "passed" or unexpected or check["summary"]["unexpected"]:
+        check["status"] = "failed"
+        check["error"] = (
+            f"{check['summary']['unexpected']} unexpected divergence(s) not covered by "
+            "an explicit tracked/deliberate disposition"
+        )
+        diffs = []
+        for item in unexpected:
+            if not isinstance(item, dict):
+                continue
+            diffs.append(
+                {
+                    "kind": "unexpected-divergence",
+                    "message": "{key} [{verdict}/{disposition}]: {reason}".format(
+                        key=item.get("key"),
+                        verdict=item.get("verdict"),
+                        disposition=item.get("disposition"),
+                        reason=item.get("reason"),
+                    ),
+                }
+            )
+        check["diffs"] = diffs[:MAX_DIFFS_PER_CHECK]
+    return check
+
+
 def collect_checks(
     reports_dir: Path,
     manifest_path: Path,
@@ -430,6 +535,10 @@ def collect_checks(
             check = _parse_carbon_relay_parity(spec, path, commits)
         elif spec["kind"] == "oracle-pins":
             check = _parse_oracle_pins(spec, path)
+        elif spec["kind"] == "component-pins":
+            check = _parse_component_pins(spec, path)
+        elif spec["kind"] == "adversarial":
+            check = _parse_adversarial(spec, path)
         else:
             check = {
                 "id": spec["id"],
@@ -455,14 +564,19 @@ def build_summary(
 ) -> Tuple[Dict[str, Any], str, str]:
     checks = collect_checks(reports_dir, manifest_path)
     regression = any(
-        check["kind"] in ("conformance", "go-carbon-parity", "carbon-relay-parity")
+        check["kind"]
+        in ("conformance", "go-carbon-parity", "carbon-relay-parity", "adversarial")
         and check["status"] != "passed"
         for check in checks
     )
     pin_check = next(
         (check for check in checks if check["kind"] == "oracle-pins"), None
     )
-    pin_mismatch = bool(pin_check and pin_check["status"] != "passed")
+    pin_mismatch = any(
+        check["kind"] in ("oracle-pins", "component-pins")
+        and check["status"] != "passed"
+        for check in checks
+    )
     upstream_drift_entries: List[Dict[str, Any]] = []
     if pin_check:
         upstream_drift_entries = list(pin_check.get("upstream_drift") or [])
@@ -557,7 +671,7 @@ def _render_check_details(check: Dict[str, Any]) -> List[str]:
         lines.append("```text")
         lines.extend(check["log_excerpt"])
         lines.append("```")
-    elif check["kind"] == "oracle-pins" and check.get("diffs"):
+    elif check["kind"] in ("oracle-pins", "component-pins", "adversarial") and check.get("diffs"):
         for diff in check["diffs"]:
             lines.append(f"- {diff.get('message')}")
     if check["kind"] == "oracle-pins" and check.get("upstream_drift"):
@@ -575,7 +689,13 @@ def _render_check_details(check: Dict[str, Any]) -> List[str]:
                     detail=item.get("detail"),
                 )
             )
-    if check["kind"] in ("conformance", "go-carbon-parity", "carbon-relay-parity") and check["status"] != "passed":
+    if check["kind"] in (
+        "conformance",
+        "go-carbon-parity",
+        "carbon-relay-parity",
+        "adversarial",
+        "component-pins",
+    ) and check["status"] != "passed":
         if not check.get("error") and not check.get("diffs"):
             lines.append("- No diff details were available in the report.")
     lines.append("")
@@ -624,6 +744,17 @@ def render_markdown(summary: Dict[str, Any]) -> str:
             summary_bits.append(
                 f"errors={data.get('errors', 0)}, checks={data.get('checks', 0)}, "
                 f"upstream drift={data.get('upstream_drift', 0)}"
+            )
+        elif check["kind"] == "component-pins" and check.get("summary"):
+            data = check["summary"]
+            summary_bits.append(
+                f"errors={data.get('errors', 0)}, checks={data.get('checks', 0)}"
+            )
+        elif check["kind"] == "adversarial" and check.get("summary"):
+            data = check["summary"]
+            summary_bits.append(
+                f"checked={data.get('checked', 0)}, unexpected={data.get('unexpected', 0)}, "
+                f"tracked={data.get('tracked', 0)}, deliberate={data.get('deliberate', 0)}"
             )
         if check.get("error") and check["status"] != "passed":
             summary_bits.append(_truncate(check["error"], 200))
