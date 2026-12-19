@@ -265,9 +265,35 @@ of `system-health`, and the unchanged seven contract targets.
 targets/series. `tests/test_alloy_system_health.py` covers the Compose, Alloy
 config, Prometheus job, dashboard wiring, verification queries, and CI
 workflow wiring statically. This observability work upgrades no proof or
-capability status: VDC stays at 2.2% (1 of 46). The BRO-189 authoring sandbox
-had no Docker/Podman runtime, so live Compose/Podman execution is exercised by
-the `rust-compose` and `rootless-podman` CI jobs rather than a local run.
+capability status: VDC stays at 2.2% (1 of 46).
+
+**BRO-189 verification evidence (PR
+[#123](https://github.com/zerosoul13/graphite-rs-stack/pull/123), 2026-12-19 UTC).**
+Every check passed on the PR head:
+
+- **`rust-compose` CI** ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50517015710),
+  job `Graphite Rust stack (containerized end-to-end)`): `PASS Prometheus: 8/8
+  scrape targets are up (7 contract + Alloy); Alloy host/process/container
+  series are queryable`; `PASS Grafana: ... 32 system-health ... query panels;
+  system-health ${datasource} resolved to prometheus`; `metric-smoke` 45/45
+  passed including Alloy remote-write targets and container CPU/memory series;
+  readiness gate `all 9 services healthy` with `brownfield-graphite-alloy-1`
+  `Up (healthy)` and `Alloy is ready.` read-back; `promtool check config` valid.
+- **`rootless-podman` CI** ([run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50517015696),
+  job `Rootless Podman 4.3.1 + podman-compose 1.0.6`): `make up` + `make
+  verify` + `make metric-smoke` passed with the same 8/8 targets and 32
+  system-health panels; Alloy cAdvisor registered the Docker-compatible factory
+  against the rootless Podman API socket (`CONTAINER_SOCKET=unix:///run/user/1001/podman/podman.sock`)
+  and container CPU/memory series were queryable.
+- **Authoring sandbox (no Docker/Podman runtime)**: `promtool check config
+  deploy/prometheus/prometheus.yml` passed; the real Alloy v1.23.0 binary
+  accepted `deploy/alloy/config.alloy` via `alloy validate`; a local Alloy +
+  Prometheus v3.13.7 run with an adapted config and an absent container socket
+  confirmed Alloy stays ready when the socket is missing, remote-writes
+  host/process series (including `alloy` group CPU/RSS) and reports `alloy`
+  plus `alloy-*`/`integrations/*` targets up; the Python suite passed (284
+  tests). Actual Compose/Podman container execution was verified by the two CI
+  jobs above rather than locally.
 
 ## Deferred and out of scope
 
