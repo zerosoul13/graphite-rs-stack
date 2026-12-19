@@ -5,6 +5,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      rust-compose-runs-on:
+        description: >-
+          Runner labels for the rust-compose job only. Leave "ubuntu-24.04" for
+          the GitHub-hosted runner, or set a repo-scoped self-hosted runner's
+          labels, for example "self-hosted, linux, x64, graphite-compose".
+        required: false
+        type: string
+        default: ubuntu-24.04
 
 permissions:
   contents: read
@@ -152,7 +161,11 @@ jobs:
 
   rust-compose:
     name: Graphite Rust stack (containerized end-to-end)
-    runs-on: ubuntu-24.04
+    # GitHub-hosted for every automatic trigger. Only a manual workflow_dispatch
+    # can route this job to a self-hosted runner via the "rust-compose-runs-on"
+    # input; PR and push runs are never self-hosted, so untrusted PR code cannot
+    # execute on a founder-hosted machine.
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.rust-compose-runs-on || 'ubuntu-24.04' }}
     timeout-minutes: 60
     env:
       STACK_COMPOSE: compose.yaml
