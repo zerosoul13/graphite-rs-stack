@@ -5,7 +5,7 @@
 > <http://localhost:3000> with three dashboards. The whole run takes about two minutes.
 
 This is the honest "what you get today" story for the Graphite modernization: what is
-proven, what is measured, and — just as important — what is **not** done yet. Every
+parity-tested, what is measured, and — just as important — what is **not** done yet. Every
 number below links to the benchmark or report that produced it.
 
 ---
@@ -15,11 +15,11 @@ number below links to the benchmark or report that produced it.
 We are not rewriting Graphite for its own sake. The one metric that matters is:
 
 > **The share of an existing Graphite deployment's surface that can move to the
-> Rust + ClickHouse stack *unmodified*, with behaviour proven identical to the
+> Rust + ClickHouse stack *unmodified*, with behaviour parity-tested against the
 > pinned Go/Python oracle.**
 
-Every capability is labelled **Proven drop-in**, **Tested (proof pending)**,
-**Partial**, **Gap**, or **Out of scope**, and the proof is visible on each
+Every capability is labelled **Tested (proof pending)** (parity-tested),
+**Partial**, **Gap**, or **Out of scope**, and the proof status is published on each
 component's README. This showcase is the story that metric tells today.
 
 ---
@@ -123,17 +123,18 @@ like-for-like comparison: the same CPU budget, the same load, the same config.
 
 ---
 
-## What's proven today
+## What's parity-tested today
 
-### 1. The relay is a proven drop-in for the Go oracle
+### 1. The relay is parity-tested against the Go oracle
 
 [`carbon-relay-rs`](https://github.com/zerosoul13/carbon-relay-rs) replaces
-`carbon-relay-ng` v1.5.22 for the ingestion and delivery path. Its
+`carbon-relay-ng` v1.5.22 for the ingestion and delivery path, with proof status
+published in the README. Its
 [compatibility matrix](https://github.com/zerosoul13/carbon-relay-rs#compatibility-matrix)
 shows parity-tested coverage for plaintext and pickle inputs, `sendAllMatch` /
 `sendFirstMatch` / consistent-hashing / `grafanaNet` routing, matchers, validation,
 variable expansion, destination options, outage replay and `kill -9` recovery. Parity
-is proven by running both binaries side by side and comparing the bytes delivered
+is tested by running both binaries side by side and comparing the bytes delivered
 (`crates/parity`).
 
 ### 2. The ingestion + query path passes 16/16 starter signals
@@ -348,8 +349,8 @@ The point of the north star is an honest map, so here is what is **not** done:
 - **Demo** (`graphite-rs-stack`): local single-node only, with default credentials and
   loopback bindings — a showcase, not a production deployment.
 
-Each of these is tracked as an issue with an explicit status (Proven drop-in / Tested /
-Partial / Gap / Out of scope), so the "not yet" list shrinks as issues close.
+Each of these is tracked as an issue with an explicit proof status published in its
+README, so the "not yet" list shrinks as issues close.
 
 ---
 
