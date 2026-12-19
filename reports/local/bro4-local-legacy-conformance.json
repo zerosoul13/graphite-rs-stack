@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "suite_version": "0.1.0",
-  "generated_at": "2026-12-19T08:54:57Z",
+  "generated_at": "2026-12-19T09:18:59Z",
   "target": {
     "name": "graphite-rs-stack-api-legacy",
     "description": "graphite-rs-stack api-legacy profile (BRO-4): graphite-api-rs running with GRAPHITE_API_PROFILE=graphite-api on the Compose stack, with plaintext ingest plus render capabilities.",
@@ -10,8 +10,8 @@
       "expected": "reference-graphite",
       "clickhouse": "26.3.78.119",
       "storage-schema": "graphite.metrics",
-      "go-carbon-rs": "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c",
-      "graphite-api-rs": "c549751e359fa3440db2e38475c4a07f08c4e5ee",
+      "go-carbon-rs": "954a5566c816158dffc2016a6712aa21a40d9a12",
+      "graphite-api-rs": "a1d2a2ee84174bb7566e32487504fb6d1fc23ed0",
       "carbon-relay-rs": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b"
     },
     "capabilities": [
@@ -20,8 +20,8 @@
     ]
   },
   "timebase": {
-    "base": 1797663000,
-    "base_iso": "2026-12-19T06:50:00Z",
+    "base": 1797664200,
+    "base_iso": "2026-12-19T07:10:00Z",
     "alignment_seconds": 600,
     "lookback_seconds": 7200
   },
@@ -45,7 +45,7 @@
       "tags-normalization",
       "timestamp-duplicates"
     ],
-    "duration_ms": 28144
+    "duration_ms": 28172
   },
   "summary": {
     "total": 16,
@@ -99,13 +99,13 @@
       "id": "function-combine",
       "title": "Starter combine functions",
       "status": "passed",
-      "duration_ms": 2022,
+      "duration_ms": 2029,
       "observations": [
         {
           "id": "combine",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 21,
+          "duration_ms": 27,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -314,13 +314,13 @@
       "id": "function-counter",
       "title": "Counter derivative and reset handling",
       "status": "passed",
-      "duration_ms": 2009,
+      "duration_ms": 2010,
       "observations": [
         {
           "id": "derivative",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -398,13 +398,13 @@
       "id": "function-gaps",
       "title": "Starter gap-filling functions",
       "status": "passed",
-      "duration_ms": 2008,
+      "duration_ms": 2010,
       "observations": [
         {
           "id": "gaps",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -536,13 +536,13 @@
       "id": "function-moving-average",
       "title": "Moving average over a two-point window",
       "status": "passed",
-      "duration_ms": 2007,
+      "duration_ms": 2008,
       "observations": [
         {
           "id": "moving",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -626,7 +626,7 @@
           "id": "summarize",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -689,13 +689,13 @@
       "id": "function-transforms",
       "title": "Starter value and alias transforms",
       "status": "passed",
-      "duration_ms": 2015,
+      "duration_ms": 2021,
       "observations": [
         {
           "id": "transforms",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 14,
+          "duration_ms": 19,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -908,7 +908,7 @@
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": [
@@ -975,13 +975,13 @@
       "id": "malformed-lines",
       "title": "Malformed plaintext lines are dropped individually",
       "status": "passed",
-      "duration_ms": 2017,
+      "duration_ms": 2020,
       "observations": [
         {
           "id": "valid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -1070,7 +1070,7 @@
           "id": "fractional-timestamp-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 4,
+          "duration_ms": 5,
           "diffs": [],
           "expected": {
             "series": [
@@ -1124,13 +1124,13 @@
       "id": "out-of-retention",
       "title": "Out-of-retention writes do not replace stored samples",
       "status": "passed",
-      "duration_ms": 6011,
+      "duration_ms": 6013,
       "observations": [
         {
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -1218,13 +1218,13 @@
       "id": "plaintext-gauge",
       "title": "Plaintext gauge ingestion and query windows",
       "status": "passed",
-      "duration_ms": 2019,
+      "duration_ms": 2023,
       "observations": [
         {
           "id": "window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1293,7 +1293,7 @@
           "id": "start-boundary",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -1354,7 +1354,7 @@
           "id": "trailing-gap",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": [
@@ -1456,13 +1456,13 @@
       "id": "timestamp-duplicates",
       "title": "Out-of-order and duplicate timestamps",
       "status": "passed",
-      "duration_ms": 2008,
+      "duration_ms": 2010,
       "observations": [
         {
           "id": "duplicates-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1530,16 +1530,16 @@
   ],
   "exit_code": 0,
   "pin_refresh": {
-    "current_pin": "c549751e359fa3440db2e38475c4a07f08c4e5ee",
+    "current_pin": "a1d2a2ee84174bb7566e32487504fb6d1fc23ed0",
     "status": "rerun",
     "rerun_checks": [
       "golden-signal-conformance api-legacy profile (16 signals)"
     ],
-    "note": "Re-run on 2026-12-19 in graphite-rs-stack CI rust-compose job https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50467256403 against the Compose stack pinned at go-carbon-rs 58a7883, graphite-api-rs c549751, carbon-relay-rs 6c124a9. Target: targets/graphite-rs-stack-api-legacy.json with a second graphite-api container started with GRAPHITE_API_PROFILE=graphite-api."
+    "note": "Re-run on 2026-12-19 in graphite-rs-stack CI rust-compose job https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50469401498 against the Compose stack pinned at go-carbon-rs 954a556, graphite-api-rs a1d2a2e, carbon-relay-rs 6c124a9. Target: targets/graphite-rs-stack-api-legacy.json with a second graphite-api container started with GRAPHITE_API_PROFILE=graphite-api."
   },
   "component_pins": {
-    "go-carbon-rs": "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c",
-    "graphite-api-rs": "c549751e359fa3440db2e38475c4a07f08c4e5ee",
+    "go-carbon-rs": "954a5566c816158dffc2016a6712aa21a40d9a12",
+    "graphite-api-rs": "a1d2a2ee84174bb7566e32487504fb6d1fc23ed0",
     "carbon-relay-rs": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b"
   }
 }

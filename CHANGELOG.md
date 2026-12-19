@@ -29,11 +29,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 ### Changed
 
 - Refreshed the stack component pins after Wave 2 (BRO-144): `GO_CARBON_RS_REF`
-  to `go-carbon-rs` main `58a7883` (BRO-51 metric-name normalization, BRO-60
-  pickle docs), `GRAPHITE_API_REF` to `graphite-api-rs` main `c549751`
-  (BRO-37 find/expand, BRO-126 tag autocomplete), and `CARBON_RELAY_REF` to
-  `carbon-relay-rs` main `6c124a9` (BRO-63 docs/test prerequisites), with
-  `docs/proof-wall.json` and README pin references updated. Re-ran the
+  to `go-carbon-rs` main `954a556` (BRO-51 metric-name normalization and BRO-60
+  pickle docs, plus the docs-only proof-date commit merged after re-running
+  evidence at `58a7883`), `GRAPHITE_API_REF` to `graphite-api-rs` main
+  `a1d2a2e` (BRO-37 find/expand and BRO-126 tag autocomplete, plus the
+  docs-only proof-date commit merged after re-running evidence at `c549751`),
+  and `CARBON_RELAY_REF` to `carbon-relay-rs` main `6c124a9` (BRO-63
+  docs/test prerequisites), with `docs/proof-wall.json` and README pin
+  references updated. Re-ran the
   golden-signal conformance suite in the `rust-compose` CI job at the new
   heads for the full stack target (`reports/local/go-carbon-rs.json`, 16/16)
   and added the BRO-4 api-single (`targets/graphite-rs-stack-api-single.json`,
