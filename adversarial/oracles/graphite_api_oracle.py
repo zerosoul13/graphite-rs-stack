@@ -124,7 +124,14 @@ def main() -> int:
             target = f"{path}?{query}" if query else path
             response = client.get(target)
             content_type = response.headers.get("Content-Type", "")
-            raw = response.get_data(as_text=True)
+            raw_bytes = response.get_data()
+            try:
+                raw = raw_bytes.decode("utf-8")
+            except UnicodeDecodeError:
+                # Binary render formats (for example a PNG fallback for an
+                # unknown format) are recorded losslessly as latin-1 text;
+                # only status parity is scored for non-JSON responses.
+                raw = raw_bytes.decode("latin-1")
             parsed = None
             if content_type.startswith("application/json") or content_type.startswith("text/javascript"):
                 text = raw
