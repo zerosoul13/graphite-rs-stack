@@ -235,3 +235,47 @@ services:
       timeout: 5s
       retries: 40
       start_period: 15s
+
+  alloy:
+    # Grafana Alloy v1.23.0 host/process/container collectors + independent
+    # stack scrape, remote-writing to Prometheus's existing remote-write
+    # receiver. The seven direct Prometheus contract jobs stay unchanged.
+    image: docker.io/grafana/alloy:v1.23.0
+    restart: unless-stopped
+    user: "0:0"
+    # Required for cAdvisor container metrics (Alloy docs Docker example);
+    # all host mounts below are read-only and the admin port is localhost-bound.
+    privileged: true
+    depends_on:
+      - prometheus
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    ports:
+      - "127.0.0.1:12345:12345"
+    environment:
+      # Docker-compatible endpoint inside this container. The host `/run` mount
+      # exposes `/var/run/docker.sock` on Docker (default) and rootless Podman's
+      # socket at `/var/run/user/<uid>/podman/podman.sock` when configured.
+      CONTAINER_SOCKET: ${CONTAINER_SOCKET:-unix:///var/run/docker.sock}
+    volumes:
+      - ./deploy/alloy/config.alloy:/etc/alloy/config.alloy:ro,Z
+      - alloy-data:/var/lib/alloy/data
+      - /:/rootfs:ro
+      - /proc:/host/proc:ro
+      - /sys:/sys:ro
+      - /run:/run:ro
+    healthcheck:
+      # The Alloy image (ubuntu:noble) has bash but no curl/wget; probe the
+      # local admin HTTP listener over bash's /dev/tcp.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/12345"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  alloy-data:

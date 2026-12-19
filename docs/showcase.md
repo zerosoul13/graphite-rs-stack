@@ -2,7 +2,8 @@
 
 > **One command.** `make demo` builds the whole Rust + ClickHouse Graphite stack, seeds
 > real metrics through it, proves every hop end to end, and leaves Grafana open on
-> <http://localhost:3000> with three dashboards. The whole run takes about two minutes.
+> <http://localhost:3000> with four dashboards (including the Alloy+Prometheus system-health
+> overview). The whole run takes about two minutes.
 
 This is the honest "what you get today" story for the Graphite modernization: what is
 parity-tested, what is measured, and — just as important — what is **not** done yet. Every
@@ -160,7 +161,8 @@ both the Rust API and `graphite-web` (`scripts/verify.py`).
 
 The shared contract is [`docs/metrics-contract.md`](metrics-contract.md); live
 verification results are in [`docs/coverage.md`](coverage.md). Prometheus scrapes all
-seven targets and feeds a 23-panel **Stack Health** dashboard.
+seven direct contract targets plus Alloy and feeds the 23-panel **Stack Health** dashboard,
+the Alloy+Prometheus 32-panel **System Health Overview**, and the ClickHouse incoming-data dashboard.
 
 ### 4. ClickHouse raw rows + plain SQL
 
@@ -314,6 +316,10 @@ job.
 2. **Open Grafana** at <http://localhost:3000> (`admin` / `admin`).
    - *Graphite Golden Signals* — the 12 starter functions rendered over the seeded `golden.*` fixture data only (not live traffic; see *ClickHouse Incoming Data* for live rows).
    - *Brownfield Stack Health* — 23 panels of live Prometheus metrics from every component.
+   - *Brownfield System Health Overview* (`uid: system-health`) — 32 panels of
+     Alloy + Prometheus system health: component up/down scrape health, host CPU/
+     memory/disk/network/filesystem/load, per-process and per-container CPU/RSS,
+     core pipeline signals, and Alloy self-scrape/remote-write targets.
    - *ClickHouse Incoming Data* — 20 panels (19 live SQL + cover/caveats text) over `graphite.metrics`:
      incoming volume, freshness/lag, active/new metrics, top/recent rows, metric lookup,
      and live storage/compression/TTL metadata, with honest wins and caveats.

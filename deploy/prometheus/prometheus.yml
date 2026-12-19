@@ -36,3 +36,10 @@ scrape_configs:
   - job_name: grafana
     static_configs:
       - targets: ["grafana:3000"]
+
+  # Grafana Alloy admin/health + self metrics (BRO-189). The seven contract
+  # jobs above stay unchanged; Alloy's own remote-written jobs use `alloy-*`
+  # or `integrations/*` job labels so there are no duplicate-sample conflicts.
+  - job_name: alloy
+    static_configs:
+      - targets: ["alloy:12345"]

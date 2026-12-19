@@ -11,9 +11,12 @@ golden-shaped signals are ingested and queried.
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import math
+import os
 import socket
+import stat
 import sys
 import time
 import urllib.error
@@ -33,6 +36,7 @@ DEFAULT_EXPECTED_JOBS: Tuple[str, ...] = (
     "clickhouse",
     "graphite-web",
     "grafana",
+    "alloy",
 )
 
 PRESENCE_QUERIES: Tuple[Tuple[str, str], ...] = (
@@ -91,7 +95,86 @@ PRESENCE_QUERIES: Tuple[Tuple[str, str], ...] = (
         "graphite-api-clickhouse-query-latency",
         "brownfield_graphite_api_clickhouse_query_duration_seconds_count",
     ),
+    # Grafana Alloy in the base demo stack (BRO-189): Alloy self scrape,
+    # remote-written scrape targets, and host/process series.
+    ("alloy-up", 'up{job="alloy"} == 1'),
+    (
+        "alloy-host-remote-write-target",
+        'min(up{job=~"alloy-host|integrations/unix"}) == 1',
+    ),
+    (
+        "alloy-processes-remote-write-target",
+        'min(up{job=~"alloy-processes|integrations/process"}) == 1',
+    ),
+    (
+        "alloy-containers-remote-write-target",
+        'min(up{job=~"alloy-containers|integrations/cadvisor"}) == 1',
+    ),
+    (
+        "alloy-stack-remote-write-target",
+        'min(up{job="alloy-rust-stack"}) == 1',
+    ),
+    (
+        "alloy-host-cpu-metric",
+        'node_cpu_seconds_total{job=~"alloy-host|integrations/unix"}',
+    ),
+    (
+        "alloy-process-cpu-metric",
+        'namedprocess_namegroup_cpu_seconds_total{job=~"alloy-processes|integrations/process"}',
+    ),
+    (
+        "alloy-process-rss-metric",
+        'namedprocess_namegroup_memory_bytes{memtype="resident",job=~"alloy-processes|integrations/process"}',
+    ),
 )
+
+# Container metrics are only expected when a Docker-compatible socket is
+# available to Alloy (Docker/rootless Podman with a socket). `verify.py`
+# applies the same detection and skips the container dashboard panels honestly
+# when no socket is present.
+ALLOY_CONTAINER_PRESENCE_QUERIES: Tuple[Tuple[str, str], ...] = (
+    (
+        "alloy-container-cpu-metric",
+        'container_cpu_usage_seconds_total{job=~"alloy-containers|integrations/cadvisor"}',
+    ),
+    (
+        "alloy-container-memory-metric",
+        'container_memory_working_set_bytes{job=~"alloy-containers|integrations/cadvisor"}',
+    ),
+)
+
+
+def alloy_container_metrics_expected() -> bool:
+    """Whether container metrics should be asserted for this run.
+
+    Override with ``ALLOY_CONTAINER_METRICS=1`` (require) or ``=0`` (skip);
+    otherwise auto-detect a live Docker/Podman socket that Alloy can use.
+    """
+
+    override = os.environ.get("ALLOY_CONTAINER_METRICS", "").strip().lower()
+    if override in ("1", "true", "yes", "required"):
+        return True
+    if override in ("0", "false", "no", "skip"):
+        return False
+    candidates: List[str] = []
+    socket_env = os.environ.get("CONTAINER_SOCKET", "").strip()
+    if socket_env:
+        path = socket_env[len("unix://"):] if socket_env.startswith("unix://") else socket_env
+        candidates.append(path)
+        if path.startswith("/host/run/"):
+            candidates.append("/run/" + path[len("/host/run/"):])
+    candidates.extend(["/var/run/docker.sock", "/run/docker.sock"])
+    xdg_runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if xdg_runtime:
+        candidates.append(os.path.join(xdg_runtime, "podman", "podman.sock"))
+    candidates.extend(glob.glob("/run/user/*/podman/podman.sock"))
+    for candidate in candidates:
+        try:
+            if stat.S_ISSOCK(os.stat(candidate).st_mode):
+                return True
+        except OSError:
+            continue
+    return False
 
 
 class SmokeError(RuntimeError):
@@ -294,7 +377,10 @@ def run(args: argparse.Namespace) -> int:
         )
     )
 
-    for query_id, expression in PRESENCE_QUERIES:
+    presence_queries = list(PRESENCE_QUERIES)
+    if alloy_container_metrics_expected():
+        presence_queries.extend(ALLOY_CONTAINER_PRESENCE_QUERIES)
+    for query_id, expression in presence_queries:
         try:
             value = _wait_for(
                 f"metric {query_id}",

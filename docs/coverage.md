@@ -34,6 +34,7 @@ for the remaining local sandbox limitation.
 | **ClickHouse** | Built-in Prometheus endpoint on `9363` | Yes (built-in) | `deploy/clickhouse/config.d/prometheus.xml` enables `/metrics` with metrics, events, asynchronous metrics and errors; job `clickhouse` | Live verified on 26.3.78.119 |
 | **graphite-web** | graphite-web has no native Prometheus endpoint | **No** | `deploy/graphite-web-exporter/` sidecar: reverse proxy on `8000`, Prometheus `/metrics` and `/healthz` on `9113`, periodic upstream probe (`/version`); job `graphite-web` | Implemented, 7 unit tests pass, live verified |
 | **Grafana** | Built-in `/metrics` endpoint on `3000` | Yes (built-in) | Scrape job `grafana` on `grafana:3000`; `GF_METRICS_ENABLED=true` in Compose | Live verified on 13.3.3 |
+| **Grafana Alloy** (BRO-189, base-stack collector) | Not present in the base demo before BRO-189 | Yes (built-in `/metrics` on admin port `12345`) | Pinned `docker.io/grafana/alloy:v1.23.0` in `compose.yaml`; `deploy/alloy/config.alloy` collects host (`node_*`), per-process CPU/RSS, container cAdvisor metrics via `CONTAINER_SOCKET`, and an independent scrape of five stack endpoints; remote-writes to Prometheus with `alloy-*` / `integrations/*` job labels; job `alloy` scrapes `alloy:12345` and `/readyz`-style readiness is `/-/ready` | Wired in BRO-189; unit/static tests and containerized CI gates (`rust-compose`, `rootless-podman`); local BRO-189 sandbox had no Docker/Podman runtime, so live container execution is evidenced by CI read-back in the PR |
 
 ## Component repository audit (2026-12-17)
 
@@ -212,20 +213,79 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
 - The Prometheus datasource (`uid: prometheus`) is provisioned with
   `isDefault: false`, sitting alongside the default Graphite datasource
   (`uid: graphite`).
+- The **Brownfield System Health Overview** dashboard
+  (`deploy/grafana/dashboards/system-health.json`, `uid: system-health`,
+  32 query panels + 1 scope text panel, `now-30m` / 10s) is provisioned by the
+  same provider. Every panel resolves the Prometheus datasource through a
+  `datasource` template variable rather than a hardcoded uid. It combines
+  direct scrape health for all eight targets (the seven contract jobs plus
+  Alloy), Alloy host/process/container resource panels, the core pipeline
+  signals, and Alloy self-scrape/remote-write target health. `scripts/verify.py`
+  validates the datasource variable wiring and queries every panel through
+  `/api/ds/query`; container panels are skipped with an explicit summary note
+  only when no container socket is detected.
+
+### Grafana Alloy base-stack collectors (BRO-189)
+
+`compose.yaml` now runs `docker.io/grafana/alloy:v1.23.0` alongside Prometheus
+for `make up`, `make demo`, and `make persist-up`. Prometheus keeps its seven
+direct contract scrape jobs unchanged and adds job `alloy` on `alloy:12345`;
+Alloy collects:
+
+- **Host**: `prometheus.exporter.unix` (`/rootfs`, `/host/proc`, host `/sys`)
+  remote-written as `alloy-host` / target job `integrations/unix` — `node_*`
+  CPU, memory, disk, filesystem, network, and load series.
+- **Processes**: `prometheus.exporter.process` over host `/host/proc` for
+  go-carbon-rs, carbon-relay-rs, graphite-api-rs, graphite-web (gunicorn),
+  graphite-web-exporter, ClickHouse, Prometheus, Grafana, and Alloy
+  (`alloy-processes` / `integrations/process`).
+- **Containers**: `prometheus.exporter.cadvisor` using `CONTAINER_SOCKET`
+  (default `unix:///var/run/docker.sock` inside the container, backed by a
+  read-only host `/run` mount) remote-written as `alloy-containers` /
+  `integrations/cadvisor`. Rootless Podman requires the rootless API socket
+  (`unix:///var/run/user/<uid>/podman/podman.sock`) and a running
+  `podman system service`; `rootless-podman.yml` starts that service and
+  exports `CONTAINER_SOCKET`. When no Docker-compatible socket is available
+  (including Docker Desktop VM setups and rootless hosts without the service),
+  cAdvisor reports no container series and Alloy's host, process, stack, and
+  remote-write collectors keep running. The base stack does **not** mount
+  `/var/lib/docker` or `/dev/disk` and does **not** ship container logs to Loki
+  (Loki remains a BRO-26 showcase-only service); container disk/rootfs and log
+  coverage are therefore unsupported in the base demo.
+- **Independent stack scrape**: `alloy-rust-stack` scrapes the five stack
+  metric endpoints with a `component` label and remote-writes the results to
+  `http://prometheus:9090/api/v1/write`.
+
+`scripts/verify.py` requires Alloy `/-/ready`, the direct `alloy` target,
+every Alloy remote-write target (`alloy-host`, `alloy-processes`,
+`alloy-containers`, `alloy-rust-stack`), host/process series (and container
+series when a socket is detected or `ALLOY_CONTAINER_METRICS=1`), every panel
+of `system-health`, and the unchanged seven contract targets.
+`scripts/metric_smoke.py` requires the `alloy` job plus the Alloy remote-write
+targets/series. `tests/test_alloy_system_health.py` covers the Compose, Alloy
+config, Prometheus job, dashboard wiring, verification queries, and CI
+workflow wiring statically. This observability work upgrades no proof or
+capability status: VDC stays at 2.2% (1 of 46). The BRO-189 authoring sandbox
+had no Docker/Podman runtime, so live Compose/Podman execution is exercised by
+the `rust-compose` and `rootless-podman` CI jobs rather than a local run.
 
 ## Deferred and out of scope
 
 - Alert rules, Alertmanager, notification routing and on-call paging.
-- Prometheus HA, remote write and long-term retention (Compose uses a 6-hour
-  local TSDB retention).
-- Distributed tracing, log aggregation and profiling endpoints.
+- Prometheus HA, external/long-term remote write, and long-term retention
+  (Compose uses a 6-hour local TSDB retention; Alloy's local remote-write to the
+  stack's Prometheus receiver is in scope for BRO-189 but no external target is
+  configured).
+- Distributed tracing, log aggregation and profiling endpoints in the base
+  stack (container log shipping remains BRO-26 showcase-only).
 - Per-tenant, per-user or per-metric-name labels in Prometheus (cardinality
   risk; use Graphite/ClickHouse queries for per-series analysis).
 - ClickHouse per-table/per-signal write breakdown and native insert-latency
   histograms (built-in limitations; ingest metrics cover aggregate write
   rows/errors/latency).
-- Additional dashboards beyond stack health; the Graphite Golden Signals
-  dashboard remains alongside it.
+- Additional dashboards beyond stack health and the BRO-189 system-health
+  overview; the Graphite Golden Signals and ClickHouse Incoming Data dashboards
+  remain alongside them.
 - SLOs, error budgets and synthetic end-to-end probes beyond the verification
   script.
 - Lean 4: no drop-in compatibility claim is made for Prometheus metric names of

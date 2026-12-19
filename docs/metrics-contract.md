@@ -57,8 +57,11 @@ high availability, and long-term retention.
 ## 2. Expected targets and scrape jobs
 
 Prometheus scrapes these Compose service names on the stack network. The
-seven jobs below are the complete expected target set enforced by
-`scripts/verify.sh`.
+seven jobs below are the complete expected contract target set; the base stack
+also monitors Grafana Alloy itself with an eighth job (`alloy`, BRO-189) and
+accepts Alloy's remote-written series under `alloy-*` / `integrations/*` job
+labels (section 8). `scripts/verify.sh` and `scripts/metric_smoke.py` require
+all seven contract jobs plus `alloy`.
 
 | Job (`job` label) | Compose service | Scrape target | Path | Coverage | Owner / status |
 | --- | --- | --- | --- | --- | --- |
@@ -69,6 +72,7 @@ seven jobs below are the complete expected target set enforced by
 | `clickhouse` | `clickhouse` | `clickhouse:9363` | `/metrics` | Native built-in | Stack / verified on 26.3.78.119 |
 | `graphite-web` | `graphite-web-exporter` | `graphite-web-exporter:9113` | `/metrics` | Exporter reverse proxy + liveness probe | Stack / implemented |
 | `grafana` | `grafana` | `grafana:3000` | `/metrics` | Native built-in | Stack / verified on 13.3.3 |
+| `alloy` (stack monitoring, BRO-189) | `alloy` | `alloy:12345` | `/metrics` | Alloy admin/health + self metrics; `/-/ready` gates readiness | Stack / added in BRO-189 |
 
 The `graphite-web` job scrapes the sidecar exporter because graphite-web has
 no native Prometheus endpoint. The exporter's `graphite_web_up` gauge reports
@@ -99,6 +103,7 @@ UDP Carbon ingress (`:2003/udp`) is published directly to `ingest` because
 | `graphite-web-exporter` | `8000` proxy, `9113` Prometheus | `127.0.0.1:8000`, `127.0.0.1:9113` |
 | `prometheus` | `9090` | `127.0.0.1:9090` |
 | `grafana` | `3000` | `127.0.0.1:3000` |
+| `alloy` | `12345` admin/health/Prometheus | `127.0.0.1:12345` |
 
 ## 3. Metric requirements by component
 
@@ -306,6 +311,18 @@ health: `GET /api/health` returns `database: "ok"`.
   inserts/latency/storage/memory, Graphite API and graphite-web HTTP traffic,
   latency, function requests and query errors, graphite-web liveness, and
   Grafana HTTP traffic/latency.
+- System-health overview dashboard:
+  `deploy/grafana/dashboards/system-health.json` (`uid: system-health`, title
+  **Brownfield System Health Overview**, 32 query panels plus a scope text
+  panel, range `now-30m`, refresh `10s`, UTC) covers every component's direct
+  scrape health (Prometheus, Alloy, carbon-relay-rs, go-carbon-rs/`ingest`,
+  graphite-api-rs, ClickHouse, graphite-web/exporter, Grafana), Alloy host
+  CPU/memory/disk/network/filesystem/load, per-process CPU/RSS and container
+  CPU/memory, the core ingest→relay→ClickHouse→query pipeline, and Alloy
+  self-scrape/remote-write target health. Every panel and target resolves the
+  provisioned Prometheus datasource through the dashboard's `datasource`
+  template variable (`type: datasource`, plugin query `prometheus`); the
+  dashboard JSON contains no hardcoded datasource uid.
 - The Graphite datasource dashboard
   `deploy/grafana/dashboards/graphite-golden.json` (`uid: graphite-golden`)
   remains provisioned alongside stack health. Its 12 panels query only the fixed
@@ -325,20 +342,25 @@ Required checks:
 1. **Golden data path:** ClickHouse contains the exact 80 golden rows, the
    Rust Graphite API and graphite-web return all 12 golden function targets
    and metric discovery.
-2. **Target health:** every one of the seven expected jobs in section 2 has at
-   least one active Prometheus target and every target for that job is
-   `up == 1`.
+2. **Target health:** every one of the seven contract jobs in section 2 plus
+   the `alloy` monitoring job has at least one active Prometheus target and
+   every target for that job is `up == 1`; Alloy `/-/ready` returns HTTP 200.
 3. **Core series presence:** after the seed and query flow, Prometheus reports
    accepted/rejected points, relay delivery/drops/queue/spool, ClickHouse
    write rows/errors/latency, Graphite API and graphite-web function requests,
    HTTP traffic/latency and query errors, ClickHouse built-in inserts/storage,
-   Grafana metrics, and `graphite_web_up == 1`.
+   Grafana metrics, `graphite_web_up == 1`, Alloy self-scrape/remote-write
+   targets up, and Alloy host/process (plus container where a container socket
+   is available) series.
 4. **Pipeline progress:** relay accepted/delivered points are `>= 80`,
    ingest accepted and ClickHouse rows written are `>= 80`, and ClickHouse
    inserted rows and Graphite API/graphite-web query counters are non-zero.
-5. **Grafana:** `/api/health` is ok; both datasources report `OK`; both
+5. **Grafana:** `/api/health` is ok; both datasources report `OK`; all four
    dashboards are provisioned from files; every panel query returns at least
-   one finite numeric series through `/api/ds/query`.
+   one finite numeric series through `/api/ds/query`. The system-health
+   dashboard's `${datasource}` variable must resolve to the provisioned
+   Prometheus datasource and its container panels are skipped (with an honest
+   summary note) only when no container socket is available.
 
 The verifier fails if an expected target is down or if any required metric is
 missing or stalled. It supports host overrides for `CLICKHOUSE_URL`,
@@ -397,3 +419,57 @@ The side-by-side showcase is an additive overlay (`compose.showcase.yaml` +
   `metric-interval = "1s"` for dashboard-cadence receiver counters,
   `hash-filenames = false` for direct Whisper footprint verification, and tags
   / carbonserver disabled (unused by the showcase workload).
+
+## 8. Base-stack Grafana Alloy observability (BRO-189)
+
+The default `make up` / `make demo` stack (and `make persist-up`) runs pinned
+`docker.io/grafana/alloy:v1.23.0` alongside Prometheus. Config lives in
+`deploy/alloy/config.alloy`; the admin/health listener is published only on
+`127.0.0.1:12345` and Prometheus scrapes it as job `alloy` (section 2).
+
+- **Host metrics** — `prometheus.exporter.unix` reads `/rootfs`, `/host/proc`,
+  and host `/sys` (read-only mounts) and emits `node_*` CPU, memory, disk I/O,
+  filesystem, network, and load metrics. Remote-written job `alloy-host`
+  (exporter target job `integrations/unix`).
+- **Per-process CPU / RSS** — `prometheus.exporter.process` reads host
+  `/host/proc` and groups `go-carbon-rs`, `carbon-relay-rs`, `graphite-api-rs`,
+  `graphite-web` (gunicorn), `graphite-web-exporter`, `clickhouse`,
+  `prometheus`, `grafana`, and `alloy`, emitting
+  `namedprocess_namegroup_cpu_seconds_total` and
+  `namedprocess_namegroup_memory_bytes`. Remote-written job `alloy-processes`
+  (exporter target job `integrations/process`).
+- **Container CPU / memory** — `prometheus.exporter.cadvisor` talks to a
+  Docker-compatible API endpoint read from `CONTAINER_SOCKET` (default
+  `unix:///var/run/docker.sock` inside the Alloy container; the host `/run` is
+  mounted read-only). Remote-written job `alloy-containers` (exporter target
+  job `integrations/cadvisor`). On Docker this collects per-container CPU and
+  working-set memory using the host's `/sys` mount. Rootless Podman can expose
+  its rootless API socket by setting `CONTAINER_SOCKET=unix:///var/run/user/<uid>/podman/podman.sock`
+  and starting `podman system service` (CI does this in the `rootless-podman`
+  job). `/var/lib/docker`, `/dev/disk`, and container log shipping are not
+  mounted in the base stack; cAdvisor container disk-I/O/rootfs metrics and
+  logs are therefore not part of the base coverage. When the socket is absent
+  (for example Docker Desktop VM or a rootless host without the service),
+  cAdvisor reports no container series and Alloy keeps running; docs and
+  `scripts/verify.py` report that container metrics were skipped rather than
+  silently dropping expected series.
+- **Independent stack scrape** — `prometheus.scrape` job `alloy-rust-stack`
+  scrapes `carbon-relay:9110`, `ingest:9100`, `graphite-api:9112`,
+  `graphite-web-exporter:9113`, and `clickhouse:9363` with a `component` label
+  and remote-writes the results. Prometheus's seven direct contract jobs are
+  unchanged; `alloy-*` / `integrations/*` labels keep Alloy's copies distinct.
+- **Remote write** — `prometheus.remote_write` sends all collector series to
+  `http://prometheus:9090/api/v1/write`, which the base Prometheus already
+  exposes (`--web.enable-remote-write-receiver`). No external or long-term
+  remote-write target is configured.
+- **Dashboard** — `uid: system-health` (section 4) is the single live
+  system-health overview. `scripts/verify.py` checks Alloy readiness, the
+  `alloy` direct target, every Alloy remote-write job (`alloy-host`,
+  `alloy-processes`, `alloy-containers`, `alloy-rust-stack`), host/process
+  series (plus container series when a socket is detected), and every panel of
+  the dashboard through Grafana `/api/ds/query`. `scripts/metric_smoke.py`
+  requires the `alloy` target and the Alloy remote-write targets/series.
+  `ALLOY_CONTAINER_METRICS=1` / `=0` overrides container-metric auto-detection.
+- **Honesty** — this is operational observability only. It adds no proof or
+  capability claim and does not change VDC (2.2%, 1 of 46 in-scope
+  capabilities).

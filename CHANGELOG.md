@@ -9,6 +9,30 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Added
 
+- Grafana Alloy + live system-health overview in the base demo stack (BRO-189):
+  `compose.yaml` now runs pinned `docker.io/grafana/alloy:v1.23.0` alongside
+  Prometheus for `make up` / `make demo` / `make persist-up`, with
+  `deploy/alloy/config.alloy` collecting host metrics (`prometheus.exporter.unix`),
+  per-process CPU/RSS (`prometheus.exporter.process`), cAdvisor container
+  CPU/memory where `CONTAINER_SOCKET` exposes a Docker-compatible runtime
+  socket, and an independent scrape of the five stack metric endpoints,
+  remote-written to Prometheus's existing remote-write receiver under distinct
+  `alloy-*` / `integrations/*` job labels. Prometheus keeps its seven direct
+  contract scrape jobs unchanged and adds a job `alloy` on `alloy:12345`.
+  Added provisioned dashboard `deploy/grafana/dashboards/system-health.json`
+  (`uid: system-health`, 32 query panels + scope text, `now-30m`, 10s refresh)
+  with component up/down scrape health for every stack component, host /
+  process / container resources, core pipeline signals, and Alloy self-scrape /
+  remote-write target health; it resolves the provisioned Prometheus datasource
+  through a `datasource` template variable (no hardcoded datasource uid).
+  Extended `scripts/verify.py`, `scripts/metric_smoke.py`, `scripts/ready.py`,
+  `scripts/stacklib.py`, `targets/graphite-rs-stack.json`,
+  `scripts/readiness_gate_check.py`, `tests/test_alloy_system_health.py`, and
+  both containerized CI jobs (the `rootless-podman` job starts a rootless
+  Podman API socket and exports `CONTAINER_SOCKET`; container metrics degrade
+  cleanly and are reported as skipped when no socket is present). Docs updated
+  in README, `docs/coverage.md`, and `docs/metrics-contract.md`. No proof or
+  capability status was upgraded (VDC stays 2.2%, 1 of 46).
 - Grafana Graphite datasource tag-fetch smoke check (BRO-126): `scripts/ingestion_smoke.py`
   now verifies `tags/autoComplete/tags` and `tags/autoComplete/values` through Grafana's
   datasource proxy (which graphite-web's `RemoteFinder` forwards to `graphite-api-rs`)

@@ -44,6 +44,7 @@ def build_checks() -> list[tuple[str, Callable[[], None]]]:
         ),
         ("prometheus", lambda: require_http(urls["prometheus"] + "/-/ready")),
         ("grafana", check_grafana),
+        ("alloy", lambda: require_http(urls["alloy"] + "/-/ready")),
     ]
 
 
