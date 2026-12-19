@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "malformed-lines",
   "title": "Malformed plaintext lines are dropped individually",
-  "description": "Bad syntax, non-finite values, and non-numeric/invalid timestamps do not corrupt neighboring valid points and do not create bad series; numeric fractional timestamps are accepted and truncated to int64 seconds.",
+  "description": "Bad syntax, NaN values, and non-numeric/invalid timestamps do not corrupt neighboring valid points and do not create bad series; numeric fractional timestamps are accepted and truncated to int64 seconds.",
   "tags": ["ingest", "plaintext", "reject", "malformed", "fractional-timestamp"],
   "steps": [
     {

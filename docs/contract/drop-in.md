@@ -5,7 +5,7 @@
 | Contract version | `0.4.0` (semantic revision of `0.3.0`, which amended `DROP-API-02`, `DROP-FN-03`, and `DROP-FN-05` to pinned-oracle behavior) |
 | Suite version | `0.1.0` |
 | Status | `0.1.0` approved by product owner on `2026-12-17`; `0.2.0` adds `DROP-STO-03`; `0.3.0` amends `DROP-API-02`, `DROP-FN-03`, and `DROP-FN-05` to pinned-oracle behavior per the 2026-12-18 product ruling under BRO-49; `0.4.0` amends `DROP-ING-02` to pinned-oracle behavior per the 2026-12-18 product ruling under BRO-57 (DEF-004) |
-| Last updated | 2026-12-18 |
+| Last updated | 2026-12-19 |
 | Suite home | `zerosoul13/graphite-rs-stack` repository root |
 | Primary oracle profile | `graphite-web` |
 | Legacy oracle profile | `graphite-api` |
@@ -107,7 +107,7 @@ The runner polls time-dependent observations until they pass or the target's `po
 
 **`DROP-ING-01` — Plaintext gauge records.** A Carbon plaintext record of the form `<metric> <finite-number> <unix-seconds>\n` MUST be accepted on the configured TCP plaintext endpoint. For the reference schema, the stored value is exposed on the 60-second query grid with the submitted timestamp and value unchanged. A gauge is stored as an ordinary numeric sample; Carbon does not carry separate gauge/counter type metadata.
 
-**`DROP-ING-02` — Malformed record isolation.** A malformed plaintext line MUST be rejected without failing or corrupting valid records sent in the same payload. Syntax errors, non-finite values such as `NaN`, and non-numeric values or timestamps MUST NOT create a series or overwrite a valid point. A numeric fractional timestamp is accepted and truncated to int64 seconds as the pinned oracle does (`go-carbon` v0.19.1 `receiver/parse/plain.go` parses the field with `strconv.ParseFloat` and takes `int64(tsf)`), then grid-aligned. A later valid record for the same metric remains queryable, and missing steps in that series render as `null`.
+**`DROP-ING-02` — Malformed record isolation.** A malformed plaintext line MUST be rejected without failing or corrupting valid records sent in the same payload. Syntax errors, `NaN` values or timestamps, and non-numeric values or timestamps MUST NOT create a series or overwrite a valid point. Numeric infinities are accepted as the pinned oracle accepts them: an infinite value is stored as such, and an `inf` timestamp is accepted by the parser and truncates out-of-range to int64 min on amd64, so it creates no series under the reference retention schema. A numeric fractional timestamp is accepted and truncated to int64 seconds as the pinned oracle does (`go-carbon` v0.19.1 `receiver/parse/plain.go` parses the field with `strconv.ParseFloat` and takes `int64(tsf)`), then grid-aligned. A later valid record for the same metric remains queryable, and missing steps in that series render as `null`.
 
 ### 4.2 Carbon pickle ingestion
 
@@ -258,7 +258,7 @@ Compat_p(T) := forall s in Signals(p), Compare(expected_s(p), Observe(T, s)) = e
 
 Lean 4 proofs should model these normative obligations directly, with the pinned oracle version recorded as the reference:
 
-- **Ingest model:** prove that plaintext and pickle decoders accept the covered valid inputs (including numeric fractional timestamps truncated to int64 seconds), reject malformed/non-finite/non-numeric inputs without affecting neighbors, and apply last-write-wins on `(metric, timestamp)`.
+- **Ingest model:** prove that plaintext and pickle decoders accept the covered valid inputs (including numeric fractional timestamps truncated to int64 seconds), reject malformed/non-numeric/`NaN` inputs without affecting neighbors, and apply last-write-wins on `(metric, timestamp)`.
 - **Tag model:** prove canonical tag ordering, last duplicate tag value, invalid-segment rejection, and `seriesByTag` selection.
 - **Time model:** prove `(from, until]` window membership, 60-second aligned grid generation with leading and missing `null` padding (including the empty-data-window null series), out-of-order sorting, 24-hour retention behavior, and clipping of future samples from render output.
 - **Function model:** prove each starter function's result, output name, missing-operand behavior, and the `graphite-web` versus `graphite-api` `movingAverage` distinction from `docs/contract/functions.md`.

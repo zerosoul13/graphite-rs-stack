@@ -100,10 +100,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   and the proof wall to merged go-carbon-rs `e2d86c4` so the stack image emits
   the new `invalid_name` series.
 - Contract `0.4.0` (BRO-57 / DEF-004 product ruling): amended `DROP-ING-02` to
-  the observed pinned-oracle behavior — non-numeric and non-finite (`NaN`)
-  timestamps are rejected, and numeric fractional timestamps are accepted and
-  truncated to int64 seconds (`go-carbon` v0.19.1 `strconv.ParseFloat` then
-  `int64(tsf)`). Updated `docs/contract/drop-in.md`, the stack Lean model
+  the observed pinned-oracle behavior — non-numeric and `NaN` values or
+  timestamps are rejected, numeric infinities are accepted as the oracle does,
+  and numeric fractional timestamps are accepted and truncated to int64 seconds
+  (`go-carbon` v0.19.1 `strconv.ParseFloat` then `int64(tsf)`). Updated
+  `docs/contract/drop-in.md`, the stack Lean model
   (`ContractProofs/Model.lean`), the `malformed-lines` conformance fixture, and
   the go-carbon-rs proof-status/parity coverage for the fractional-timestamp
   case.

@@ -19,32 +19,37 @@ abbrev Timestamp := Int
 abbrev Value := Rat
 abbrev Metric := String
 
-/-- Lexical classification of a plaintext value field. -/
+/-- Lexical classification of a plaintext value field. `nan` matches the
+oracle's rejection of `math.IsNaN`; numeric infinities are accepted by the
+oracle (`strconv.ParseFloat` returns no error and `inf` is not NaN) and are not
+enumerated in this abstract model. -/
 inductive RawValue where
   | finite (value : Value)
-  | nonFinite
+  | nan
   | nonNumeric
   deriving Repr, DecidableEq
 
 def parseRawValue : RawValue → Option Value
   | .finite value => some value
-  | .nonFinite => none
+  | .nan => none
   | .nonNumeric => none
 
 /-- Lexical classification of a plaintext timestamp field. A numeric fractional
 timestamp carries its truncated int64 seconds, matching go-carbon v0.19.1
-(`strconv.ParseFloat` then `int64(tsf)`). -/
+(`strconv.ParseFloat` then `int64(tsf)`). `nan` matches the oracle's rejection
+of `math.IsNaN`; a numeric infinite timestamp is accepted by the parser and
+truncates out-of-range to int64 min on amd64, so it is not enumerated here. -/
 inductive RawTimestamp where
   | integer (ts : Timestamp)
   | fractional (ts : Timestamp)
-  | nonFinite
+  | nan
   | nonNumeric
   deriving Repr, DecidableEq
 
 def parseRawTimestamp : RawTimestamp → Option Timestamp
   | .integer ts => some ts
   | .fractional ts => some ts
-  | .nonFinite => none
+  | .nan => none
   | .nonNumeric => none
 
 /-- A classified plaintext record. -/
@@ -58,9 +63,11 @@ def acceptRecord : Record → Option (Metric × Timestamp × Value)
   | .valid metric ts value => some (metric, ts, value)
   | .malformed => none
 
-/-- `DROP-ING-02`: non-finite/non-numeric values and non-finite/non-numeric
+/-- `DROP-ING-02`: NaN and non-numeric values and NaN and non-numeric
 timestamps reject the record; numeric fractional timestamps are truncated to
-their int64 seconds and accepted. -/
+their int64 seconds and accepted. The oracle (`go-carbon` v0.19.1
+`receiver/parse/plain.go`) rejects only `ParseFloat` errors and `math.IsNaN`;
+numeric infinities are accepted and are not enumerated in this abstract model. -/
 def classifyRecord (metric : Metric) (value : RawValue) (ts : RawTimestamp) : Record :=
   match parseRawValue value, parseRawTimestamp ts with
   | some v, some t => .valid metric t v
@@ -123,14 +130,14 @@ def isSortedByTime : List (Timestamp × Value) → Bool
 theorem parse_finite_some (value : Value) :
     parseRawValue (.finite value) = some value := rfl
 
-theorem parse_nonfinite_none : parseRawValue .nonFinite = none := rfl
+theorem parse_nan_none : parseRawValue .nan = none := rfl
 
 theorem parse_nonnumeric_none : parseRawValue .nonNumeric = none := rfl
 
 theorem malformed_rejected : acceptRecord .malformed = none := rfl
 
-theorem nonfinite_value_rejected (metric : Metric) (ts : RawTimestamp) :
-    classifyRecord metric .nonFinite ts = .malformed := by
+theorem nan_value_rejected (metric : Metric) (ts : RawTimestamp) :
+    classifyRecord metric .nan ts = .malformed := by
   unfold classifyRecord
   simp [parseRawValue, parseRawTimestamp]
 
@@ -139,8 +146,8 @@ theorem nonnumeric_value_rejected (metric : Metric) (ts : RawTimestamp) :
   unfold classifyRecord
   simp [parseRawValue]
 
-theorem nonfinite_timestamp_rejected (metric : Metric) (value : RawValue) :
-    classifyRecord metric value .nonFinite = .malformed := by
+theorem nan_timestamp_rejected (metric : Metric) (value : RawValue) :
+    classifyRecord metric value .nan = .malformed := by
   unfold classifyRecord
   cases value <;> simp [parseRawValue, parseRawTimestamp]
 
