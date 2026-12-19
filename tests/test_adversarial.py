@@ -291,5 +291,102 @@ class AdversarialCorpusTests(unittest.TestCase):
         self.assertIn("adversarial gate passed", stdout)
 
 
+class AdversarialOraclePinMetadataTests(unittest.TestCase):
+    """DEF-013: runner metadata and README pin table must derive from pins.json."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pins = json.loads(
+            (ROOT / "oracles" / "pins.json").read_text(encoding="utf-8")
+        )
+        cls.expected_oracle_pins = {
+            name: f"{pin['version']} ({pin['commit'][:7]})"
+            for name, pin in cls.pins["pins"].items()
+        }
+
+    def test_runner_oracle_pins_match_manifest(self):
+        import subprocess
+        import sys
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "adversarial.json"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ADVERSARIAL / "run.py"),
+                    "--components",
+                    "",
+                    "--output",
+                    str(output),
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            report = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(report["oracle_pins"], self.expected_oracle_pins)
+
+    def test_readme_pin_table_matches_manifest(self):
+        text = (ADVERSARIAL / "README.md").read_text(encoding="utf-8")
+        lines = text.splitlines()
+        header_index = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if line.strip() == "| Component | Oracle pin | Rust subject |"
+            ),
+            None,
+        )
+        self.assertIsNotNone(header_index, "adversarial/README.md pin table missing")
+        self.assertTrue(lines[header_index + 1].strip().startswith("| ---"))
+        rows = []
+        for line in lines[header_index + 2:]:
+            if not line.startswith("|"):
+                break
+            rows.append(line)
+        self.assertGreaterEqual(len(rows), 4, "pin table must cover every component")
+
+        token_re = re.compile(
+            r"(?P<name>[A-Za-z][A-Za-z0-9-]*)\s+"
+            r"(?P<version>v?\d+(?:\.\d+)*)\s+"
+            r"\(`(?P<commit>[0-9a-f]{7})`\)"
+        )
+        found = set()
+        for line in rows:
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            self.assertEqual(len(cells), 3, f"unexpected pin table row: {line}")
+            matches = list(token_re.finditer(cells[1]))
+            self.assertTrue(matches, f"no pinned oracle token in row: {line}")
+            for match in matches:
+                name = match.group("name").lower()
+                self.assertIn(name, self.pins["pins"], f"unknown pin {name!r}")
+                pin = self.pins["pins"][name]
+                self.assertEqual(
+                    match.group("version"),
+                    pin["version"],
+                    f"README version drift for {name}",
+                )
+                self.assertEqual(
+                    match.group("commit"),
+                    pin["commit"][:7],
+                    f"README commit drift for {name}",
+                )
+                found.add(name)
+        self.assertEqual(found, set(self.pins["pins"]))
+
+    def test_readme_graphite_api_checkout_matches_manifest(self):
+        text = (ADVERSARIAL / "README.md").read_text(encoding="utf-8")
+        match = re.search(
+            r"Check out `brutasse/graphite-api`\s+at `([0-9a-f]{40})`", text
+        )
+        self.assertIsNotNone(match, "graphite-api checkout instruction missing")
+        self.assertEqual(
+            match.group(1), self.pins["pins"]["graphite-api"]["commit"]
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

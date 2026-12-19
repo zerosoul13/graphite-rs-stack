@@ -10,10 +10,14 @@ Pinned oracles (see [`oracles/pins.json`](../oracles/pins.json)):
 
 | Component | Oracle pin | Rust subject |
 | --- | --- | --- |
-| `api` | Graphite-web 1.1.10 (`6d5d845`) and graphite-api 1.1.3 (`0886b7a`) | `graphite-api-rs` |
-| `cache` | go-carbon v0.19.1 (`9a857e8`) + Whisper 1.1.10 | `go-carbon-rs` |
+| `api` | Graphite-web 1.1.10 (`6d5d845`) and graphite-api 1.1.3 (`00a0e5b`) | `graphite-api-rs` |
+| `cache` | go-carbon v0.19.1 (`9a857e8`) + Whisper 1.1.10 (`51f798f`) | `go-carbon-rs` |
 | `relay` | carbon-relay-ng v1.5.22 (`e1c18be`) | `carbon-relay-rs` |
-| `stack` | go-carbon v0.19.1 + Whisper 1.1.10 + Graphite-web 1.1.10 | `go-carbon-rs` + ClickHouse + `graphite-api-rs` |
+| `stack` | go-carbon v0.19.1 (`9a857e8`) + Whisper 1.1.10 (`51f798f`) + Graphite-web 1.1.10 (`6d5d845`) | `go-carbon-rs` + ClickHouse + `graphite-api-rs` |
+
+The runner emits the evidence `oracle_pins` metadata from
+[`oracles/pins.json`](../oracles/pins.json) at run time; `tests/test_adversarial.py`
+fails if this table or the emitted metadata drifts from the manifest.
 
 ## Layout
 

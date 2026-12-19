@@ -131,6 +131,31 @@ def load_dispositions(path: Path | None = None) -> dict:
     return json.loads(resolved.read_text(encoding="utf-8"))
 
 
+def oracle_pin_metadata(path: Path | None = None) -> dict[str, str]:
+    """Build evidence oracle_pins from the pinned manifest (DEF-013).
+
+    oracles/pins.json is the source of truth; pin strings are never
+    hand-copied into the runner.
+    """
+    resolved = path or (STACK_ROOT / "oracles" / "pins.json")
+    manifest = json.loads(resolved.read_text(encoding="utf-8"))
+    pins = manifest.get("pins")
+    if not isinstance(pins, dict) or not pins:
+        raise ValueError(f"{resolved}: manifest has no pins")
+    metadata: dict[str, str] = {}
+    for name, pin in pins.items():
+        if not isinstance(pin, dict):
+            raise ValueError(f"{resolved}: pin {name!r} must be an object")
+        version = pin.get("version")
+        commit = pin.get("commit")
+        if not isinstance(version, str) or not version:
+            raise ValueError(f"{resolved}: pin {name!r} has no version")
+        if not isinstance(commit, str) or len(commit) < 7:
+            raise ValueError(f"{resolved}: pin {name!r} has no commit")
+        metadata[name] = f"{version} ({commit[:7]})"
+    return metadata
+
+
 _PLACEHOLDER = re.compile(r"\{(BASE|NOW_FLOOR|NOW)\}([+-]\d+)?")
 
 
@@ -1440,13 +1465,7 @@ def main() -> int:
         "schema": 1,
         "tool": "adversarial-parity",
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "oracle_pins": {
-            "carbon-relay-ng": "v1.5.22 (e1c18be)",
-            "go-carbon": "v0.19.1 (9a857e8)",
-            "graphite-web": "1.1.10 (6d5d845)",
-            "graphite-api": "1.1.3 (0886b7a)",
-            "whisper": "1.1.10 (51f798f)",
-        },
+        "oracle_pins": oracle_pin_metadata(),
         "components": {},
     }
     if "api" in components:
