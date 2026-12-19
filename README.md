@@ -617,8 +617,8 @@ step logs (uploaded from `reports/ci/`). CI uses Docker Compose as the explicit
 proxy for the Podman-default quickstart; the Podman path stays manual because
 hosted `ubuntu-24.04` runners have no working rootless Podman service. The job
 runs on every pull request, push to `main`, and manual dispatch, including PRs
-that update the pinned component commits in the Dockerfiles. Green main run of
-the end-to-end job: [https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541).
+that update the pinned component commits in the Dockerfiles. Green Wave 3 run
+of the end-to-end job: [https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50469401498](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50469401498).
 
 Graphite-web, ClickHouse, Grafana, Prometheus, and the graphite-web exporter are pinned components, not interim pieces.
 
