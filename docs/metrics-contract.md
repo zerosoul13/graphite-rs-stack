@@ -308,7 +308,11 @@ health: `GET /api/health` returns `database: "ok"`.
   Grafana HTTP traffic/latency.
 - The Graphite datasource dashboard
   `deploy/grafana/dashboards/graphite-golden.json` (`uid: graphite-golden`)
-  remains provisioned alongside stack health.
+  remains provisioned alongside stack health. Its 12 panels query only the fixed
+  `golden.counter.requests`, `golden.gauge.cpu`, and `golden.gauge.memory` series
+  seeded once by `scripts/seed.py`; it is a golden-function showcase, not a live
+  ingest/load-test view (live incoming traffic is on `uid: clickhouse-incoming`,
+  live ingest/query throughput on `uid: stack-health`).
 - Alert rules and notification policies are deliberately absent (out of scope).
 
 ## 5. Headless verification contract

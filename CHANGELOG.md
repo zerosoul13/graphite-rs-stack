@@ -33,6 +33,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Clarified the **Graphite Golden Signals** dashboard scope (BRO-187): added a top text
+  panel explaining that its 12 panels query only the one-shot seeded `golden.*` fixtures
+  (not live ingest or load-test traffic) and linking the live **ClickHouse Incoming Data**
+  and **Brownfield Stack Health** dashboards; matching README/docs guidance and
+  `tests/test_golden_dashboard.py` regression coverage.
 - Refreshed the stack component pins after Wave 2 (BRO-144): `GO_CARBON_RS_REF`
   to `go-carbon-rs` main `954a556` (BRO-51 metric-name normalization and BRO-60
   pickle docs, plus the docs-only proof-date commit merged after re-running
