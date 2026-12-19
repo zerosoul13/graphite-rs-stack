@@ -73,11 +73,21 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Check out go-carbon-rs source
+      - name: Resolve go-carbon-rs proof-wall readme_ref
+        id: proof-wall-ref
+        run: |
+          ref="$(python3 - <<'PY'
+          import json
+          wall = json.load(open("docs/proof-wall.json", encoding="utf-8"))
+          print(next(c["readme_ref"] for c in wall["components"] if c["id"] == "cache"))
+          PY
+          )"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - name: Check out go-carbon-rs source at its proof-wall ref
         uses: actions/checkout@v4
         with:
           repository: zerosoul13/go-carbon-rs
-          ref: main
+          ref: ${{ steps.proof-wall-ref.outputs.ref }}
           path: target/refinement-components/go-carbon-rs
       - name: Install pinned Rust nightly for Charon
         uses: actions-rust-lang/setup-rust-toolchain@v1

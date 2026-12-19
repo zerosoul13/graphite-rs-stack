@@ -19,7 +19,7 @@ golden fixtures -> carbon-relay -> ingest -> ClickHouse -> Graphite functions
 It also provisions Prometheus and Grafana dashboards covering every component in the
 pipeline, plus a live-SQL ClickHouse incoming-data dashboard. Both Rust services are
 native ports now: `ingest`
-runs `go-carbon-rs` (BRO-3, pinned commit `3036735`), and `graphite-api` runs
+runs `go-carbon-rs` (BRO-3, pinned commit `2a1a1bb`), and `graphite-api` runs
 `graphite-api-rs` (BRO-4, pinned commit `ae8557b`). The shared metric contract,
 scrape configuration, dashboard, and verification rules live in
 [`docs/metrics-contract.md`](docs/metrics-contract.md) and
@@ -229,7 +229,7 @@ All published host ports bind to `127.0.0.1` by default.
 | Service | Image / build | Host port(s) | Role |
 | --- | --- | --- | --- |
 | `clickhouse` | `clickhouse/clickhouse-server:26.3.78.119` | `8123` HTTP, `9363` Prometheus metrics | Single-node metric store; table `graphite.metrics` |
-| `ingest` | Build from `docker/go-carbon-rs.Dockerfile` (pinned `zerosoul13/go-carbon-rs` commit `3036735`) | `2003/udp`, `2004`, `9100` | Native `go-carbon-rs` ingestion port (plaintext TCP/UDP + pickle, tag normalization, effective 24h retention, ClickHouse writer); write-aware `/readyz` gates container health; TCP ingress is internal behind the relay |
+| `ingest` | Build from `docker/go-carbon-rs.Dockerfile` (pinned `zerosoul13/go-carbon-rs` commit `2a1a1bb`) | `2003/udp`, `2004`, `9100` | Native `go-carbon-rs` ingestion port (plaintext TCP/UDP + pickle, tag normalization, effective 24h retention, ClickHouse writer); write-aware `/readyz` gates container health; TCP ingress is internal behind the relay |
 | `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; starts after ingest is healthy; Prometheus `/metrics`, liveness `/health`, and destination-aware readiness `/readyz` on `9110`; `/readyz` gates container health and turns 503 when `ingest` is unreachable |
 | `graphite-api` | Build from `docker/graphite-api.Dockerfile` (pinned `zerosoul13/graphite-api-rs` commit `ae8557b`) | `8080`, `9112` | Rust Graphite query/render API backed by ClickHouse; starter contract functions, tags/`seriesByTag`, discovery; Prometheus `/metrics` on `9112` |
 
@@ -482,7 +482,7 @@ Host scripts accept `CLICKHOUSE_URL`, `INGEST_URL`, `CARBON_RELAY_URL`, `GRAPHIT
 ### Ingesting metrics (BRO-3 port wired)
 
 `ingest` builds and runs the native Rust `go-carbon-rs` port from pinned commit
-`3036735` (`docker/go-carbon-rs.Dockerfile`, `GO_CARBON_RS_REF`). It reads the
+`2a1a1bb` (`docker/go-carbon-rs.Dockerfile`, `GO_CARBON_RS_REF`). It reads the
 classic go-carbon TOML shape from `deploy/go-carbon/go-carbon.conf` and
 `storage-schemas.conf` (`60s:24h`), accepting plaintext TCP (lines forwarded by
 `carbon-relay`), plaintext UDP on host port 2003, and framed pickle on host port

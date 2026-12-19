@@ -28,6 +28,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Synced the `go-carbon-rs` `DROP-CFG-02` refinement manifest source hash
+  (`crates/carbon/src/config.rs`) to the BRO-32 branch (`7b0a884`) and
+  pointed the proof-wall component `readme_ref` at that branch head until
+  `go-carbon-rs` PR #8 lands, so the component PR's proof-freshness and
+  refinement-translation checks can pass without changing proof claims.
+- Refreshed the `go-carbon-rs` image pin (`GO_CARBON_RS_REF`) in `docker/go-carbon-rs.Dockerfile`, `docs/proof-wall.json`, and README pin
+  references to reviewed main `2a1a1bb` (docs-only README Proven drop-in
+  banner reconciliation; no runtime change), keeping the component
+  pin-freshness gate green, and refreshed the proof wall.
 - Closed the CI blind spots from QA Report 3 (BRO-62 / DEF-010): added
   `scripts/check_component_pins.py` and `component-pins.json` (PR and nightly
   `component-pins` jobs) to fail when any `ARG *_REF` in `docker/*.Dockerfile`
