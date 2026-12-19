@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "name": "graphite-rs-stack-api-single",
+  "description": "graphite-rs-stack api-single profile (BRO-4): graphite-api-rs on the Compose stack with ClickHouse storage, render and tags capabilities. Skips pickle ingest and go-carbon config checks.",
+  "profile": "graphite-web",
+  "oracles": {
+    "expected": "reference-graphite",
+    "clickhouse": "26.3.78.119",
+    "storage-schema": "graphite.metrics"
+  },
+  "capabilities": [
+    "ingest.plaintext",
+    "render",
+    "storage",
+    "tags"
+  ],
+  "carbon": {
+    "plaintext": {
+      "host": "127.0.0.1",
+      "port": 2003
+    }
+  },
+  "render": {
+    "url": "http://127.0.0.1:8080/render",
+    "probe_url": "http://127.0.0.1:8080/readyz",
+    "style": "graphite"
+  },
+  "storage": {
+    "type": "clickhouse-http",
+    "url": "http://127.0.0.1:8123",
+    "database": "graphite",
+    "user_env": "CLICKHOUSE_USER",
+    "password_env": "CLICKHOUSE_PASSWORD",
+    "queries": {
+      "metric_points": {
+        "sql": "SELECT toUnixTimestamp(timestamp) AS ts, value FROM graphite.metrics FINAL WHERE metric = {metric:String} AND timestamp >= toDateTime({from:UInt64}) AND timestamp <= toDateTime({until:UInt64}) ORDER BY timestamp",
+        "timestamp_field": "ts",
+        "value_field": "value"
+      }
+    },
+    "timeout_seconds": 10
+  },
+  "settle_seconds": 2.0,
+  "poll_timeout_seconds": 15.0,
+  "timebase": {
+    "alignment_seconds": 600,
+    "lookback_seconds": 7200
+  }
+}

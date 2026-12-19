@@ -28,6 +28,22 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Refreshed the stack component pins after Wave 2 (BRO-144): `GO_CARBON_RS_REF`
+  to `go-carbon-rs` main `58a7883` (BRO-51 metric-name normalization, BRO-60
+  pickle docs), `GRAPHITE_API_REF` to `graphite-api-rs` main `c549751`
+  (BRO-37 find/expand, BRO-126 tag autocomplete), and `CARBON_RELAY_REF` to
+  `carbon-relay-rs` main `6c124a9` (BRO-63 docs/test prerequisites), with
+  `docs/proof-wall.json` and README pin references updated. Re-ran the
+  golden-signal conformance suite in the `rust-compose` CI job at the new
+  heads for the full stack target (`reports/local/go-carbon-rs.json`, 16/16)
+  and added the BRO-4 api-single (`targets/graphite-rs-stack-api-single.json`,
+  `reports/local/bro4-local-conformance.json`, 13/16 with 3 skipped) and
+  api-legacy (`targets/graphite-rs-stack-api-legacy.json`,
+  `reports/local/bro4-local-legacy-conformance.json`, 11/16 with 5 skipped)
+  profile runs, plus the golden `scripts/verify.py` re-run recorded in
+  `reports/local/bro4-local-graphite-web.json` (ClickHouse 80/80, Rust
+  Graphite API 12/12, graphite-web 12/12). No proof or capability status was
+  upgraded.
 - Synced the `go-carbon-rs` `DROP-CFG-02` refinement manifest source hash
   (`crates/carbon/src/config.rs`) to the BRO-32 branch (`7b0a884`) and
   pointed the proof-wall component `readme_ref` at that branch head until
