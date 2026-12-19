@@ -75,13 +75,47 @@ class DashboardStaticTests(unittest.TestCase):
             self.assertTrue("system.parts" in sql or "graphite.metrics" in sql)
             self.assertNotIn("options", panel["targets"][0])
 
-    def test_dashboard_uses_only_clickhouse_datasource_and_no_credentials(self) -> None:
+    def test_dashboard_has_datasource_variable_and_zero_hardcoded_refs(self) -> None:
+        variable = self.smoke.find_datasource_variable(self.dashboard)
+        self.assertIsNotNone(variable)
+        self.assertEqual("datasource", variable["name"])
+        self.assertEqual("datasource", variable["type"])
+        self.assertEqual("grafana-clickhouse-datasource", variable["query"])
+        self.assertEqual("ClickHouse datasource", variable["label"])
+        self.assertEqual([], self.smoke.datasource_wiring_problems(self.dashboard))
+        self.assertIn("metric_filter", self.smoke.dashboard_defaults(self.dashboard))
+
+        refs = self.smoke.iter_datasource_refs(self.dashboard)
+        self.assertEqual(39, len(refs))
+        for path, ref in refs:
+            self.assertEqual("${datasource}", ref.get("uid"), path)
+            self.assertEqual("grafana-clickhouse-datasource", ref.get("type"), path)
         for panel in self.smoke.query_panels(self.dashboard):
             target = panel["targets"][0]
-            self.assertEqual("clickhouse", target["datasource"]["uid"])
+            self.assertEqual("${datasource}", target["datasource"]["uid"])
             self.assertEqual("grafana-clickhouse-datasource", target["datasource"]["type"])
             self.assertNotIn("grafana-demo", target["rawSql"])
             self.assertNotIn("brownfield-demo", target["rawSql"])
+        serialized = json.dumps(self.dashboard)
+        self.assertNotIn('"uid": "clickhouse"', serialized)
+        self.assertNotIn('"name": "ClickHouse"', serialized)
+
+    def test_datasource_wiring_rejects_hardcoded_uid_or_missing_variable(self) -> None:
+        hardcoded = json.loads(json.dumps(self.dashboard))
+        hardcoded["panels"][1]["targets"][0]["datasource"]["uid"] = "clickhouse"
+        problems = self.smoke.datasource_wiring_problems(hardcoded)
+        self.assertTrue(any("resolve through ${datasource}" in p for p in problems), problems)
+
+        missing_variable = json.loads(json.dumps(self.dashboard))
+        missing_variable["templating"]["list"] = [
+            item
+            for item in missing_variable["templating"]["list"]
+            if item.get("name") != "datasource"
+        ]
+        problems = self.smoke.datasource_wiring_problems(missing_variable)
+        self.assertTrue(
+            any("exactly one datasource template variable" in p for p in problems), problems
+        )
 
 
 class HelperTests(unittest.TestCase):
@@ -91,7 +125,7 @@ class HelperTests(unittest.TestCase):
     def test_interpolate_sql_uses_dashboard_textbox_default_and_escapes(self) -> None:
         dashboard = self.smoke.load_dashboard()
         defaults = self.smoke.dashboard_defaults(dashboard)
-        self.assertEqual({"metric_filter": ""}, defaults)
+        self.assertEqual({"datasource": "", "metric_filter": ""}, defaults)
         lookup = next(
             panel
             for panel in self.smoke.query_panels(dashboard)
@@ -177,35 +211,58 @@ class SmokeLiveFlowTests(unittest.TestCase):
             mapping[sql] = str(panel["title"])
         return mapping
 
-    def _fake_stack(self, *, allow_write: bool = False):
+    def _fake_stack(self, *, allow_write: bool = False, clickhouse_datasources=None):
         default_sql = self._sql_map()
         empty_sql = self._sql_map("metrics_dashboard_smoke_empty")
-        state = {"queries": [], "clickhouse_admin": [], "write_probe": 0}
+        if clickhouse_datasources is None:
+            clickhouse_datasources = [{"uid": "clickhouse", "name": "ClickHouse"}]
+        datasources = {
+            str(item["uid"]): item for item in clickhouse_datasources
+        }
+        state = {
+            "queries": [],
+            "query_datasources": [],
+            "clickhouse_admin": [],
+            "write_probe": 0,
+        }
+
+        def datasource_payload(uid):
+            return {
+                "uid": uid,
+                "name": datasources[uid].get("name", uid),
+                "type": "grafana-clickhouse-datasource",
+                "jsonData": {
+                    "host": "clickhouse",
+                    "port": 8123,
+                    "protocol": "http",
+                    "username": "grafana",
+                    "defaultDatabase": "graphite",
+                },
+            }
 
         def grafana_handler(method, path, headers, body):
             parsed = urllib.parse.urlsplit(path)
             if parsed.path == "/api/health":
                 return 200, {"database": "ok"}
-            if parsed.path == "/api/datasources/uid/clickhouse":
-                return 200, {
-                    "uid": "clickhouse",
-                    "type": "grafana-clickhouse-datasource",
-                    "jsonData": {
-                        "host": "clickhouse",
-                        "port": 8123,
-                        "protocol": "http",
-                        "username": "grafana",
-                        "defaultDatabase": "graphite",
-                    },
-                }
-            if parsed.path == "/api/datasources/uid/clickhouse/health":
-                return 200, {"status": "OK"}
+            if parsed.path == "/api/datasources" and method == "GET":
+                return 200, [datasource_payload(uid) for uid in datasources]
+            if parsed.path.startswith("/api/datasources/uid/"):
+                rest = parsed.path[len("/api/datasources/uid/") :]
+                if rest.endswith("/health"):
+                    uid = rest[: -len("/health")]
+                    if uid in datasources:
+                        return 200, {"status": "OK"}
+                    return 404, {"message": "not found"}
+                if rest in datasources:
+                    return 200, datasource_payload(rest)
+                return 404, {"message": "not found"}
             if parsed.path == "/api/dashboards/uid/clickhouse-incoming":
                 return 200, {"dashboard": self.dashboard, "meta": {"provisioned": True}}
             if parsed.path == "/api/ds/query" and method == "POST":
                 payload = json.loads(body.decode("utf-8"))
                 raw_sql = payload["queries"][0]["rawSql"]
                 state["queries"].append(raw_sql)
+                state["query_datasources"].append(payload["queries"][0]["datasource"])
                 title = default_sql.get(raw_sql) or empty_sql.get(raw_sql)
                 if title is None and "positionCaseInsensitiveUTF8(metric, 'golden')" in raw_sql:
                     title = "Metric lookup / search"
@@ -304,9 +361,16 @@ class SmokeLiveFlowTests(unittest.TestCase):
         self.assertEqual(1, state["write_probe"])
         self.assertTrue(any("CREATE TABLE" in sql for sql in state["clickhouse_admin"]))
         self.assertTrue(any("DROP TABLE IF EXISTS graphite.metrics_dashboard_smoke_empty" in sql for sql in state["clickhouse_admin"]))
+        self.assertEqual("clickhouse", report["datasource_variable"]["resolved_uid"])
+        self.assertEqual(["clickhouse"], report["datasource_variable"]["options"])
+        self.assertTrue(state["query_datasources"])
+        self.assertTrue(
+            all(ds["uid"] == "clickhouse" for ds in state["query_datasources"])
+        )
         for marker in (
             "PASS static",
             "PASS datasource",
+            "PASS datasource_variable",
             "PASS dashboard",
             "PASS seeded_queries",
             "PASS variable_filter",
@@ -314,6 +378,47 @@ class SmokeLiveFlowTests(unittest.TestCase):
             "PASS empty_queries",
         ):
             self.assertIn(marker, output)
+
+    def test_smoke_resolves_variable_to_renamed_datasource(self) -> None:
+        grafana_handler, clickhouse_handler, state = self._fake_stack(
+            clickhouse_datasources=[
+                {"uid": "clickhouse-renamed", "name": "Analytics CH"}
+            ]
+        )
+        code, output, report = self._run_smoke(grafana_handler, clickhouse_handler)
+        self.assertEqual(0, code, output)
+        self.assertEqual(
+            "clickhouse-renamed", report["datasource_variable"]["resolved_uid"]
+        )
+        self.assertEqual(
+            ["clickhouse-renamed"], report["datasource_variable"]["options"]
+        )
+        self.assertTrue(state["query_datasources"])
+        self.assertTrue(
+            all(
+                ds["uid"] == "clickhouse-renamed"
+                for ds in state["query_datasources"]
+            )
+        )
+
+    def test_smoke_lists_and_uses_multiple_clickhouse_datasources(self) -> None:
+        grafana_handler, clickhouse_handler, state = self._fake_stack(
+            clickhouse_datasources=[
+                {"uid": "ch-zeta", "name": "Zeta ClickHouse"},
+                {"uid": "ch-alpha", "name": "Alpha ClickHouse"},
+            ]
+        )
+        code, output, report = self._run_smoke(grafana_handler, clickhouse_handler)
+        self.assertEqual(0, code, output)
+        self.assertEqual(
+            ["ch-alpha", "ch-zeta"], report["datasource_variable"]["options"]
+        )
+        self.assertEqual(
+            "ch-alpha", report["datasource_variable"]["resolved_uid"]
+        )
+        self.assertTrue(
+            all(ds["uid"] == "ch-alpha" for ds in state["query_datasources"])
+        )
 
     def test_smoke_fails_when_grafana_user_can_write(self) -> None:
         grafana_handler, clickhouse_handler, state = self._fake_stack(allow_write=True)
@@ -399,11 +504,13 @@ class VerifyIntegrationTests(unittest.TestCase):
                 "now-6h",
                 "now",
                 {"metric_filter": "cpu"},
+                "renamed-ch",
             )
         self.assertEqual([], problems)
         self.assertEqual(1, len(seen))
         raw_sql = seen[0]["queries"][0]["rawSql"]
         self.assertIn("positionCaseInsensitiveUTF8(metric, 'cpu')", raw_sql)
+        self.assertEqual("renamed-ch", seen[0]["queries"][0]["datasource"]["uid"])
         self.assertEqual("grafana-clickhouse-datasource", seen[0]["queries"][0]["datasource"]["type"])
 
     def test_verify_clickhouse_panel_branch_reports_column_mismatch(self) -> None:
@@ -424,7 +531,14 @@ class VerifyIntegrationTests(unittest.TestCase):
 
         with serve_http(handler) as url:
             problems = self.verify.query_grafana_panel(
-                url, {}, "clickhouse", self.panel, "now-6h", "now", {"metric_filter": ""}
+                url,
+                {},
+                "clickhouse",
+                self.panel,
+                "now-6h",
+                "now",
+                {"metric_filter": ""},
+                "clickhouse",
             )
         self.assertTrue(problems)
         self.assertIn("columns", problems[0])

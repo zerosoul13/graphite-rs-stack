@@ -13,9 +13,13 @@ import urllib.parse
 from typing import Any, Callable, Iterable
 
 from clickhouse_dashboard_smoke import (
+    DATASOURCE_REF,
+    DATASOURCE_TYPE,
+    DATASOURCE_VAR,
     PANEL_EXPECTATIONS as CLICKHOUSE_PANEL_EXPECTATIONS,
     build_query_payload as build_clickhouse_query_payload,
     dashboard_defaults as clickhouse_dashboard_defaults,
+    datasource_wiring_problems as clickhouse_datasource_wiring_problems,
     evaluate_result as evaluate_clickhouse_result,
     interpolate_sql as interpolate_clickhouse_sql,
 )
@@ -633,6 +637,7 @@ def query_grafana_panel(
     time_from: str,
     time_to: str,
     variables: dict[str, str] | None = None,
+    datasource_uid: str | None = None,
 ) -> list[str]:
     if kind == "clickhouse":
         title = str(panel.get("title", ""))
@@ -642,13 +647,32 @@ def query_grafana_panel(
         targets = panel.get("targets") or []
         if len(targets) != 1:
             return ["clickhouse panel must have exactly one SQL target"]
+        target_ds = targets[0].get("datasource") or panel.get("datasource")
+        allowed_uids = {DATASOURCE_REF}
+        if datasource_uid:
+            allowed_uids.add(str(datasource_uid))
+        if not (
+            isinstance(target_ds, dict)
+            and target_ds.get("uid") in allowed_uids
+            and target_ds.get("type") == DATASOURCE_TYPE
+        ):
+            return [
+                f"panel {title!r} datasource must resolve through ${{{DATASOURCE_VAR}}}"
+            ]
+        if not datasource_uid:
+            return [
+                f"panel {title!r} needs a live {DATASOURCE_TYPE} datasource to resolve "
+                f"${{{DATASOURCE_VAR}}}"
+            ]
         try:
             sql = interpolate_clickhouse_sql(
                 str(targets[0].get("rawSql", "")), variables or {}
             )
         except Exception as error:  # noqa: BLE001 - report as panel problem
             return [f"SQL interpolation failed: {error}"]
-        payload = build_clickhouse_query_payload(panel, sql, time_from, time_to)
+        payload = build_clickhouse_query_payload(
+            panel, sql, time_from, time_to, datasource_uid=datasource_uid
+        )
         response = http_request(
             f"{grafana_url}/api/ds/query",
             method="POST",
@@ -764,18 +788,26 @@ def check_grafana(
             for name, expected_type in (
                 ("graphite", "graphite"),
                 ("prometheus", "prometheus"),
-                ("clickhouse", "grafana-clickhouse-datasource"),
             )
             if name not in datasources
             or datasources[name].get("type") != expected_type
         ]
+        clickhouse_uids = sorted(
+            uid
+            for uid, item in datasources.items()
+            if item.get("type") == DATASOURCE_TYPE
+        )
+        if not clickhouse_uids:
+            problems.append(
+                f"no {DATASOURCE_TYPE} datasource provisioned to resolve ${{{DATASOURCE_VAR}}}"
+            )
         if not problems:
             break
         if time.monotonic() >= deadline:
             raise CheckFailure("; ".join(problems))
         time.sleep(2.0)
 
-    pending_health = {"graphite", "prometheus", "clickhouse"}
+    pending_health = {"graphite", "prometheus", *clickhouse_uids}
     health_errors: dict[str, str] = {}
     deadline = time.monotonic() + 60.0
     while pending_health:
@@ -841,6 +873,16 @@ def check_grafana(
                     if kind == "clickhouse"
                     else {}
                 )
+                datasource_uid = None
+                if kind == "clickhouse":
+                    wiring = clickhouse_datasource_wiring_problems(
+                        payload["dashboard"], resolved_uid=clickhouse_uids[0]
+                    )
+                    require(
+                        not wiring,
+                        f"dashboard {uid} datasource wiring: " + "; ".join(wiring),
+                    )
+                    datasource_uid = clickhouse_uids[0]
                 for panel in queryable_panels:
                     panels.append(
                         {
@@ -850,6 +892,7 @@ def check_grafana(
                             "from": time_from,
                             "to": time_to,
                             "variables": variables,
+                            "datasource_uid": datasource_uid,
                             "key": f"{uid}:{panel.get('title', panel.get('id'))}",
                         }
                     )
@@ -877,6 +920,7 @@ def check_grafana(
                     item["from"],
                     item["to"],
                     item.get("variables"),
+                    item.get("datasource_uid"),
                 )
             except Exception as error:  # noqa: BLE001 - retry until scraped
                 problems = [str(error)]
@@ -899,7 +943,8 @@ def check_grafana(
         f"Graphite, Prometheus, and ClickHouse datasources are healthy; provisioned "
         f"dashboards returned data for all {counts['graphite-golden']} graphite-golden, "
         f"{counts['stack-health']} stack-health, and {counts['clickhouse-incoming']} "
-        f"clickhouse-incoming query panels."
+        f"clickhouse-incoming query panels; dashboard variable ${{{DATASOURCE_VAR}}} "
+        f"resolved to {clickhouse_uids[0]}."
     )
 
 

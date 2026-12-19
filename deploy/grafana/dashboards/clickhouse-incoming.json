@@ -12,7 +12,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "gridPos": {
         "h": 8,
@@ -27,7 +27,7 @@
           "showLineNumbers": false,
           "showMiniMap": false
         },
-        "content": "### ClickHouse incoming data \u2014 live view over `graphite.metrics`\n\nEvery number on this dashboard is **computed by live SQL** over `graphite.metrics` and ClickHouse table metadata (`system.parts`, `system.tables`), through the provisioned read-only `clickhouse` datasource. The DB user is `grafana`: `SELECT` on `graphite.*`, `system.parts`, and `system.tables` only. No benchmark number is hard-coded here.\n\n**Why this is a visible win**\n- **One SQL table instead of a Whisper file tree.** Incoming rows land in `graphite.metrics` as raw columnar rows; volume, freshness, active metrics, top metrics, and recent rows are all plain SQL over that one table \u2014 no `.wsp` files to walk per metric.\n- **Compression and footprint are observable.** Compression ratio, on-disk bytes, and uncompressed bytes are read from `system.parts` for the active parts of `graphite.metrics`.\n- **Retention is declarative.** The table's 30-day TTL is read live from `system.tables` in the table-definition panel.\n- **Freshness is directly queryable.** Ingest lag (`now() - max(received_at)`) and latest timestamp age come from the same table.\n\n**Honest caveats**\n- This is a **single-node demo stack with a small seeded dataset** (`make demo` sends 80 golden points). On tiny parts the live compression ratio can be **below 1\u00d7** because part headers/metadata dominate; treat it as a live observation, not a benchmark.\n- `ReplacingMergeTree(received_at)` does **not** guarantee exact deduplication at read time: duplicate `(metric, timestamp)` rows can exist until a background merge collapses them. `count()` counts stored rows; `uniqExact(metric, timestamp)` counts unique points. Wide scans here avoid `FINAL`.\n- **New metrics** means first seen within the selected window inside the retained 30-day lookback, not full history.\n- Measured ingest/query comparisons against a Whisper baseline are in `docs/showcase.md` (BRO-26 loadtest showcase); they are host-specific measurements, not a claim about this demo dataset. Grafana's query inspector shows per-panel SQL timing.",
+        "content": "### ClickHouse incoming data \u2014 live view over `graphite.metrics`\n\nEvery number on this dashboard is **computed by live SQL** over `graphite.metrics` and ClickHouse table metadata (`system.parts`, `system.tables`), through the dashboard's selected ClickHouse datasource variable (the provisioned read-only datasource). The DB user is `grafana`: `SELECT` on `graphite.*`, `system.parts`, and `system.tables` only. No benchmark number is hard-coded here.\n\n**Why this is a visible win**\n- **One SQL table instead of a Whisper file tree.** Incoming rows land in `graphite.metrics` as raw columnar rows; volume, freshness, active metrics, top metrics, and recent rows are all plain SQL over that one table \u2014 no `.wsp` files to walk per metric.\n- **Compression and footprint are observable.** Compression ratio, on-disk bytes, and uncompressed bytes are read from `system.parts` for the active parts of `graphite.metrics`.\n- **Retention is declarative.** The table's 30-day TTL is read live from `system.tables` in the table-definition panel.\n- **Freshness is directly queryable.** Ingest lag (`now() - max(received_at)`) and latest timestamp age come from the same table.\n\n**Honest caveats**\n- This is a **single-node demo stack with a small seeded dataset** (`make demo` sends 80 golden points). On tiny parts the live compression ratio can be **below 1\u00d7** because part headers/metadata dominate; treat it as a live observation, not a benchmark.\n- `ReplacingMergeTree(received_at)` does **not** guarantee exact deduplication at read time: duplicate `(metric, timestamp)` rows can exist until a background merge collapses them. `count()` counts stored rows; `uniqExact(metric, timestamp)` counts unique points. Wide scans here avoid `FINAL`.\n- **New metrics** means first seen within the selected window inside the retained 30-day lookback, not full history.\n- Measured ingest/query comparisons against a Whisper baseline are in `docs/showcase.md` (BRO-26 loadtest showcase); they are host-specific measurements, not a claim about this demo dataset. Grafana's query inspector shows per-panel SQL timing.",
         "mode": "markdown"
       },
       "title": "What you're looking at / why it's a win",
@@ -36,7 +36,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Uncompressed \u00f7 compressed bytes from active data-bearing parts of graphite.metrics in system.parts. Live value; tiny demo parts can compress below 1\u00d7.",
       "fieldConfig": {
@@ -83,7 +83,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -98,7 +98,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "sum(bytes_on_disk) for active data-bearing parts of graphite.metrics, from system.parts. Live value, not a benchmark.",
       "fieldConfig": {
@@ -144,7 +144,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -159,7 +159,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "sum(data_uncompressed_bytes) for active data-bearing parts of graphite.metrics, from system.parts. Live value.",
       "fieldConfig": {
@@ -205,7 +205,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -220,7 +220,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Unique (metric, timestamp) points in the selected window: uniqExact(metric, timestamp). ReplacingMergeTree merges may not have collapsed raw duplicates yet.",
       "fieldConfig": {
@@ -266,7 +266,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -281,7 +281,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Distinct metric names stored in the selected window (timestamp-based).",
       "fieldConfig": {
@@ -327,7 +327,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -342,7 +342,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Stored rows in the selected window: count(). ReplacingMergeTree(received_at) may collapse duplicate (metric, timestamp) rows during background merges, so this can be >= unique points.",
       "fieldConfig": {
@@ -388,7 +388,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -403,7 +403,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Seconds since the newest received_at in the selected time range (received_at filter). Null when the range has no rows.",
       "fieldConfig": {
@@ -450,7 +450,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -465,7 +465,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Newest received_at in the selected time range, formatted UTC; reports 'no rows in range' when empty.",
       "fieldConfig": {
@@ -510,7 +510,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -525,7 +525,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Seconds since the newest event timestamp in the selected time range (timestamp filter). Null when the range has no rows.",
       "fieldConfig": {
@@ -572,7 +572,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -587,7 +587,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Newest event timestamp in the selected time range, formatted UTC; reports 'no rows in range' when empty.",
       "fieldConfig": {
@@ -632,7 +632,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -647,7 +647,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "count() per $__timeInterval_ms(received_at) bucket divided by $__interval_s. Counts stored rows by arrival time; background ReplacingMergeTree merges can reduce duplicate rows.",
       "fieldConfig": {
@@ -713,7 +713,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 0,
@@ -728,7 +728,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "uniqExact(metric, timestamp) per $__timeInterval(timestamp) bucket, normalised to points per minute by event timestamp. Explicitly deduplicates (metric, timestamp) within each bucket.",
       "fieldConfig": {
@@ -794,7 +794,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 0,
@@ -809,7 +809,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Distinct metric names received in each $__timeInterval_ms(received_at) bucket.",
       "fieldConfig": {
@@ -875,7 +875,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 0,
@@ -890,7 +890,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Metrics whose earliest received_at within the retained window falls in each bucket. The lookback is explicitly bounded to 30 days before $__timeFrom() because of the table TTL, not full history.",
       "fieldConfig": {
@@ -956,7 +956,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 0,
@@ -971,7 +971,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Top 15 metrics in the selected timestamp window by unique points (uniqExact(timestamp) per metric), with raw row count and average value. LIMIT 15.",
       "fieldConfig": {
@@ -1047,7 +1047,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -1062,7 +1062,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Most recently received raw rows in the selected received_at window. Raw rows can include duplicate (metric, timestamp) pairs until ReplacingMergeTree merges collapse them. LIMIT 50.",
       "fieldConfig": {
@@ -1138,7 +1138,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -1153,7 +1153,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Case-insensitive substring search over metric names in the selected timestamp window, driven by the metric_filter text-box variable (empty matches all). LIMIT 25. Grafana query inspector shows panel timing.",
       "fieldConfig": {
@@ -1217,7 +1217,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -1232,7 +1232,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Active data-bearing parts (rows > 0) for graphite.metrics: part count, rows, on-disk / uncompressed / compressed bytes, compression ratio, and oldest/newest part timestamp. Read from ClickHouse metadata, not a benchmark.",
       "fieldConfig": {
@@ -1308,7 +1308,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -1323,7 +1323,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "clickhouse"
+        "uid": "${datasource}"
       },
       "description": "Live DDL metadata from system.tables: engine, partition key, sorting key, and the table's TTL clause (30-day retention). The engine's ReplacingMergeTree(received_at) dedup semantics are described honestly in the header panel.",
       "fieldConfig": {
@@ -1374,7 +1374,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "clickhouse"
+            "uid": "${datasource}"
           },
           "editorType": "sql",
           "format": 1,
@@ -1396,6 +1396,21 @@
   ],
   "templating": {
     "list": [
+      {
+        "current": {},
+        "description": "Lists every provisioned grafana-clickhouse-datasource; all panels resolve their datasource through this variable.",
+        "hide": 0,
+        "includeAll": false,
+        "label": "ClickHouse datasource",
+        "multi": false,
+        "name": "datasource",
+        "options": [],
+        "query": "grafana-clickhouse-datasource",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "type": "datasource"
+      },
       {
         "current": {
           "selected": true,

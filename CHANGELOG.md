@@ -51,6 +51,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   silently accepted, and the oracle adapter now records binary (PNG) response
   bodies without crashing.
 
+- ClickHouse incoming-data dashboard datasource variable (BRO-95): the dashboard now
+  defines one `datasource` template variable (label "ClickHouse datasource", plugin
+  `grafana-clickhouse-datasource`) and all 20 panels / 19 query targets resolve through
+  `${datasource}`, with zero hardcoded ClickHouse datasource uid or name references in
+  `deploy/grafana/dashboards/clickhouse-incoming.json`. `scripts/clickhouse_dashboard_smoke.py`,
+  `scripts/verify.py`, and `tests/test_clickhouse_dashboard.py` assert the variable
+  wiring and resolve it against Grafana's live ClickHouse datasource list, including
+  renamed-uid and multiple-datasource cases. The stack provisions the dashboard into
+  Grafana on `make up` / `make demo`, and both CI stack jobs exercise it live on the
+  Compose/Podman stack.
 - Metrics contract §3.3 now defines ingest accepted-vs-rejected accounting
   precisely (DEF-011): `brownfield_ingest_points_accepted_total` counts only
   points that passed receiver parse and pipeline validation and were queued

@@ -187,13 +187,17 @@ curl -s 'http://localhost:8123/' --data-binary \
 #### ClickHouse Incoming Data dashboard — live SQL, honest wins
 
 Open <http://localhost:3000/d/clickhouse-incoming/clickhouse-incoming-data>
-(`uid: clickhouse-incoming`, provisioned from
-`deploy/grafana/dashboards/clickhouse-incoming.json`). The stack also provisions a
-read-only ClickHouse datasource (`uid: clickhouse`,
-`type: grafana-clickhouse-datasource`): the Grafana image pins plugin `4.26.0` at
-build time in `deploy/grafana/Dockerfile`, and `deploy/clickhouse/init/002-grafana-user.sh`
-creates the ClickHouse user `grafana` with `SELECT` on `graphite.*`,
-`system.parts`, and `system.tables` only.
+(`uid: clickhouse-incoming`, provisioned and deployed into Grafana by the stack from
+`deploy/grafana/dashboards/clickhouse-incoming.json`). Every panel and query target
+resolves its datasource through the dashboard's `datasource` template variable
+(label **ClickHouse datasource**, type `datasource`, plugin
+`grafana-clickhouse-datasource`), which lists all provisioned ClickHouse datasources
+and auto-selects the one available; the dashboard JSON contains no hardcoded
+ClickHouse datasource uid or name. The stack provisions a read-only ClickHouse
+datasource (`type: grafana-clickhouse-datasource`): the Grafana image pins plugin
+`4.26.0` at build time in `deploy/grafana/Dockerfile`, and
+`deploy/clickhouse/init/002-grafana-user.sh` creates the ClickHouse user `grafana`
+with `SELECT` on `graphite.*`, `system.parts`, and `system.tables` only.
 
 What the 20 panels show (19 live SQL queries plus a cover/caveat text panel; default
 `now-6h`, refresh `10s`):
@@ -228,13 +232,19 @@ read-only datasource — nothing is hard-coded. The dashboard states its own cav
   unique points; wide scans here avoid `FINAL`.
 - "New metrics" is bounded to the retained 30-day window, not all history.
 
-**Verification:** `make verify` adds the ClickHouse datasource health check and executes
-every `clickhouse-incoming` panel through Grafana `/api/ds/query`. `make
+**Verification:** `make verify` checks the ClickHouse datasource health, asserts the
+dashboard's `datasource` variable wiring with zero hardcoded datasource refs, resolves
+the variable against Grafana's ClickHouse datasource list, and executes every
+`clickhouse-incoming` panel through Grafana `/api/ds/query`. `make
 clickhouse-dashboard-smoke` runs `scripts/clickhouse_dashboard_smoke.py`, which validates
-the provisioning/dashboard/plugin/init wiring, executes all 19 SQL panels on seeded data,
-proves the `grafana` user cannot `CREATE TABLE`, then reruns every query against a
-temporary empty table to prove the empty state returns HTTP 200 without errors. Unit
-tests are in `tests/test_clickhouse_dashboard.py`; both CI stack jobs run the smoke target.
+the variable/provisioning/plugin/init wiring, discovers ClickHouse datasources via
+Grafana `/api/datasources` and resolves `${datasource}` to them, executes all 19 SQL
+panels on seeded data, proves the `grafana` user cannot `CREATE TABLE`, then reruns
+every query against a temporary empty table to prove the empty state returns HTTP 200
+without errors. Unit tests cover renamed and multiple ClickHouse datasources to prove
+resolution never depends on the literal `clickhouse` uid. Unit tests are in
+`tests/test_clickhouse_dashboard.py`; both CI stack jobs run the smoke target against the
+live provisioned stack.
 
 ### 5. A cutover kit for moving a real deployment over
 

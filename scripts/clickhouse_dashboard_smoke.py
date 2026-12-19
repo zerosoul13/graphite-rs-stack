@@ -50,7 +50,8 @@ GRAFANA_USER_INIT = ROOT / "deploy" / "clickhouse" / "init" / "002-grafana-user.
 COMPOSE_PATH = ROOT / "compose.yaml"
 
 DATASOURCE_TYPE = "grafana-clickhouse-datasource"
-DATASOURCE_UID = "clickhouse"
+DATASOURCE_VAR = "datasource"
+DATASOURCE_REF = "${datasource}"
 DASHBOARD_UID = "clickhouse-incoming"
 PLUGIN_VERSION = "4.26.0"
 
@@ -176,6 +177,152 @@ def dashboard_defaults(dashboard: Mapping[str, Any]) -> Dict[str, str]:
     return variables
 
 
+def find_datasource_variable(dashboard: Mapping[str, Any]) -> Optional[Mapping[str, Any]]:
+    templating = dashboard.get("templating", {})
+    items = templating.get("list", []) if isinstance(templating, dict) else []
+    for item in items:
+        if (
+            isinstance(item, dict)
+            and item.get("name") == DATASOURCE_VAR
+            and item.get("type") == "datasource"
+        ):
+            return item
+    return None
+
+
+def iter_datasource_refs(node: Any, path: str = "") -> List[Tuple[str, Any]]:
+    refs: List[Tuple[str, Any]] = []
+    if isinstance(node, dict):
+        if "datasource" in node:
+            refs.append((path or "/", node["datasource"]))
+        for key, value in node.items():
+            if key == "datasource":
+                continue
+            refs.extend(iter_datasource_refs(value, f"{path}/{key}"))
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            refs.extend(iter_datasource_refs(value, f"{path}/{index}"))
+    return refs
+
+
+def datasource_wiring_problems(
+    dashboard: Mapping[str, Any], *, resolved_uid: Optional[str] = None
+) -> List[str]:
+    """Checks for the dashboard datasource variable and refs.
+
+    With no ``resolved_uid`` (static file check) every reference must be the
+    literal ``${datasource}`` and no ClickHouse uid/name may appear. When a live
+    dashboard is inspected, allow Grafana to have materialised the resolved uid.
+    """
+    problems: List[str] = []
+
+    def need(condition: bool, message: str) -> None:
+        if not condition:
+            problems.append(message)
+
+    allowed_uids = {DATASOURCE_REF}
+    if resolved_uid:
+        allowed_uids.add(str(resolved_uid))
+
+    templating = dashboard.get("templating", {})
+    items = templating.get("list", []) if isinstance(templating, dict) else []
+    if not isinstance(items, list):
+        items = []
+    datasource_vars = [
+        item
+        for item in items
+        if isinstance(item, dict) and item.get("type") == "datasource"
+    ]
+    named = [
+        item
+        for item in items
+        if isinstance(item, dict) and item.get("name") == DATASOURCE_VAR
+    ]
+    need(
+        len(datasource_vars) == 1,
+        f"dashboard must define exactly one datasource template variable (found {len(datasource_vars)})",
+    )
+    need(
+        len(named) == 1,
+        f"dashboard must define a datasource template variable named {DATASOURCE_VAR!r}",
+    )
+    if named:
+        variable = named[0]
+        need(
+            variable.get("type") == "datasource",
+            f"template variable {DATASOURCE_VAR!r} must be type 'datasource'",
+        )
+        need(
+            variable.get("query") == DATASOURCE_TYPE,
+            f"template variable {DATASOURCE_VAR!r} must list plugin {DATASOURCE_TYPE!r}",
+        )
+        need(
+            variable.get("includeAll") in (False, None),
+            f"template variable {DATASOURCE_VAR!r} must not include an All option",
+        )
+        current = variable.get("current")
+        if isinstance(current, dict):
+            for key in ("value", "text"):
+                value = current.get(key)
+                allowed_values = {None, ""}
+                if resolved_uid:
+                    allowed_values.add(str(resolved_uid))
+                need(
+                    value in allowed_values,
+                    f"template variable {DATASOURCE_VAR!r} must not hardcode current {key} {value!r}",
+                )
+    metric_filters = [
+        item
+        for item in items
+        if isinstance(item, dict)
+        and item.get("name") == "metric_filter"
+        and item.get("type") == "textbox"
+    ]
+    need(len(metric_filters) == 1, "dashboard must keep the metric_filter textbox variable")
+
+    refs = iter_datasource_refs(dashboard)
+    need(bool(refs), "dashboard has no datasource references")
+    for path, ref in refs:
+        need(
+            isinstance(ref, dict)
+            and ref.get("uid") in allowed_uids
+            and ref.get("type") == DATASOURCE_TYPE,
+            f"datasource reference at {path} must resolve through ${{{DATASOURCE_VAR}}} "
+            f"as {DATASOURCE_TYPE}, got {ref!r}",
+        )
+
+    for panel in iter_panels(dashboard.get("panels", [])):
+        title = str(panel.get("title", "?"))
+        panel_ds = panel.get("datasource")
+        need(
+            isinstance(panel_ds, dict)
+            and panel_ds.get("uid") in allowed_uids
+            and panel_ds.get("type") == DATASOURCE_TYPE,
+            f"panel {title!r} datasource must resolve through ${{{DATASOURCE_VAR}}}",
+        )
+        for index, target in enumerate(panel.get("targets") or []):
+            target_ds = target.get("datasource") if isinstance(target, dict) else None
+            need(
+                isinstance(target_ds, dict)
+                and target_ds.get("uid") in allowed_uids
+                and target_ds.get("type") == DATASOURCE_TYPE,
+                f"panel {title!r} target {index} datasource must resolve through "
+                f"${{{DATASOURCE_VAR}}}",
+            )
+
+    if resolved_uid is None:
+        serialized = json.dumps(dashboard, sort_keys=True)
+        need(
+            re.search(r'"uid"\s*:\s*"clickhouse"', serialized) is None,
+            "dashboard JSON hardcodes the ClickHouse datasource uid 'clickhouse'",
+        )
+        need(
+            re.search(r'"name"\s*:\s*"ClickHouse"', serialized) is None,
+            "dashboard JSON hardcodes the ClickHouse datasource name 'ClickHouse'",
+        )
+    return problems
+
+
 def _singlequote(value: str) -> str:
     # Matches Grafana's SingleQuote variable formatter.
     return "'" + value.replace("'", "\\'") + "'"
@@ -206,13 +353,25 @@ def rewrite_for_empty_table(sql: str, table: str) -> str:
 
 
 def build_query_payload(
-    panel: Mapping[str, Any], sql: str, time_from: str, time_to: str
+    panel: Mapping[str, Any],
+    sql: str,
+    time_from: str,
+    time_to: str,
+    *,
+    datasource_uid: Optional[str] = None,
 ) -> Dict[str, Any]:
     targets = panel.get("targets") or []
     require(bool(targets), f"panel {panel.get('title')!r} has no query targets")
     target = targets[0]
     datasource = target.get("datasource") or panel.get("datasource")
     require(isinstance(datasource, dict), f"panel {panel.get('title')!r} has no datasource")
+    if datasource.get("uid") == DATASOURCE_REF:
+        require(
+            bool(datasource_uid),
+            f"panel {panel.get('title')!r} needs a resolved uid for ${{{DATASOURCE_VAR}}}",
+        )
+        datasource = dict(datasource)
+        datasource["uid"] = str(datasource_uid)
     query: Dict[str, Any] = {
         "refId": target.get("refId", "A"),
         "datasource": datasource,
@@ -358,6 +517,8 @@ def validate_static_files(dashboard: Mapping[str, Any]) -> List[str]:
     need(bool(dashboard.get("refresh")), "dashboard refresh is missing")
     need(isinstance(dashboard.get("time"), dict), "dashboard time range is missing")
 
+    problems.extend(datasource_wiring_problems(dashboard))
+
     panels = iter_panels(dashboard.get("panels", []))
     text_panels = [panel for panel in panels if panel.get("type") == "text"]
     need(bool(text_panels), "dashboard needs a text panel with win/caveat context")
@@ -381,13 +542,6 @@ def validate_static_files(dashboard: Mapping[str, Any]) -> List[str]:
         if not targets:
             continue
         target = targets[0]
-        datasource = target.get("datasource") or panel.get("datasource")
-        need(
-            isinstance(datasource, dict)
-            and datasource.get("uid") == DATASOURCE_UID
-            and datasource.get("type") == DATASOURCE_TYPE,
-            f"panel {title!r} must use the clickhouse datasource",
-        )
         need(target.get("editorType") == "sql", f"panel {title!r} must use SQL editor")
         need(
             str(target.get("pluginVersion", "")) == PLUGIN_VERSION,
@@ -415,8 +569,11 @@ def validate_static_files(dashboard: Mapping[str, Any]) -> List[str]:
 
     # Provisioned datasource and plugin/user wiring.
     datasources_text = DATASOURCES_PATH.read_text(encoding="utf-8")
+    need(
+        re.search(r"^\s*uid:\s*\S+", datasources_text, re.MULTILINE) is not None,
+        "datasources.yml must declare a datasource uid",
+    )
     for needle in (
-        f"uid: {DATASOURCE_UID}",
         f"type: {DATASOURCE_TYPE}",
         "host: $CLICKHOUSE_GRAFANA_HOST",
         "username: ${CLICKHOUSE_GRAFANA_USER}",
@@ -459,36 +616,97 @@ def validate_static_files(dashboard: Mapping[str, Any]) -> List[str]:
     return problems
 
 
-def check_live_datasource(grafana_url: str, auth: Mapping[str, str], timeout: float) -> Dict[str, Any]:
-    def lookup() -> Dict[str, Any]:
+def list_clickhouse_datasources(
+    grafana_url: str, auth: Mapping[str, str], timeout: float
+) -> List[Dict[str, Any]]:
+    """List every ClickHouse datasource Grafana exposes, mirroring what the
+    dashboard's datasource template variable enumerates."""
+
+    def lookup() -> List[Dict[str, Any]]:
         status, payload, text = request_json(
-            f"{grafana_url}/api/datasources/uid/{DATASOURCE_UID}",
+            f"{grafana_url}/api/datasources",
             auth=auth,
             timeout=10.0,
         )
-        require(status == 200 and isinstance(payload, dict), f"datasource lookup HTTP {status}: {text[:300]}")
+        require(
+            status == 200 and isinstance(payload, list),
+            f"datasource list HTTP {status}: {text[:300]}",
+        )
+        matches = [
+            item
+            for item in payload
+            if isinstance(item, dict)
+            and item.get("type") == DATASOURCE_TYPE
+            and item.get("uid")
+        ]
+        require(
+            bool(matches),
+            f"no provisioned {DATASOURCE_TYPE} datasource is available to resolve "
+            f"${{{DATASOURCE_VAR}}}",
+        )
+        return matches
+
+    return wait_for("ClickHouse datasource provisioning", lookup, timeout)
+
+
+def check_live_datasource(
+    grafana_url: str, auth: Mapping[str, str], timeout: float
+) -> Dict[str, Any]:
+    matches = list_clickhouse_datasources(grafana_url, auth, timeout)
+    ordered = sorted(
+        matches,
+        key=lambda item: (str(item.get("name", "")), str(item.get("uid", ""))),
+    )
+    resolved_uid = str(ordered[0]["uid"])
+
+    def lookup() -> Dict[str, Any]:
+        status, payload, text = request_json(
+            f"{grafana_url}/api/datasources/uid/{urllib.parse.quote(resolved_uid, safe='')}",
+            auth=auth,
+            timeout=10.0,
+        )
+        require(
+            status == 200 and isinstance(payload, dict),
+            f"datasource lookup HTTP {status}: {text[:300]}",
+        )
         return payload
 
     datasource = wait_for("ClickHouse datasource provisioning", lookup, timeout)
-    require(datasource.get("uid") == DATASOURCE_UID, "datasource uid mismatch")
-    require(datasource.get("type") == DATASOURCE_TYPE, f"datasource type is {datasource.get('type')!r}")
+    require(datasource.get("uid") == resolved_uid, "datasource uid mismatch")
+    require(
+        datasource.get("type") == DATASOURCE_TYPE,
+        f"datasource type is {datasource.get('type')!r}",
+    )
     json_data = datasource.get("jsonData") or {}
     require(bool(json_data.get("host")), "datasource host is empty")
     require(bool(json_data.get("username")), "datasource username is empty")
-    require(str(json_data.get("protocol", "http")) == "http", "datasource protocol must be http")
+    require(
+        str(json_data.get("protocol", "http")) == "http",
+        "datasource protocol must be http",
+    )
 
     def healthy() -> Dict[str, Any]:
         status, payload, text = request_json(
-            f"{grafana_url}/api/datasources/uid/{DATASOURCE_UID}/health",
+            f"{grafana_url}/api/datasources/uid/{urllib.parse.quote(resolved_uid, safe='')}/health",
             auth=auth,
             timeout=15.0,
         )
-        require(status == 200 and isinstance(payload, dict), f"datasource health HTTP {status}: {text[:300]}")
-        require(payload.get("status") == "OK", f"datasource health is {payload.get('status')!r}: {payload.get('message', '')}")
+        require(
+            status == 200 and isinstance(payload, dict),
+            f"datasource health HTTP {status}: {text[:300]}",
+        )
+        require(
+            payload.get("status") == "OK",
+            f"datasource health is {payload.get('status')!r}: {payload.get('message', '')}",
+        )
         return payload
 
     wait_for("ClickHouse datasource health", healthy, timeout)
-    return datasource
+    return {
+        "datasource": datasource,
+        "resolved_uid": resolved_uid,
+        "options": [str(item.get("uid")) for item in ordered],
+    }
 
 
 def check_live_dashboard(
@@ -521,6 +739,7 @@ def run_dashboard_phase(
     time_from: str,
     time_to: str,
     phase: str,
+    datasource_uid: Optional[str] = None,
     rewrite_table: Optional[str] = None,
 ) -> Tuple[List[Dict[str, Any]], List[str]]:
     results: List[Dict[str, Any]] = []
@@ -535,7 +754,9 @@ def run_dashboard_phase(
         sql = interpolate_sql(str(target.get("rawSql", "")), variables)
         if rewrite_table:
             sql = rewrite_for_empty_table(sql, rewrite_table)
-        payload = build_query_payload(panel, sql, time_from, time_to)
+        payload = build_query_payload(
+            panel, sql, time_from, time_to, datasource_uid=datasource_uid
+        )
         started = time.monotonic()
         try:
             status, response, text = request_json(
@@ -688,15 +909,48 @@ def run(args: argparse.Namespace) -> Tuple[int, Dict[str, Any]]:
 
         wait_for("ClickHouse", clickhouse_ping, args.wait_seconds)
 
-        datasource = check_live_datasource(grafana_url, auth, args.wait_seconds)
+        discovery = check_live_datasource(grafana_url, auth, args.wait_seconds)
+        datasource = discovery["datasource"]
+        resolved_uid = discovery["resolved_uid"]
+        datasource_options = discovery["options"]
         record(
             "datasource",
-            f"{DATASOURCE_UID} ({datasource.get('type')}) healthy at {datasource.get('jsonData', {}).get('host')}:"
+            f"{resolved_uid} ({datasource.get('type')}) healthy at {datasource.get('jsonData', {}).get('host')}:"
             f"{datasource.get('jsonData', {}).get('port')} as {datasource.get('jsonData', {}).get('username')}",
         )
 
         live_dashboard = check_live_dashboard(grafana_url, auth, args.wait_seconds)
         require(live_dashboard.get("uid") == DASHBOARD_UID, "live dashboard uid mismatch")
+        live_problems = datasource_wiring_problems(
+            live_dashboard, resolved_uid=resolved_uid
+        )
+        if live_problems:
+            raise SmokeFailure(
+                "live dashboard datasource wiring invalid: " + "; ".join(live_problems)
+            )
+        live_variable = find_datasource_variable(live_dashboard)
+        if live_variable is None:
+            raise SmokeFailure(
+                f"live dashboard has no {DATASOURCE_VAR!r} datasource template variable"
+            )
+        require(
+            resolved_uid in datasource_options,
+            f"resolved datasource {resolved_uid!r} is not in variable options {datasource_options!r}",
+        )
+        report["datasource_variable"] = {
+            "name": DATASOURCE_VAR,
+            "type": live_variable.get("type"),
+            "plugin": live_variable.get("query"),
+            "label": live_variable.get("label"),
+            "resolved_uid": resolved_uid,
+            "options": datasource_options,
+        }
+        record(
+            "datasource_variable",
+            f"template variable {DATASOURCE_VAR!r} (type datasource, plugin {DATASOURCE_TYPE}) "
+            f"lists {len(datasource_options)} ClickHouse datasource(s) {datasource_options} "
+            f"and resolves to {resolved_uid}",
+        )
         live_by_title = {
             str(panel.get("title", "")): panel
             for panel in iter_panels(live_dashboard.get("panels", []))
@@ -713,6 +967,13 @@ def run(args: argparse.Namespace) -> Tuple[int, Dict[str, Any]]:
                 live_sql == file_sql,
                 f"live panel {title!r} SQL differs from the provisioned dashboard file",
             )
+            live_ds = live_targets[0].get("datasource") or live.get("datasource")
+            require(
+                isinstance(live_ds, dict)
+                and live_ds.get("uid") in (DATASOURCE_REF, resolved_uid)
+                and live_ds.get("type") == DATASOURCE_TYPE,
+                f"live panel {title!r} target datasource is not resolved through ${{{DATASOURCE_VAR}}}",
+            )
         record("dashboard", f"{DASHBOARD_UID} provisioned with {len(iter_panels(live_dashboard.get('panels', [])))} panels (live SQL matches file)")
 
         time_from = args.time_from
@@ -728,6 +989,7 @@ def run(args: argparse.Namespace) -> Tuple[int, Dict[str, Any]]:
             time_from=time_from,
             time_to=time_to,
             phase="seeded",
+            datasource_uid=resolved_uid,
         )
         report["seeded"] = seeded_results
         if seeded_errors:
@@ -746,7 +1008,9 @@ def run(args: argparse.Namespace) -> Tuple[int, Dict[str, Any]]:
                 variables = dict(defaults)
                 variables["metric_filter"] = "golden"
                 sql = interpolate_sql(str(target.get("rawSql", "")), variables)
-                payload = build_query_payload(lookup, sql, time_from, time_to)
+                payload = build_query_payload(
+                    lookup, sql, time_from, time_to, datasource_uid=resolved_uid
+                )
                 status, response, text = request_json(
                     f"{grafana_url}/api/ds/query",
                     method="POST",
@@ -799,6 +1063,7 @@ def run(args: argparse.Namespace) -> Tuple[int, Dict[str, Any]]:
                     time_from=time_from,
                     time_to=time_to,
                     phase="empty",
+                    datasource_uid=resolved_uid,
                     rewrite_table=empty_table,
                 )
             finally:
