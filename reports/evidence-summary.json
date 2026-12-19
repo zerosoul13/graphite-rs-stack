@@ -116,7 +116,7 @@
     "graphite-api-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-19",
-      "behavior_fingerprint": "ac763dd26780d224fe1175eafbd6cdc1c7b75339ae113c6807ce730108daf6ee",
+      "behavior_fingerprint": "ddb2336346fd9da850beea59a1146c46fef72c8bf6234327a107dc23cdb58646",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -169,9 +169,9 @@
       "lean_theorem_count": 78,
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
-      "pinned_code_commit": "a1d2a2ee84174bb7566e32487504fb6d1fc23ed0",
-      "readme_ref": "a1d2a2ee84174bb7566e32487504fb6d1fc23ed0",
-      "readme_sha256": "4f1805498099866fd3538a351ab135ba2d7e2b5466cae114b6aa1cc82bf14c1c",
+      "pinned_code_commit": "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd",
+      "readme_ref": "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd",
+      "readme_sha256": "620324e7e8cccc580eeb973562397025ec776d093b2d7319cbb4ea4523dcc9db",
       "repo": "zerosoul13/graphite-api-rs",
       "row_count": 29,
       "row_counts": {
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "f6a99e00d22c49872c56976f905bf095d86d07e71991e5be3d32376d4bafb62a",
+    "behavior": "c08172e60438340d47de5a4909f13ba40cb00c5fd0ce75b92b15be47158ebd66",
     "lean": "46308862542bb8988ba3035a4592f64e9c7eb42b656b1338525cdda221307c26",
-    "reports": "10d36f7b2b0551ec058611c1e6b0480581fb448f45932d00d4bbaac621579c8d"
+    "reports": "a5082dca63239d3466ff62b0d6cef34c405c6fc6a3cadad4d5e061848a8525fe"
   },
-  "generated_at": "2026-12-19T16:59:46Z",
+  "generated_at": "2026-12-19T19:47:06Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -584,7 +584,7 @@
     "graphite-api-rs": {
       "arg": "GRAPHITE_API_REF",
       "dockerfile": "docker/graphite-api.Dockerfile",
-      "value": "a1d2a2ee84174bb7566e32487504fb6d1fc23ed0"
+      "value": "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd"
     }
   },
   "reports": [
@@ -592,11 +592,11 @@
       "components": [
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-19T09:20:34Z",
+      "generated_at": "2026-12-19T19:44:51Z",
       "id": "api-graphite-web",
       "kind": "golden",
       "path": "reports/local/bro4-local-graphite-web.json",
-      "sha256": "ce262e606388d996d23904c67fd85a6480cd7005a4b3fc410b78b8567d913c0d",
+      "sha256": "a3366614ece3be43c4d43cda519f467fdc55df5e736c7b3e5b02f0d119cadb0e",
       "signals": {},
       "summary": null,
       "target_oracles": {}
@@ -605,11 +605,11 @@
       "components": [
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-19T09:18:59Z",
+      "generated_at": "2026-12-19T19:44:39Z",
       "id": "api-legacy",
       "kind": "conformance",
       "path": "reports/local/bro4-local-legacy-conformance.json",
-      "sha256": "eb0cc9dcb3a197abe7cb72365e0d020e7ced2339b01533829b716ba1dad66c5b",
+      "sha256": "25a5378d84bb49c2a1f4da5026c775a8e93e50d73c6b274ab561c0df1209f0c3",
       "signals": {
         "clickhouse-stored-values": "skipped",
         "config-invalid": "skipped",
@@ -640,7 +640,7 @@
         "clickhouse": "26.3.78.119",
         "expected": "reference-graphite",
         "go-carbon-rs": "954a5566c816158dffc2016a6712aa21a40d9a12",
-        "graphite-api-rs": "a1d2a2ee84174bb7566e32487504fb6d1fc23ed0",
+        "graphite-api-rs": "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd",
         "storage-schema": "graphite.metrics"
       }
     },
@@ -648,11 +648,11 @@
       "components": [
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-19T09:18:30Z",
+      "generated_at": "2026-12-19T19:44:10Z",
       "id": "api-single",
       "kind": "conformance",
       "path": "reports/local/bro4-local-conformance.json",
-      "sha256": "e5df1373a9e2a5fb19ed1b4aae20a1fc984dfcbb2c0d79974ae2b9d417f7f71d",
+      "sha256": "67855eb153de79c3e538640fb208e58adb0b532734c3cf16ebc35640dd8f19d0",
       "signals": {
         "clickhouse-stored-values": "passed",
         "config-invalid": "skipped",
@@ -683,7 +683,7 @@
         "clickhouse": "26.3.78.119",
         "expected": "reference-graphite",
         "go-carbon-rs": "954a5566c816158dffc2016a6712aa21a40d9a12",
-        "graphite-api-rs": "a1d2a2ee84174bb7566e32487504fb6d1fc23ed0",
+        "graphite-api-rs": "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd",
         "storage-schema": "graphite.metrics"
       }
     },
@@ -773,11 +773,11 @@
         "go-carbon-rs",
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-19T09:17:58Z",
+      "generated_at": "2026-12-19T19:43:37Z",
       "id": "stack",
       "kind": "conformance",
       "path": "reports/local/go-carbon-rs.json",
-      "sha256": "9a3556dc99442d8b9b0b9d8e857f438df37f297c257c202dfb72034a3bc4a143",
+      "sha256": "009046942f3922bd4d92ec7430de372ecf1656a0d4e32d72019b32002642a82a",
       "signals": {
         "clickhouse-stored-values": "passed",
         "config-invalid": "passed",
@@ -808,7 +808,7 @@
         "clickhouse": "26.3.78.119",
         "expected": "reference-graphite",
         "go-carbon-rs": "954a5566c816158dffc2016a6712aa21a40d9a12",
-        "graphite-api-rs": "a1d2a2ee84174bb7566e32487504fb6d1fc23ed0",
+        "graphite-api-rs": "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd",
         "storage-schema": "graphite.metrics"
       }
     }

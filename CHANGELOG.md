@@ -33,6 +33,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Refreshed `GRAPHITE_API_REF` to `graphite-api-rs` main `1e13fa3` (BRO-192): `graphite-api-rs` now streams ClickHouse response bodies instead of hitting `ureq` 2.12's 10 MiB `Response::into_string()` cap, drops the unnecessary `FINAL` from the metadata min/max query, and caches catalogs of 10,000+ metrics for 2 s; adds a 240,000-metric (>10 MiB catalog) regression test. `docs/proof-wall.json` and README pin references updated, and stack evidence refreshed from rust-compose CI run 50530850895 at the new pin (golden verify: 80/80 ClickHouse rows, 12/12 Rust Graphite API and graphite-web targets, 7/7 Prometheus targets, Grafana dashboards, live ingestion; conformance 16/16 stack, 13/16 api-single with 3 skipped, 11/16 api-legacy with 5 skipped; metric smoke 35/35, ingestion smoke 5/5, render regression 5/5, relay config regression 18/18, readiness gate 12/12). No proof or capability status was upgraded.
 - Clarified the **Graphite Golden Signals** dashboard scope (BRO-187): added a top text
   panel explaining that its 12 panels query only the one-shot seeded `golden.*` fixtures
   (not live ingest or load-test traffic) and linking the live **ClickHouse Incoming Data**
