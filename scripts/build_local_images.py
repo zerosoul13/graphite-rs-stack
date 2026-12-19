@@ -82,6 +82,12 @@ LOCAL_IMAGES: tuple[LocalImage, ...] = (
         dockerfile="deploy/graphite-web-exporter/Dockerfile",
         context="deploy/graphite-web-exporter",
     ),
+    LocalImage(
+        service="grafana",
+        image="localhost/brownfield/grafana:local",
+        dockerfile="deploy/grafana/Dockerfile",
+        context="deploy/grafana",
+    ),
 )
 
 

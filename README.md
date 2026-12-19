@@ -16,8 +16,9 @@ golden fixtures -> carbon-relay -> ingest -> ClickHouse -> Graphite functions
     -> Rust Graphite API -> graphite-web -> graphite-web-exporter -> Grafana
 ```
 
-It also provisions Prometheus and a Grafana stack-health dashboard covering every
-component in the pipeline. Both Rust services are native ports now: `ingest`
+It also provisions Prometheus and Grafana dashboards covering every component in the
+pipeline, plus a live-SQL ClickHouse incoming-data dashboard. Both Rust services are
+native ports now: `ingest`
 runs `go-carbon-rs` (BRO-3, pinned commit `3036735`), and `graphite-api` runs
 `graphite-api-rs` (BRO-4, pinned commit `ae8557b`). The shared metric contract,
 scrape configuration, dashboard, and verification rules live in
@@ -235,7 +236,7 @@ All published host ports bind to `127.0.0.1` by default.
 | `graphite-web` | Build from `docker/graphite-web.Dockerfile` (graphite-web 1.2.1-pre2, Django 4.2, Python 3.12) | internal `8000` | Graphite UI and Render API; reads metrics through the Rust Graphite API |
 | `graphite-web-exporter` | Build from `deploy/graphite-web-exporter/Dockerfile` | `8000`, `9113` | Reverse proxy for graphite-web plus HTTP/function/latency/query-error Prometheus metrics and liveness probe |
 | `prometheus` | `prom/prometheus:v3.13.7` | `9090` | Scrapes the seven stack targets, evaluates panel queries, 6-hour local retention |
-| `grafana` | `grafana/grafana:13.3.3` | `3000` | Provisioned Graphite and Prometheus datasources plus two dashboards |
+| `grafana` | Build from `deploy/grafana/Dockerfile` (`grafana/grafana:13.3.3` plus pinned ClickHouse datasource plugin `4.26.0`) | `3000` | Provisioned Graphite, Prometheus, and ClickHouse datasources (ClickHouse via read-only `grafana` DB user) plus three dashboards: Graphite Golden Signals, Brownfield Stack Health, and ClickHouse Incoming Data |
 
 Build stages use `rust:1.100.1-bookworm` and `debian:bookworm-slim` for the Rust binaries and `python:3.12-slim-bookworm` for graphite-web.
 
@@ -243,10 +244,10 @@ Build stages use `rust:1.100.1-bookworm` and `debian:bookworm-slim` for the Rust
 
 - Podman with a working Compose provider (`podman-compose` or the `podman compose` provider in Podman 4.9+/5) **or** Docker with Compose v2 (`docker compose`). `make up`, `make down`, and `make build` auto-detect the first working command among `podman compose`, `docker compose`, `podman-compose`, and `docker-compose`; override it with `COMPOSE="..."` if needed.
 - Rootless Podman needs a subordinate UID/GID range for your user in `/etc/subuid` and `/etc/subgid` (the stack runs images as non-root users, including `nobody`). `make up` checks this before starting containers and prints the exact host fix if the mapping is missing or too small. Rootless Podman Compose also needs working container-name DNS for the stack's internal service names (`clickhouse`, `ingest`, `graphite-api`, ...): install the standard `netavark` and `aardvark-dns` packages (`podman info --format '{{.Host.NetworkBackend}}'` should report `netavark`); `make up` warns when rootless Podman is still on the CNI backend.
-- `make up` and `make build` build every locally built image explicitly before starting Compose, stop on the first failed build with the image name, exit status, and real build output (full log in `.run/build-<service>.log`), and verify all five `localhost/brownfield/*:local` images exist before containers start. If the container engine cannot be inferred from the selected Compose command, set `CONTAINER_ENGINE=podman` or `CONTAINER_ENGINE=docker`.
+- `make up` and `make build` build every locally built image explicitly before starting Compose, stop on the first failed build with the image name, exit status, and real build output (full log in `.run/build-<service>.log`), and verify all six `localhost/brownfield/*:local` images exist before containers start. If the container engine cannot be inferred from the selected Compose command, set `CONTAINER_ENGINE=podman` or `CONTAINER_ENGINE=docker`.
 - `python3` 3.9 or newer on the host for the readiness, seed, and verification scripts. They use only the Python standard library.
 - `make` is optional; the shell scripts work directly.
-- Network access during the first run to pull container images, build crate dependencies, and install graphite-web Python dependencies.
+- Network access during the first run to pull container images (including the pinned ClickHouse Grafana plugin downloaded during the Grafana image build), build crate dependencies, and install graphite-web Python dependencies.
 - Roughly 4 GB of RAM and 5 GB of free disk space for image builds and ClickHouse/Prometheus data.
 - Linux with SELinux labels supported (the bind mounts use `:Z`). On non-SELinux hosts, remove `,Z` if your Compose provider objects to it.
 
@@ -257,6 +258,7 @@ cp .env.example .env   # optional; edit credentials if desired
 make up                # build and start everything, wait for health, then seed
 make verify            # exits 0 only when every end-to-end check passes, including live ingestion
 make ingest-smoke      # sends one fresh metric and proves it reaches ClickHouse, graphite-api, and Grafana
+make clickhouse-dashboard-smoke  # executes every ClickHouse dashboard SQL panel on seeded + empty data
 make readiness-check   # proves ingest and relay /readyz fail on faults and recover
 make demo              # make up && make verify
 make down              # remove containers by default; no volumes are deleted
@@ -264,7 +266,7 @@ make down              # remove containers by default; no volumes are deleted
 
 `make up` prints which Compose command it selected. If none of `podman compose`, `docker compose`, `podman-compose`, or `docker-compose` works, it exits with install instructions instead of an opaque Podman flag error.
 
-`make up` does not rely on `compose up --build`: `podman-compose` 1.0.6 ignores `podman build` failures and continues to `podman run`, where a missing local image surfaces later as a misleading `Trying to pull localhost/...` error. Instead, `scripts/up.sh` runs `scripts/build_local_images.py` with the matching container engine, aborts immediately on the first failed image with the real error and full log path, and checks every expected local image with `<engine> image inspect` before invoking `podman-compose ... up -d --no-build` (or `docker compose ... up -d --no-build`). `make build` uses the same gated builder. The `rootless-podman` workflow in `.github/workflows/rootless-podman.yml` exercises `make up`, `make verify`, `make ingest-smoke`, `make readiness-check` (HTTP readiness faults), and `make metric-smoke` on rootless Podman 4.3.1 with podman-compose 1.0.6.
+`make up` does not rely on `compose up --build`: `podman-compose` 1.0.6 ignores `podman build` failures and continues to `podman run`, where a missing local image surfaces later as a misleading `Trying to pull localhost/...` error. Instead, `scripts/up.sh` runs `scripts/build_local_images.py` with the matching container engine, aborts immediately on the first failed image with the real error and full log path, and checks every expected local image with `<engine> image inspect` before invoking `podman-compose ... up -d --no-build` (or `docker compose ... up -d --no-build`). `make build` uses the same gated builder. The `rootless-podman` workflow in `.github/workflows/rootless-podman.yml` exercises `make up`, `make verify`, `make clickhouse-dashboard-smoke`, `make ingest-smoke`, `make readiness-check` (HTTP readiness faults), and `make metric-smoke` on rootless Podman 4.3.1 with podman-compose 1.0.6.
 
 Compose gates `ingest` on ClickHouse's healthcheck and `carbon-relay` on `ingest`'s healthcheck (`depends_on: condition: service_healthy`). The ClickHouse healthcheck probes `--host clickhouse` (the service address resolving to the container interface) rather than `127.0.0.1`, because the official entrypoint's temporary init server binds loopback only and would otherwise report healthy before ClickHouse is reachable from `ingest`.
 
@@ -290,7 +292,8 @@ make down COMPOSE="podman compose" COMPOSE_FILES="-f compose.yaml"
 ### Open the stack
 
 - Grafana: <http://localhost:3000> (`admin` / `admin` by default, configurable in `.env`)
-  - Folder **Brownfield** -> **Graphite Golden Signals** (home dashboard) and **Brownfield Stack Health**
+  - Folder **Brownfield** -> **Graphite Golden Signals** (home dashboard), **Brownfield Stack Health**, and **ClickHouse Incoming Data**
+  - ClickHouse Incoming Data: <http://localhost:3000/d/clickhouse-incoming/clickhouse-incoming-data>
 - graphite-web (through the exporter proxy): <http://localhost:8000>
   - Example: `http://localhost:8000/render?target=sumSeries(golden.gauge.*)&from=-30min&format=json`
 - Rust Graphite API: `http://localhost:8080/render?target=sumSeries(golden.gauge.*)&from=-30min&format=json`
@@ -370,7 +373,7 @@ Polls all service health endpoints concurrently: ClickHouse `/ping`, ingest `/re
 2. **Rust Graphite API**: `/readyz` is healthy, `/metrics/index.json` and `/metrics/find` expose all golden metrics, and all 12 function targets match expected names, timestamps, and values.
 3. **graphite-web**: metric discovery and all 12 function targets match end to end through graphite-web and the remote Rust API.
 4. **Prometheus**: all seven expected targets (`prometheus`, `carbon-relay-rs`, `go-carbon-rs`, `graphite-api-rs`, `clickhouse`, `graphite-web`, `grafana`) are `up`, and the core ingestion, relay, ClickHouse write, Graphite function, HTTP traffic/latency, query-error, and `graphite_web_up` metrics are reporting with the expected pipeline counters.
-5. **Grafana**: `/api/health` is green, both datasources report `OK` from their health endpoints, both dashboards are provisioned from files, and every panel returns at least one finite series from `/api/ds/query`. Graphite panels use the explicit seeded window; Prometheus panels use `now-30m` and are polled while rate windows fill.
+5. **Grafana**: `/api/health` is green, the Graphite, Prometheus, and ClickHouse datasources report `OK` from their health endpoints, all three dashboards are provisioned from files, and every queryable panel returns data from `/api/ds/query`. Graphite panels use the explicit seeded window; Prometheus panels use `now-30m` and are polled while rate windows fill; ClickHouse panels are checked for the `datasource` template variable and zero hardcoded datasource refs, resolve that variable against Grafana's ClickHouse datasource list, use `now-6h`, interpolate the `metric_filter` text-box default, and assert their expected SQL result columns.
 6. **Live ingestion**: a fresh unique metric is sent over the documented Carbon plaintext TCP path (`127.0.0.1:2003` -> `carbon-relay` -> `ingest:2003` -> ClickHouse) and must be stored in ClickHouse with the exact values, returned by `graphite-api` `/render`, and returned by Grafana's provisioned Graphite datasource through `/api/ds/query`.
 
 The verification output is one `PASS` or `FAIL` line per section followed by `Verification passed.` or `Verification failed.`
@@ -380,6 +383,19 @@ The verification output is one `PASS` or `FAIL` line per section followed by `Ve
 `make ingest-smoke` runs `scripts/ingestion_smoke.py`. It sends three aligned points for a unique `brownfield.ingest_smoke.<ms>` metric over Carbon TCP port 2003, polls ClickHouse directly for the rows (default 15s budget, tiny compared with the 5s Prometheus scrape interval plus flush), then asserts the series and exact values are visible through `graphite-api` `/render` and Grafana `/api/ds/query`. When rows do not land it exits nonzero with a loud `FAIL ingestion-smoke` line and includes ingest `/readyz` diagnostics, so "all containers healthy but zero ingestion" cannot pass silently. An optional JSON report is written with `--report`.
 
 `make readiness-check` runs `scripts/readiness_gate_check.py`. It injects three faults and asserts recovery without restarting the affected process: (1) `compose stop clickhouse` must turn ingest `/readyz` to HTTP 503 (and, with `--require-container-health` on Docker Compose, container health to `unhealthy`), then `compose start clickhouse` must restore 200/healthy; (2) renaming `graphite.metrics` (so a shallow `SELECT 1` would still succeed) must turn both ingest and graphite-api `/readyz` to 503/unhealthy, and renaming it back must restore 200/healthy on both; (3) `compose stop ingest` must turn carbon-relay `/readyz` to 503 (and the carbon-relay container health to `unhealthy`) while carbon-relay `/health` stays 200 as liveness, then `compose start ingest` must restore 200/healthy and reconnect the relay destination; finally a fresh metric must flow through the ingestion smoke path. The Docker `rust-compose` CI job runs it with `--require-container-health`; the rootless Podman job runs it over HTTP. ClickHouse and carbon-relay container healthchecks use `retries: 5` so a healthy container is marked unhealthy within roughly 15-20s of a real failure instead of remaining green for two minutes; carbon-relay `/readyz` is 503 only while a configured TCP destination is disconnected (see the relay README for the policy).
+
+### ClickHouse incoming-data dashboard and `scripts/clickhouse_dashboard_smoke.py`
+
+The provisioned **ClickHouse Incoming Data** dashboard (`uid: clickhouse-incoming`, <http://localhost:3000/d/clickhouse-incoming/clickhouse-incoming-data>) is deployed into Grafana by the stack (`make up` / `make demo`) and reads click data live over HTTP through the provisioned ClickHouse datasource (type `grafana-clickhouse-datasource`, plugin `4.26.0` pinned in `deploy/grafana/Dockerfile`). Every panel and query target resolves its datasource through the dashboard template variable `datasource` (label **ClickHouse datasource**, type `datasource`, plugin `grafana-clickhouse-datasource`), which lists all ClickHouse datasources and auto-selects the provisioned one; no ClickHouse datasource uid or name is hardcoded in the dashboard JSON. The datasource uses the least-privilege ClickHouse user `grafana`, created by `deploy/clickhouse/init/002-grafana-user.sh` with `SELECT` on `graphite.*`, `system.parts`, and `system.tables` only (no write/DDL grants). The dashboard defaults to `now-6h`, refreshes every 10s, and has 20 panels (19 SQL panels plus a cover text panel):
+
+- **Win highlights (live SQL):** compression ratio, on-disk bytes, and uncompressed bytes from `system.parts`; unique `(metric, timestamp)` points, raw rows, and distinct metrics in the selected window.
+- **Freshness/lag:** ingest lag `now() - max(received_at)`, latest `received_at`, latest timestamp age, and latest metric timestamp.
+- **Volume and cardinality:** rows received per second (by `received_at`), unique points per minute (deduplicated by `metric, timestamp` on the event timestamp), active metrics, and new metrics (first seen in the selected window within a bounded 30-day lookback).
+- **Tables:** top 15 metrics by unique points, 50 most recently received rows, a case-insensitive metric lookup table driven by the `metric_filter` text-box variable (LIMIT 25), live storage/parts metadata, and table definition/retention TTL read from `system.tables`.
+
+**What the wins prove, honestly:** this is a *showcase capability*, not a new drop-in contract claim. It shows that incoming data, per-window totals, freshness, cardinality, and table storage/compression metadata are directly queryable in one SQL table instead of a Whisper file-per-metric tree, and that the 30-day TTL is declarative and readable from metadata. Every displayed value is computed by live SQL — no benchmark numbers are hard-coded. Caveats are stated in the dashboard itself: the demo stack is single-node with a tiny seeded dataset (80 golden points), so live compression ratios on tiny parts can be below 1×; `ReplacingMergeTree(received_at)` does not guarantee exact read-time deduplication until background merges collapse duplicates (`count()` counts stored rows, `uniqExact(metric, timestamp)` counts unique points, and wide scans avoid `FINAL`); "new metrics" is bounded to the retained 30-day window. Measurements comparing Rust+ClickHouse with a Whisper baseline live in `docs/showcase.md` and are host-specific, not claims about the demo dataset.
+
+`make clickhouse-dashboard-smoke` runs `scripts/clickhouse_dashboard_smoke.py`. It validates the dashboard JSON — including that the `datasource` template variable exists, every panel/target reference uses `${datasource}`, and zero hardcoded ClickHouse datasource uid/name references remain — plus datasource provisioning, pinned plugin Dockerfile, init script, and Compose wiring; discovers provisioned ClickHouse datasources from Grafana `/api/datasources`, resolves the variable to them, checks live datasource health and the provisioned dashboard; executes every one of the 19 SQL panel queries through Grafana `/api/ds/query` against seeded data; exercises `metric_filter` interpolation with a real term; proves the `grafana` DB user is read-only (`SELECT` succeeds, `CREATE TABLE` is denied); and creates a temporary empty table (same schema) to rerun every panel query in the empty state, asserting HTTP 200 and expected columns (or zero rows for list/time-series panels) without errors. The smoke and unit tests also exercise a renamed provisioned datasource uid and multiple ClickHouse datasources to prove variable resolution does not depend on the literal `clickhouse` uid. `--report <path>` writes a JSON summary; `--skip-empty` and `--skip-readonly-check` exist for narrow diagnostics. It is wired into the `rust-compose` and rootless Podman CI jobs, where the stack provisions and exercises the dashboard live, and unit tests live in `tests/test_clickhouse_dashboard.py`.
 
 ## Persistence and teardown
 
@@ -402,7 +418,7 @@ Persistent mode adds named volumes for:
 
 `make down-volumes` is the only target that removes volumes. It is intentionally explicit because it destroys ClickHouse metrics and Grafana state.
 
-ClickHouse init scripts run on every start (`CLICKHOUSE_ALWAYS_RUN_INITDB_SCRIPTS=1`). The schema script is idempotent (`CREATE DATABASE/TABLE IF NOT EXISTS`), so this is safe with persistent volumes and after container restarts.
+ClickHouse init scripts run on every start (`CLICKHOUSE_ALWAYS_RUN_INITDB_SCRIPTS=1`). The schema script (`CREATE DATABASE/TABLE IF NOT EXISTS`) and `002-grafana-user.sh` (`CREATE USER IF NOT EXISTS`, `ALTER USER ... IDENTIFIED`, idempotent `GRANT SELECT ...`) are safe with persistent volumes and existing volumes after container restarts without recreating data. The Grafana ClickHouse plugin is installed under `/usr/share/grafana/plugins` (via `GF_PATHS_PLUGINS`) rather than `/var/lib/grafana/plugins`, so the persistent `grafana-data` volume cannot shadow the pinned plugin on existing volumes.
 
 ## Configuration
 
@@ -412,6 +428,10 @@ Copy `.env.example` to `.env` to override defaults:
 | --- | --- | --- |
 | `CLICKHOUSE_USER` | `brownfield` | ClickHouse, ingest, Graphite API, host scripts |
 | `CLICKHOUSE_PASSWORD` | `brownfield-demo` | ClickHouse, ingest, Graphite API, host scripts |
+| `CLICKHOUSE_GRAFANA_HOST` | `clickhouse` | Grafana ClickHouse datasource host (compose network) |
+| `CLICKHOUSE_GRAFANA_PORT` | `8123` | Grafana ClickHouse datasource HTTP port |
+| `CLICKHOUSE_GRAFANA_USER` | `grafana` | Read-only ClickHouse user used by the Grafana datasource |
+| `CLICKHOUSE_GRAFANA_PASSWORD` | `grafana-demo` | Password for the read-only Grafana ClickHouse user (demo default; override in `.env`) |
 | `GRAFANA_ADMIN_USER` | `admin` | Grafana, host verification |
 | `GRAFANA_ADMIN_PASSWORD` | `admin` | Grafana, host verification |
 
@@ -420,6 +440,7 @@ The Compose schema is fixed to database `graphite` and table `metrics`, matching
 Drop-in configuration files are mounted read-only from:
 
 - `deploy/clickhouse/init/001-schema.sql` - `graphite.metrics` schema, `ReplacingMergeTree(received_at)`, `ORDER BY (metric, timestamp)`, 30-day TTL
+- `deploy/clickhouse/init/002-grafana-user.sh` - idempotent read-only `grafana` user creation and `SELECT` grants for `graphite.*`, `system.parts`, and `system.tables`
 - `deploy/clickhouse/config.d/listen.xml` - listen on all container interfaces
 - `deploy/clickhouse/config.d/prometheus.xml` - ClickHouse Prometheus endpoint on port 9363
 - `deploy/go-carbon/go-carbon.conf` - go-carbon-rs configuration (starter go-carbon shape plus `[clickhouse]`, `[prometheus]`, UDP, and served-by-BRO-4 `[carbonserver]` note), with `storage-schemas.conf` (`60s:24h`) and `storage-aggregation.conf`
@@ -428,10 +449,12 @@ Drop-in configuration files are mounted read-only from:
 - `deploy/prometheus/prometheus.yml` - seven-target scrape configuration
 - `deploy/carbon-relay/relay.ini` - relay listeners, destination route, and Prometheus address
 - `deploy/graphite-web-exporter/` - graphite-web reverse proxy, Prometheus exporter, and unit tests
-- `deploy/grafana/provisioning/datasources/datasources.yml` - Graphite and Prometheus datasource provisioning
+- `deploy/grafana/Dockerfile` - `grafana/grafana:13.3.3` plus pinned ClickHouse datasource plugin `4.26.0` baked in at build time
+- `deploy/grafana/provisioning/datasources/datasources.yml` - Graphite, Prometheus, and read-only ClickHouse datasource provisioning
 - `deploy/grafana/provisioning/dashboards/dashboards.yml` - dashboard file provider
 - `deploy/grafana/dashboards/graphite-golden.json` - 12-panel golden-signal dashboard
 - `deploy/grafana/dashboards/stack-health.json` - 23-panel Prometheus stack health dashboard
+- `deploy/grafana/dashboards/clickhouse-incoming.json` - 20-panel (19 SQL + 1 cover text) ClickHouse incoming-data dashboard (`uid: clickhouse-incoming`)
 - `docs/metrics-contract.md`, `docs/coverage.md` - shared metric contract and coverage/proof notes
 
 Rust service settings (environment variables):
@@ -592,7 +615,7 @@ Key metrics used by the dashboards:
 - ClickHouse built-ins: `ClickHouse_Info`, `ClickHouseProfileEvents_*`, `ClickHouseMetrics_*`, and `ClickHouseAsyncMetrics_*`.
 - Grafana built-ins: `grafana_build_info`, `grafana_http_request_duration_seconds`, and `grafana_database_*`.
 
-The **Brownfield Stack Health** dashboard (`uid: stack-health`, 23 panels) renders scrape/target health, ingestion accepted/rejected, relay delivery and drops, queue and spool backlog, ingest/ClickHouse writes and latency, ClickHouse storage/memory, Graphite API and graphite-web HTTP traffic, latency, function requests and query errors, graphite-web liveness, and Grafana HTTP traffic/latency. The **Graphite Golden Signals** dashboard renders all 12 starter functions over the seeded data.
+The **Brownfield Stack Health** dashboard (`uid: stack-health`, 23 panels) renders scrape/target health, ingestion accepted/rejected, relay delivery and drops, queue and spool backlog, ingest/ClickHouse writes and latency, ClickHouse storage/memory, Graphite API and graphite-web HTTP traffic, latency, function requests and query errors, graphite-web liveness, and Grafana HTTP traffic/latency. The **Graphite Golden Signals** dashboard renders all 12 starter functions over the seeded data. The **ClickHouse Incoming Data** dashboard (`uid: clickhouse-incoming`) renders live SQL over `graphite.metrics`, `system.parts`, and `system.tables` through the read-only ClickHouse datasource — incoming volume, freshness/lag, active/new metrics, top/recent rows, metric lookup, and storage/compression/TTL metadata — with its wins and caveats described above.
 
 ## Performance and soak
 

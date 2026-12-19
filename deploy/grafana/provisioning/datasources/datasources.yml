@@ -21,3 +21,22 @@ datasources:
     jsonData:
       httpMethod: POST
       timeInterval: 5s
+
+  # Read-only ClickHouse datasource. Compose always supplies the
+  # CLICKHOUSE_GRAFANA_* environment defaults; the password is not stored in
+  # this file and the dashboard definitions never reference credentials.
+  - name: ClickHouse
+    uid: clickhouse
+    type: grafana-clickhouse-datasource
+    access: proxy
+    isDefault: false
+    editable: false
+    jsonData:
+      host: $CLICKHOUSE_GRAFANA_HOST
+      port: ${CLICKHOUSE_GRAFANA_PORT}
+      protocol: http
+      username: ${CLICKHOUSE_GRAFANA_USER}
+      defaultDatabase: graphite
+      defaultTable: metrics
+    secureJsonData:
+      password: ${CLICKHOUSE_GRAFANA_PASSWORD}

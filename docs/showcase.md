@@ -2,7 +2,7 @@
 
 > **One command.** `make demo` builds the whole Rust + ClickHouse Graphite stack, seeds
 > real metrics through it, proves every hop end to end, and leaves Grafana open on
-> <http://localhost:3000> with two dashboards. The whole run takes about two minutes.
+> <http://localhost:3000> with three dashboards. The whole run takes about two minutes.
 
 This is the honest "what you get today" story for the Graphite modernization: what is
 proven, what is measured, and — just as important — what is **not** done yet. Every
@@ -184,6 +184,68 @@ curl -s 'http://localhost:8123/' --data-binary \
   "SELECT metric, value, timestamp FROM graphite.metrics WHERE metric = 'golden.gauge.cpu' ORDER BY timestamp DESC LIMIT 5"
 ```
 
+#### ClickHouse Incoming Data dashboard — live SQL, honest wins
+
+Open <http://localhost:3000/d/clickhouse-incoming/clickhouse-incoming-data>
+(`uid: clickhouse-incoming`, provisioned and deployed into Grafana by the stack from
+`deploy/grafana/dashboards/clickhouse-incoming.json`). Every panel and query target
+resolves its datasource through the dashboard's `datasource` template variable
+(label **ClickHouse datasource**, type `datasource`, plugin
+`grafana-clickhouse-datasource`), which lists all provisioned ClickHouse datasources
+and auto-selects the one available; the dashboard JSON contains no hardcoded
+ClickHouse datasource uid or name. The stack provisions a read-only ClickHouse
+datasource (`type: grafana-clickhouse-datasource`): the Grafana image pins plugin
+`4.26.0` at build time in `deploy/grafana/Dockerfile`, and
+`deploy/clickhouse/init/002-grafana-user.sh` creates the ClickHouse user `grafana`
+with `SELECT` on `graphite.*`, `system.parts`, and `system.tables` only.
+
+What the 20 panels show (19 live SQL queries plus a cover/caveat text panel; default
+`now-6h`, refresh `10s`):
+
+- **Win highlights (live):** compression ratio, on-disk bytes, and uncompressed bytes
+  from `system.parts`; unique `(metric, timestamp)` points, raw rows, and distinct
+  metrics in the selected window.
+- **Freshness/lag:** `now() - max(received_at)` ingest lag, latest `received_at`,
+  latest timestamp age, and latest metric timestamp.
+- **Volume/cardinality:** rows received per second by `received_at`, unique points per
+  minute by `timestamp`, active metrics, and new metrics (first seen in the selected
+  window within a bounded 30-day lookback).
+- **Tables and storage health:** top 15 metrics by points, 50 recent rows, a
+  case-insensitive metric lookup/search driven by the `metric_filter` text box, live
+  storage/parts metadata from `system.parts`, and table definition/30-day TTL from
+  `system.tables`.
+
+**What each win proves — and does not.** These panels are a *showcase capability*, not a
+new drop-in contract claim. They demonstrate that raw incoming rows, per-window totals,
+freshness, cardinality, and storage metadata are directly queryable from one columnar
+SQL table instead of a Whisper file-per-metric tree, and that the 30-day TTL is
+declarative and visible from metadata. Every number is computed by live SQL over the
+read-only datasource — nothing is hard-coded. The dashboard states its own caveats:
+
+- The demo stack is **single-node with a tiny seeded dataset** (80 golden points);
+  compression ratios on tiny parts can be **below 1×** and are live observations, not a
+  benchmark. The host-specific Rust+ClickHouse vs Whisper measurements are in the
+  "Measured wins" section above, with their own methodology and honesty note.
+- `ReplacingMergeTree(received_at)` does **not** guarantee exact read-time
+  deduplication: duplicate `(metric, timestamp)` rows may exist until background merges
+  collapse them. `count()` counts stored rows; `uniqExact(metric, timestamp)` counts
+  unique points; wide scans here avoid `FINAL`.
+- "New metrics" is bounded to the retained 30-day window, not all history.
+
+**Verification:** `make verify` checks the ClickHouse datasource health, asserts the
+dashboard's `datasource` variable wiring with zero hardcoded datasource refs, resolves
+the variable against Grafana's ClickHouse datasource list, and executes every
+`clickhouse-incoming` panel through Grafana `/api/ds/query`. `make
+clickhouse-dashboard-smoke` runs `scripts/clickhouse_dashboard_smoke.py`, which validates
+the variable/provisioning/plugin/init wiring, discovers ClickHouse datasources via
+Grafana `/api/datasources` and resolves `${datasource}` to them, executes all 19 SQL
+panels on seeded data, proves the `grafana` user cannot `CREATE TABLE`, then reruns
+every query against a temporary empty table to prove the empty state returns HTTP 200
+without errors. Unit tests cover renamed and multiple ClickHouse datasources to prove
+resolution never depends on the literal `clickhouse` uid. Unit tests are in
+`tests/test_clickhouse_dashboard.py`; both CI stack jobs run the smoke target against the
+live provisioned stack.
+
 ### 5. A cutover kit for moving a real deployment over
 
 When you're ready to move an existing Graphite deployment, the
@@ -216,9 +278,10 @@ That is `make up && make verify`:
    (ClickHouse, ingest, relay, Graphite API, graphite-web, exporter, Prometheus, Grafana).
 2. `scripts/ready.py` — waits for every health endpoint.
 3. `scripts/seed.py` — sends 80 Carbon lines through the relay into ClickHouse.
-4. `scripts/verify.py` — passes only when all five checks pass: ClickHouse rows, Rust
-   API functions, graphite-web end to end, Prometheus targets/metrics, and Grafana
-   dashboards/datasources.
+4. `scripts/verify.py` — passes only when all six checks pass: ClickHouse rows, Rust
+   API functions, graphite-web end to end, Prometheus targets/metrics, Grafana
+   dashboards/datasources (including the ClickHouse incoming-data dashboard), and live
+   ingestion.
 
 **Prerequisites:** Podman with a `podman compose` provider (or `make demo COMPOSE="docker compose"`),
 `python3`, network access for the first build, and ~4 GB RAM / ~5 GB disk. See the
@@ -231,6 +294,9 @@ That is `make up && make verify`:
 2. **Open Grafana** at <http://localhost:3000> (`admin` / `admin`).
    - *Graphite Golden Signals* — the 12 starter functions rendered over the seeded data.
    - *Brownfield Stack Health* — 23 panels of live Prometheus metrics from every component.
+   - *ClickHouse Incoming Data* — 20 panels (19 live SQL + cover/caveats text) over `graphite.metrics`:
+     incoming volume, freshness/lag, active/new metrics, top/recent rows, metric lookup,
+     and live storage/compression/TTL metadata, with honest wins and caveats.
 3. **See the Rust path answer a query**:
    <http://localhost:8080/render?target=sumSeries(golden.gauge.*)&from=-30min&format=json>
 4. **See raw rows in ClickHouse** (command above).

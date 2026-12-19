@@ -7,6 +7,25 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ## [Unreleased]
 
+### Added
+
+- ClickHouse incoming-data dashboard (BRO-89): `deploy/grafana/dashboards/clickhouse-incoming.json`
+  (`uid: clickhouse-incoming`, 20 panels / 19 live SQL queries) over the read-only
+  provisioned ClickHouse datasource (`uid: clickhouse`, `type: grafana-clickhouse-datasource`,
+  plugin `4.26.0` pinned in `deploy/grafana/Dockerfile` and baked into the local Grafana
+  image under `/usr/share/grafana/plugins`). Shows incoming rows/s and unique points/min,
+  active/new metrics, freshness/lag, top/recent rows, metric lookup, and live
+  `system.parts`/`system.tables` storage, compression, and 30-day TTL metadata, with
+  live-computed win panels and explicit ReplacingMergeTree/demo-dataset caveats.
+  `deploy/clickhouse/init/002-grafana-user.sh` idempotently creates the least-privilege
+  `grafana` user (`SELECT` on `graphite.*`, `system.parts`, `system.tables` only).
+  Added `scripts/clickhouse_dashboard_smoke.py` (`make clickhouse-dashboard-smoke`) and
+  `tests/test_clickhouse_dashboard.py`, which validate provisioning/dashboard/plugin/init
+  wiring, execute every SQL panel through Grafana `/api/ds/query` on seeded and temporary
+  empty tables, and prove the user cannot write; `scripts/verify.py` also checks the
+  ClickHouse datasource health and dashboard panels. Both CI stack jobs run the smoke
+  target; README and `docs/showcase.md` document the dashboard, wins, and caveats.
+
 ### Changed
 
 - Closed the CI blind spots from QA Report 3 (BRO-62 / DEF-010): added
@@ -32,6 +51,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   silently accepted, and the oracle adapter now records binary (PNG) response
   bodies without crashing.
 
+- ClickHouse incoming-data dashboard datasource variable (BRO-95): the dashboard now
+  defines one `datasource` template variable (label "ClickHouse datasource", plugin
+  `grafana-clickhouse-datasource`) and all 20 panels / 19 query targets resolve through
+  `${datasource}`, with zero hardcoded ClickHouse datasource uid or name references in
+  `deploy/grafana/dashboards/clickhouse-incoming.json`. `scripts/clickhouse_dashboard_smoke.py`,
+  `scripts/verify.py`, and `tests/test_clickhouse_dashboard.py` assert the variable
+  wiring and resolve it against Grafana's live ClickHouse datasource list, including
+  renamed-uid and multiple-datasource cases. The stack provisions the dashboard into
+  Grafana on `make up` / `make demo`, and both CI stack jobs exercise it live on the
+  Compose/Podman stack.
 - Metrics contract §3.3 now defines ingest accepted-vs-rejected accounting
   precisely (DEF-011): `brownfield_ingest_points_accepted_total` counts only
   points that passed receiver parse and pipeline validation and were queued

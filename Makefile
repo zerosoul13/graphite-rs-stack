@@ -1,7 +1,7 @@
 COMPOSE ?=
 COMPOSE_FILES ?= -f compose.yaml
 
-.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke ingest-smoke render-regression readiness-check metric-smoke proofs audit-config cutover-test legacy-conformance oracle-pins component-pins drift-report proof-check proof-refresh proof-test proof-lean
+.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke clickhouse-dashboard-smoke ingest-smoke render-regression readiness-check metric-smoke proofs audit-config cutover-test legacy-conformance oracle-pins component-pins drift-report proof-check proof-refresh proof-test proof-lean
 
 up:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="$(COMPOSE_FILES)" ./scripts/up.sh
@@ -64,6 +64,9 @@ drift-report:
 
 clickhouse-smoke:
 	python3 scripts/clickhouse_smoke.py --wait-seconds 60
+
+clickhouse-dashboard-smoke:
+	python3 scripts/clickhouse_dashboard_smoke.py --wait-seconds 60
 
 ingest-smoke:
 	python3 scripts/ingestion_smoke.py --wait-seconds 30 --report reports/ingestion-smoke.json

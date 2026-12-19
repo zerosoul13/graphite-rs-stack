@@ -13,6 +13,8 @@ services:
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-brownfield-demo}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
       CLICKHOUSE_ALWAYS_RUN_INITDB_SCRIPTS: "1"
+      CLICKHOUSE_GRAFANA_USER: ${CLICKHOUSE_GRAFANA_USER:-grafana}
+      CLICKHOUSE_GRAFANA_PASSWORD: ${CLICKHOUSE_GRAFANA_PASSWORD:-grafana-demo}
     volumes:
       - ./deploy/clickhouse/init:/docker-entrypoint-initdb.d:ro,Z
       - ./deploy/clickhouse/config.d/prometheus.xml:/etc/clickhouse-server/config.d/prometheus.xml:ro,Z
@@ -195,9 +197,17 @@ services:
       start_period: 10s
 
   grafana:
-    image: docker.io/grafana/grafana:13.3.3
+    # Pinned grafana/grafana:13.3.3 plus the pinned ClickHouse datasource
+    # plugin (4.26.0) installed at build time. The plugin lives under
+    # /usr/share/grafana/plugins so the persistent grafana-data volume cannot
+    # shadow it.
+    image: localhost/brownfield/grafana:local
+    build:
+      context: ./deploy/grafana
+      dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
+      - clickhouse
       - graphite-web-exporter
       - prometheus
     ports:
@@ -207,8 +217,13 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_METRICS_ENABLED: "true"
+      GF_PATHS_PLUGINS: /usr/share/grafana/plugins
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/graphite-golden.json
       GF_SERVER_ROOT_URL: http://localhost:3000
+      CLICKHOUSE_GRAFANA_HOST: ${CLICKHOUSE_GRAFANA_HOST:-clickhouse}
+      CLICKHOUSE_GRAFANA_PORT: ${CLICKHOUSE_GRAFANA_PORT:-8123}
+      CLICKHOUSE_GRAFANA_USER: ${CLICKHOUSE_GRAFANA_USER:-grafana}
+      CLICKHOUSE_GRAFANA_PASSWORD: ${CLICKHOUSE_GRAFANA_PASSWORD:-grafana-demo}
     volumes:
       - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro,Z
       - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z

@@ -17,7 +17,7 @@ PREFLIGHT = ROOT / "scripts" / "preflight.py"
 DOCKERFILES = sorted(ROOT.glob("docker/**/Dockerfile")) + sorted(
     ROOT.glob("docker/*.Dockerfile")
 )
-DOCKERFILES += [ROOT / "deploy" / "graphite-web-exporter" / "Dockerfile"]
+DOCKERFILES += sorted(ROOT.glob("deploy/**/Dockerfile"))
 COMPOSE_FILES = [
     ROOT / "compose.yaml",
     ROOT / "docker" / "clickhouse" / "compose.yaml",
