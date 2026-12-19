@@ -81,7 +81,7 @@ theorems, or missing TCB assumptions.
 | Contract clause | Lean targets |
 | --- | --- |
 | `DROP-ING-01` | `parse_finite_some`, `applyRecord_valid_updates`, `insert_last_write_wins` |
-| `DROP-ING-02` | `nonfinite_value_rejected`, `nonnumeric_value_rejected`, `nonfinite_timestamp_rejected`, `nonnumeric_timestamp_rejected`, `fractional_timestamp_truncated`, `malformed_record_isolated`, `applyRecord_preserves_other_metric` |
+| `DROP-ING-02` | model: `nonfinite_value_rejected`, `nonnumeric_value_rejected`, `nonfinite_timestamp_rejected`, `nonnumeric_timestamp_rejected`, `fractional_timestamp_truncated`, `malformed_record_isolated`, `applyRecord_preserves_other_metric`; implementation refinement: `refines_DROP_ING_02` (`Refinement/TimestampPolicy.lean`; generated `RustImpl/GoCarbonRs/TimestampPolicy`) |
 | `DROP-TIME-01` | `insert_last_write_wins`, `insert_twice_last_wins`, `insert_dedupes_timestamp`, `insert_preserves_other_timestamp`, `effectiveSamples_sorted` |
 | `DROP-TIME-02` | model: `old_sample_not_visible`, `old_ingest_preserves_recent_value`, `storage_old_point_not_rendered`; implementation refinement: `refines_DROP_TIME_02` (`Refinement/RetentionPolicy.lean`; generated `RustImpl/GoCarbonRs/RetentionPolicy`) |
 | `DROP-TIME-03` | model: `future_sample_not_visible`; implementation refinement: `refines_DROP_TIME_03` (`Refinement/GridPolicy.lean`; generated `RustImpl/GraphiteApiRs/GridPolicy`) |
