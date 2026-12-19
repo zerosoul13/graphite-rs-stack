@@ -25,7 +25,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   reports, and documented the policy in `docs/component-pin-freshness.md` and
   `adversarial/README.md`. Refreshed `GO_CARBON_RS_REF` to merged go-carbon-rs
   `3036735` (BRO-57 docs/proof-status/parity-test alignment; no runtime change)
-  and refreshed the proof wall so the freshness gate starts green.
+  and refreshed the proof wall so the freshness gate starts green. The first
+  gated nightly run surfaced three legacy `graphite-api` 1.1.3 render
+  divergences (`gaps-keepLastValue-limit`, `divide-missing-divisor`,
+  `time-relative`); all three are explicitly tracked under BRO-50 rather than
+  silently accepted, and the oracle adapter now records binary (PNG) response
+  bodies without crashing.
 
 - Metrics contract §3.3 now defines ingest accepted-vs-rejected accounting
   precisely (DEF-011): `brownfield_ingest_points_accepted_total` counts only

@@ -103,6 +103,15 @@ CI runs the full corpus in the nightly `adversarial-corpus` job in
 `scripts/drift_watch.py` classifies the gated artifact as a regression if it
 fails.
 
+The first gated nightly run on current component heads surfaced three legacy
+`graphite-api` 1.1.3 render divergences that were not yet dispositioned:
+`gaps-keepLastValue-limit` (legacy trailing-gap limit uses `< limit` while Rust
+and graphite-web fill up to `limit`), `divide-missing-divisor` (legacy HTTP 500
+vs Rust HTTP 200 null series), and `time-relative` (legacy ignores the request
+`now` and uses wall-clock time; Rust honors `now`). All three are explicitly
+tracked under BRO-50 (render argument/error and legacy wall-clock `now` edges),
+so the gate accepts them while still failing any new divergence.
+
 Oracle prerequisites for the nightly job (all pinned by `oracles/pins.json`):
 
 - **Oracle binaries** (Go): build the Go oracles with the component build scripts at the pinned commits:
