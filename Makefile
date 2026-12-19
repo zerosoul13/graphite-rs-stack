@@ -1,7 +1,7 @@
 COMPOSE ?=
 COMPOSE_FILES ?= -f compose.yaml
 
-.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke ingest-smoke render-regression readiness-check metric-smoke proofs audit-config cutover-test legacy-conformance oracle-pins drift-report proof-check proof-refresh proof-test proof-lean
+.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke ingest-smoke render-regression readiness-check metric-smoke proofs audit-config cutover-test legacy-conformance oracle-pins component-pins drift-report proof-check proof-refresh proof-test proof-lean
 
 up:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="$(COMPOSE_FILES)" ./scripts/up.sh
@@ -55,6 +55,9 @@ stack-conformance:
 
 oracle-pins:
 	python3 scripts/check_oracle_pins.py
+
+component-pins:
+	python3 scripts/check_component_pins.py
 
 drift-report:
 	python3 scripts/drift_watch.py --reports-dir reports/nightly --out-dir reports/nightly

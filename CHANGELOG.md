@@ -9,6 +9,24 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Closed the CI blind spots from QA Report 3 (BRO-62 / DEF-010): added
+  `scripts/check_component_pins.py` and `component-pins.json` (PR and nightly
+  `component-pins` jobs) to fail when any `ARG *_REF` in `docker/*.Dockerfile`
+  is stale, diverged, unknown, or uncovered against reviewed component mains/
+  tags, with DEF-001/DEF-003 stale-pin negative fixtures in
+  `tests/fixtures/component_pins/def001_003/`; replaced the nightly
+  `component-graphite-api-conformance` job's retired `brownfield-ingest` and
+  hand-written schema with current `go-carbon-rs` main and current
+  `graphite-api-rs` main using the shipped ClickHouse schema; added the nightly
+  `adversarial-corpus` job running `adversarial/run.py --gate` (unexpected
+  divergences fail; explicit tracked/out-of-scope/deliberate dispositions are
+  honored; evidence uploaded as `nightly-adversarial`). Updated
+  `scripts/drift_watch.py` to classify pin freshness and adversarial gate
+  reports, and documented the policy in `docs/component-pin-freshness.md` and
+  `adversarial/README.md`. Refreshed `GO_CARBON_RS_REF` to merged go-carbon-rs
+  `3036735` (BRO-57 docs/proof-status/parity-test alignment; no runtime change)
+  and refreshed the proof wall so the freshness gate starts green.
+
 - Metrics contract §3.3 now defines ingest accepted-vs-rejected accounting
   precisely (DEF-011): `brownfield_ingest_points_accepted_total` counts only
   points that passed receiver parse and pipeline validation and were queued

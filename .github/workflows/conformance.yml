@@ -51,6 +51,34 @@ jobs:
       - name: Verify pinned oracle manifest, matrix, contract, targets, and Dockerfiles
         run: python3 scripts/check_oracle_pins.py
 
+  component-pins:
+    name: Component pin freshness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Run component pin freshness gate unit tests
+        run: python3 -m unittest tests.test_component_pins -v
+      - name: Verify component image pins match reviewed component mains
+        run: |
+          set -o pipefail
+          mkdir -p reports/ci
+          python3 scripts/check_component_pins.py \
+            --json-report reports/component-pins.json 2>&1 | tee reports/ci/component-pins.log
+      - name: Upload component pin freshness report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: component-pin-freshness
+          path: |
+            reports/component-pins.json
+            reports/ci/component-pins.log
+          if-no-files-found: warn
+          retention-days: 30
+
   reference-graphite:
     name: Reference Graphite oracle
     runs-on: ubuntu-24.04

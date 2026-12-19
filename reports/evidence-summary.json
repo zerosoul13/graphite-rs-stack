@@ -51,7 +51,7 @@
     "go-carbon-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-18",
-      "behavior_fingerprint": "e8d6c60c98558ed4e1769ae8bf86bfca5335158e1446c46abe552356d6c7855a",
+      "behavior_fingerprint": "68ab375f19ae0f915bc41ed7c3f65e0793bd7b1acc7c65856ac8d9c81bfca68f",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -100,9 +100,9 @@
       "lean_theorem_count": 130,
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
-      "pinned_code_commit": "ef52b30aa89c0921495422d561dbc17bf38d5a15",
-      "readme_ref": "ef52b30aa89c0921495422d561dbc17bf38d5a15",
-      "readme_sha256": "181b718697aedf2660e143549b29cf4de5433d2e9bdd3784dd3db23181c1ca6d",
+      "pinned_code_commit": "303673557a08b7782ab73dc27244b82dd513994e",
+      "readme_ref": "303673557a08b7782ab73dc27244b82dd513994e",
+      "readme_sha256": "428a361960ab163573918b5d8198f75bf50dd545bcc0360f6caa677893b3a34b",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 16,
       "row_counts": {
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "18fb15d3be35860d7653c25c6bdb7f3157a0499e488cefc3e22d2d7ec620d414",
+    "behavior": "5d1a7be1c1a9b58a3b3e1628221a07d13ea002316a0e9f1d17a67588cee3e19a",
     "lean": "135bc1a0ac43cb4a264bb382a2684b2cd5cc7e09709ba63689dce4d434ba7120",
     "reports": "65efe8b5a72c4b5b4dcf82d0151f9d5d556740cac6782719b41c5d8036465732"
   },
-  "generated_at": "2026-12-18T20:12:38Z",
+  "generated_at": "2026-12-19T01:10:30Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -543,7 +543,7 @@
     "go-carbon-rs": {
       "arg": "GO_CARBON_RS_REF",
       "dockerfile": "docker/go-carbon-rs.Dockerfile",
-      "value": "ef52b30aa89c0921495422d561dbc17bf38d5a15"
+      "value": "303673557a08b7782ab73dc27244b82dd513994e"
     },
     "graphite-api-rs": {
       "arg": "GRAPHITE_API_REF",
@@ -769,5 +769,5 @@
     }
   ],
   "schema_version": 1,
-  "verified_at": "2026-12-18"
+  "verified_at": "2026-12-19"
 }

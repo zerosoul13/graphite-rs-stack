@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "policy": "Every component pin in docker/*.Dockerfile must equal the reviewed head of the component repository ref named in reviewed_ref (default: main). A pin that is stale, diverged, or missing fails PR and nightly CI. Refresh the pin to the reviewed commit and refresh the proof wall before merging; see docs/component-pin-freshness.md and docs/release-gate.md.",
+  "components": {
+    "carbon-relay-rs": {
+      "repo": "zerosoul13/carbon-relay-rs",
+      "dockerfile": "docker/carbon-relay.Dockerfile",
+      "arg": "CARBON_RELAY_REF",
+      "reviewed_ref": "main"
+    },
+    "go-carbon-rs": {
+      "repo": "zerosoul13/go-carbon-rs",
+      "dockerfile": "docker/go-carbon-rs.Dockerfile",
+      "arg": "GO_CARBON_RS_REF",
+      "reviewed_ref": "main"
+    },
+    "graphite-api-rs": {
+      "repo": "zerosoul13/graphite-api-rs",
+      "dockerfile": "docker/graphite-api.Dockerfile",
+      "arg": "GRAPHITE_API_REF",
+      "reviewed_ref": "main"
+    }
+  }
+}

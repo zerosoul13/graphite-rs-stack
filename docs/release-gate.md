@@ -26,6 +26,15 @@ tag is releasable only after the stack pin PR is merged: the pin must equal the
 tag's commit. That makes the stack pin update a hard gate rather than a
 post-release chore.
 
+Between releases, the same pins are kept honest by the component-pin freshness
+gate (`scripts/check_component_pins.py`, policy in `component-pins.json`,
+documented in [`docs/component-pin-freshness.md`](component-pin-freshness.md)).
+Every `ARG *_REF` in `docker/*.Dockerfile` must match the reviewed component
+`main` (or the reviewed release tag named in the policy); PR CI and the nightly
+`component-pins` job fail on stale, diverged, unknown, or uncovered pins. A pin
+refresh PR updates the Dockerfile, `docs/proof-wall.json`, README, and refreshed
+proof evidence together.
+
 ## How the gate is enforced
 
 Each component repository carries a 15-line `.github/workflows/release.yml` that
@@ -98,8 +107,10 @@ than its proof.
    [Local reproduction](#local-reproduction)). Fix anything red.
 5. **Merge the component PR** to `main` and record the merge commit SHA.
 6. **Update the stack pin** in a `graphite-rs-stack` PR: set the matching
-   `ARG *_REF` in `docker/*.Dockerfile` to that merge commit SHA. Merge the
-   stack PR. The release job verifies the pin equals the tag commit.
+   `ARG *_REF` in `docker/*.Dockerfile` to that merge commit SHA, refresh the
+   proof wall, and verify `make component-pins` is green (the reviewed component
+   main must equal the pin). Merge the stack PR. The release job verifies the
+   pin equals the tag commit.
 7. **Tag the release commit** (`git tag vX.Y.Z && git push origin vX.Y.Z`). The
    tag push triggers the shared workflow; the `publish` job only starts if
    `gate` is green.

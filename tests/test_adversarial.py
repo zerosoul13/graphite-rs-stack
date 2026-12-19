@@ -180,6 +180,116 @@ class AdversarialCorpusTests(unittest.TestCase):
         unknown = sorted(set(self.dispositions) - recorded)
         self.assertEqual(unknown, [], "dispositions reference unknown cases")
 
+    def test_checked_in_evidence_passes_disposition_gate(self):
+        gate = self.run_mod.evaluate_gate(self.evidence, self.dispositions)
+        self.assertEqual(gate["status"], "passed", gate["unexpected"])
+        self.assertEqual(gate["unexpected_count"], 0)
+        self.assertEqual(gate["accepted"]["tracked"], 25)
+        self.assertEqual(gate["accepted"]["out-of-scope"], 6)
+        self.assertEqual(gate["accepted"]["deliberate-out-of-scope"], 1)
+
+    def test_gate_accepts_tracked_and_deliberate_dispositions(self):
+        fixtures = ROOT / "tests" / "fixtures" / "adversarial"
+        evidence = json.loads(
+            (fixtures / "clean_with_dispositions.json").read_text(encoding="utf-8")
+        )
+        dispositions = json.loads(
+            (fixtures / "expected_dispositions.json").read_text(encoding="utf-8")
+        )
+        self.run_mod.annotate_dispositions(evidence, dispositions)
+        gate = self.run_mod.evaluate_gate(evidence, dispositions)
+        self.assertEqual(gate["status"], "passed", gate["unexpected"])
+        self.assertEqual(gate["accepted"]["tracked"], 1)
+        self.assertEqual(gate["accepted"]["deliberate-out-of-scope"], 1)
+        cache_case = evidence["components"]["cache"]["cases"][1]
+        self.assertEqual(cache_case["disposition"], "tracked")
+        self.assertEqual(cache_case["follow_up"], "BRO-999")
+
+    def test_gate_fails_unexpected_divergence_and_regressed_fixed_case(self):
+        fixtures = ROOT / "tests" / "fixtures" / "adversarial"
+        evidence = json.loads(
+            (fixtures / "unexpected_divergence.json").read_text(encoding="utf-8")
+        )
+        dispositions = json.loads(
+            (fixtures / "expected_dispositions.json").read_text(encoding="utf-8")
+        )
+        self.run_mod.annotate_dispositions(evidence, dispositions)
+        gate = self.run_mod.evaluate_gate(evidence, dispositions)
+        self.assertEqual(gate["status"], "failed")
+        self.assertEqual(gate["unexpected_count"], 2)
+        keys = {item["key"]: item for item in gate["unexpected"]}
+        self.assertIn("cache:unexpected-divergence", keys)
+        self.assertIn("lacks an explicit tracked/deliberate disposition", keys["cache:unexpected-divergence"]["reason"])
+        self.assertIn("api:graphite-web:regressed-fixed-case", keys)
+        self.assertIn("does not accept a current divergence", keys["api:graphite-web:regressed-fixed-case"]["reason"])
+
+    def test_gate_requires_tracked_issue_and_notes(self):
+        output = {
+            "components": {
+                "cache": {
+                    "cases": [
+                        {
+                            "id": "tracked-without-issue",
+                            "verdict": "divergence",
+                            "disposition": "divergence",
+                        },
+                        {
+                            "id": "deliberate-without-note",
+                            "verdict": "deliberate_difference",
+                            "disposition": "deliberate-out-of-scope",
+                        },
+                    ]
+                }
+            }
+        }
+        dispositions = {
+            "cache:tracked-without-issue": {"status": "tracked", "note": "known"},
+            "cache:deliberate-without-note": {"status": "deliberate-out-of-scope"},
+        }
+        gate = self.run_mod.evaluate_gate(output, dispositions)
+        self.assertEqual(gate["status"], "failed")
+        reasons = {item["id"]: item["reason"] for item in gate["unexpected"]}
+        self.assertIn("requires a follow-up issue", reasons["tracked-without-issue"])
+        self.assertIn("requires a note", reasons["deliberate-without-note"])
+
+    def test_gate_only_cli_exits_nonzero_on_fixture_and_zero_on_clean(self):
+        fixtures = ROOT / "tests" / "fixtures" / "adversarial"
+        import io
+        import subprocess
+        from contextlib import redirect_stderr, redirect_stdout
+        import sys
+
+        def run_cli(report: str, dispositions: str):
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            old_argv = sys.argv
+            try:
+                sys.argv = [
+                    "adversarial/run.py",
+                    "--gate-only",
+                    str(fixtures / report),
+                    "--dispositions",
+                    str(fixtures / dispositions),
+                ]
+                with redirect_stdout(stdout), redirect_stderr(stderr):
+                    code = self.run_mod.main()
+            finally:
+                sys.argv = old_argv
+            return code, stdout.getvalue(), stderr.getvalue()
+
+        code, stdout, stderr = run_cli(
+            "unexpected_divergence.json", "expected_dispositions.json"
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("adversarial gate failed", stdout)
+        self.assertIn("UNEXPECTED cache:unexpected-divergence", stderr)
+
+        code, stdout, stderr = run_cli(
+            "clean_with_dispositions.json", "expected_dispositions.json"
+        )
+        self.assertEqual(code, 0, stderr)
+        self.assertIn("adversarial gate passed", stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

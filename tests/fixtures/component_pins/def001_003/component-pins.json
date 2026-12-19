@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "policy": "Negative fixture reproducing the DEF-001/DEF-003 stale-pin state from QA Report 3 (BRO-53).",
+  "components": {
+    "carbon-relay-rs": {
+      "repo": "zerosoul13/carbon-relay-rs",
+      "dockerfile": "docker/carbon-relay.Dockerfile",
+      "arg": "CARBON_RELAY_REF",
+      "reviewed_ref": "main"
+    },
+    "graphite-api-rs": {
+      "repo": "zerosoul13/graphite-api-rs",
+      "dockerfile": "docker/graphite-api.Dockerfile",
+      "arg": "GRAPHITE_API_REF",
+      "reviewed_ref": "main"
+    }
+  }
+}

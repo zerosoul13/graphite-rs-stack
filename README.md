@@ -18,7 +18,7 @@ golden fixtures -> carbon-relay -> ingest -> ClickHouse -> Graphite functions
 
 It also provisions Prometheus and a Grafana stack-health dashboard covering every
 component in the pipeline. Both Rust services are native ports now: `ingest`
-runs `go-carbon-rs` (BRO-3, pinned commit `ef52b30`), and `graphite-api` runs
+runs `go-carbon-rs` (BRO-3, pinned commit `3036735`), and `graphite-api` runs
 `graphite-api-rs` (BRO-4, pinned commit `ae8557b`). The shared metric contract,
 scrape configuration, dashboard, and verification rules live in
 [`docs/metrics-contract.md`](docs/metrics-contract.md) and
@@ -73,7 +73,7 @@ refresh the evidence summary and this table with `make proof-refresh`. The workf
 on pull requests, pushes to `main`, and weekly on a schedule.
 
 <!-- proof-freshness:start -->
-**Proof-freshness check: PASS** — verified 2026-12-18. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
+**Proof-freshness check: PASS** — verified 2026-12-19. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
 
 | Component | Status banner | Matrix link | Latest conformance/parity report | Lean proof status | North-star score |
 | --- | --- | --- | --- | --- | --- |
@@ -89,6 +89,12 @@ Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a8
 The hostile, oracle-vs-Rust parity corpus lives in [`adversarial/`](adversarial/README.md)
 and is run with `make adversarial` (or `python3 adversarial/run.py ...`); the
 committed evidence artifact is [`reports/adversarial.json`](reports/adversarial.json).
+The nightly `adversarial-corpus` job runs the full corpus against the pinned
+oracles with `--gate`, accepting only explicit `tracked`/
+`out-of-scope`/`deliberate-out-of-scope` dispositions and failing the build on
+any unexpected divergence; the gated evidence artifact is uploaded as
+`nightly-adversarial`. Checked-in evidence can be gated locally with
+`python3 adversarial/run.py --gate-only reports/adversarial.json`.
 It attacks the "Tested (proof pending)" claims with non-golden inputs against the
 pinned oracles (carbon-relay-ng v1.5.22, go-carbon v0.19.1, Graphite-web 1.1.10,
 graphite-api 1.1.3, Whisper 1.1.10) across all three components and the stack path.
@@ -222,7 +228,7 @@ All published host ports bind to `127.0.0.1` by default.
 | Service | Image / build | Host port(s) | Role |
 | --- | --- | --- | --- |
 | `clickhouse` | `clickhouse/clickhouse-server:26.3.78.119` | `8123` HTTP, `9363` Prometheus metrics | Single-node metric store; table `graphite.metrics` |
-| `ingest` | Build from `docker/go-carbon-rs.Dockerfile` (pinned `zerosoul13/go-carbon-rs` commit `ef52b30`) | `2003/udp`, `2004`, `9100` | Native `go-carbon-rs` ingestion port (plaintext TCP/UDP + pickle, tag normalization, effective 24h retention, ClickHouse writer); write-aware `/readyz` gates container health; TCP ingress is internal behind the relay |
+| `ingest` | Build from `docker/go-carbon-rs.Dockerfile` (pinned `zerosoul13/go-carbon-rs` commit `3036735`) | `2003/udp`, `2004`, `9100` | Native `go-carbon-rs` ingestion port (plaintext TCP/UDP + pickle, tag normalization, effective 24h retention, ClickHouse writer); write-aware `/readyz` gates container health; TCP ingress is internal behind the relay |
 | `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; starts after ingest is healthy; Prometheus `/metrics`, liveness `/health`, and destination-aware readiness `/readyz` on `9110`; `/readyz` gates container health and turns 503 when `ingest` is unreachable |
 | `graphite-api` | Build from `docker/graphite-api.Dockerfile` (pinned `zerosoul13/graphite-api-rs` commit `ae8557b`) | `8080`, `9112` | Rust Graphite query/render API backed by ClickHouse; starter contract functions, tags/`seriesByTag`, discovery; Prometheus `/metrics` on `9112` |
 
@@ -321,6 +327,9 @@ python3 -m conformance run \
 # Check pinned oracle consistency (matrix, contract, targets, Dockerfiles)
 make oracle-pins
 
+# Check component image pins match reviewed component mains/tags
+make component-pins
+
 # Check the Prometheus metric contract and workload counters (stack must be up)
 make metric-smoke
 
@@ -330,7 +339,7 @@ make proofs
 
 `targets/graphite-rs-stack.json` declares the full starter capability set now: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon-rs config checks. All 16 starter signals pass against the composed `go-carbon-rs` + `graphite-api-rs` + ClickHouse path in local evidence (`reports/local/go-carbon-rs.json`: 16 passed, 0 failed, 0 skipped) and in the containerized CI Compose stack ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541): 16 passed, 0 failed, 0 skipped). Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked; the Lean model proofs pass, while implementation-refinement proofs remain future work, so the ports stay labelled partial/unproven. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details. See [`docs/qa-regression-gate.md`](docs/qa-regression-gate.md) for the QA defect-regression artifact map.
 
-Pinned oracles are tracked in `oracles/pins.json` and [docs/oracle-matrix.md](docs/oracle-matrix.md); `make oracle-pins` and the `oracle-pins` CI job fail on silent pin drift. The nightly drift watch (`.github/workflows/nightly-drift-watch.yml`) runs the `graphite-web` and `graphite-api` oracle profiles, the Rust stack target, and component oracle parity, retains reports on the `nightly-reports` branch, and opens or updates a `drift-watch` GitHub issue with diffs on regression or upstream pin drift. Oracle pin changes require contract review, an ADR, and an updated matrix; see [docs/nightly-drift-watch.md](docs/nightly-drift-watch.md) and [ADR 0001](docs/adr/0001-nightly-parity-drift-watch-and-oracle-pins.md).
+Pinned oracles are tracked in `oracles/pins.json` and [docs/oracle-matrix.md](docs/oracle-matrix.md); `make oracle-pins` and the `oracle-pins` CI job fail on silent pin drift. Component image pins in `docker/*.Dockerfile` are enforced against the reviewed component main/tag by `component-pins.json`, `make component-pins`, and the `component-pins` jobs in PR and nightly CI; see [docs/component-pin-freshness.md](docs/component-pin-freshness.md) and [`docs/release-gate.md`](docs/release-gate.md). The nightly drift watch (`.github/workflows/nightly-drift-watch.yml`) runs the `graphite-web` and `graphite-api` oracle profiles, the Rust stack target, and component oracle parity, retains reports on the `nightly-reports` branch, and opens or updates a `drift-watch` GitHub issue with diffs on regression or upstream pin drift. Oracle pin changes require contract review, an ADR, and an updated matrix; see [docs/nightly-drift-watch.md](docs/nightly-drift-watch.md) and [ADR 0001](docs/adr/0001-nightly-parity-drift-watch-and-oracle-pins.md).
 
 ## Seed and verify flow
 
@@ -450,7 +459,7 @@ Host scripts accept `CLICKHOUSE_URL`, `INGEST_URL`, `CARBON_RELAY_URL`, `GRAPHIT
 ### Ingesting metrics (BRO-3 port wired)
 
 `ingest` builds and runs the native Rust `go-carbon-rs` port from pinned commit
-`ef52b30` (`docker/go-carbon-rs.Dockerfile`, `GO_CARBON_RS_REF`). It reads the
+`3036735` (`docker/go-carbon-rs.Dockerfile`, `GO_CARBON_RS_REF`). It reads the
 classic go-carbon TOML shape from `deploy/go-carbon/go-carbon.conf` and
 `storage-schemas.conf` (`60s:24h`), accepting plaintext TCP (lines forwarded by
 `carbon-relay`), plaintext UDP on host port 2003, and framed pickle on host port

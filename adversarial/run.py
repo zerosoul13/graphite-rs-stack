@@ -86,7 +86,19 @@ def wait_http(url: str, timeout: float = 10.0) -> bool:
 
 def ch_query(url: str, sql: str, body: bytes | None = None) -> str:
     data = (sql if body is None else body)
-    request = urllib.request.Request(url + "/", data=data.encode() if isinstance(data, str) else data, method="POST")
+    headers = {"Content-Type": "text/plain; charset=utf-8"}
+    user = os.environ.get("CLICKHOUSE_USER")
+    password = os.environ.get("CLICKHOUSE_PASSWORD")
+    if user:
+        headers["X-ClickHouse-User"] = user
+    if password:
+        headers["X-ClickHouse-Key"] = password
+    request = urllib.request.Request(
+        url + "/",
+        data=data.encode() if isinstance(data, str) else data,
+        headers=headers,
+        method="POST",
+    )
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             return response.read().decode("utf-8", "replace")
@@ -112,11 +124,11 @@ def load_corpus(name: str) -> dict:
     return json.loads((ROOT / "corpus" / f"{name}.json").read_text(encoding="utf-8"))
 
 
-def load_dispositions() -> dict:
-    path = ROOT / "dispositions.json"
-    if not path.exists():
+def load_dispositions(path: Path | None = None) -> dict:
+    resolved = path or (ROOT / "dispositions.json")
+    if not resolved.exists():
         return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(resolved.read_text(encoding="utf-8"))
 
 
 _PLACEHOLDER = re.compile(r"\{(BASE|NOW_FLOOR|NOW)\}([+-]\d+)?")
@@ -394,8 +406,8 @@ def run_api(args: argparse.Namespace) -> dict:
             "CLICKHOUSE_URL": args.clickhouse_url,
             "CLICKHOUSE_DATABASE": database,
             "CLICKHOUSE_TABLE": "metrics",
-            "CLICKHOUSE_USER": "default",
-            "CLICKHOUSE_PASSWORD": "",
+            "CLICKHOUSE_USER": os.environ.get("CLICKHOUSE_USER", "default"),
+            "CLICKHOUSE_PASSWORD": os.environ.get("CLICKHOUSE_PASSWORD", ""),
             "HTTP_ADDR": f"127.0.0.1:{port}",
             "PROMETHEUS_ADDR": "",
             "GRAPHITE_API_PROFILE": profile,
@@ -1125,8 +1137,8 @@ auto-migrate = true
             "CLICKHOUSE_URL": args.clickhouse_url,
             "CLICKHOUSE_DATABASE": database,
             "CLICKHOUSE_TABLE": "metrics",
-            "CLICKHOUSE_USER": "default",
-            "CLICKHOUSE_PASSWORD": "",
+            "CLICKHOUSE_USER": os.environ.get("CLICKHOUSE_USER", "default"),
+            "CLICKHOUSE_PASSWORD": os.environ.get("CLICKHOUSE_PASSWORD", ""),
             "HTTP_ADDR": f"127.0.0.1:{api_port}",
             "PROMETHEUS_ADDR": "",
             "GRAPHITE_API_PROFILE": "graphite-web",
@@ -1225,6 +1237,21 @@ auto-migrate = true
 def add_common_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--components", default="all", help="comma-separated: api,cache,relay,stack,all")
     parser.add_argument("--output", default=str(STACK_ROOT / "reports" / "adversarial.json"))
+    parser.add_argument(
+        "--gate",
+        action="store_true",
+        help="exit non-zero when any divergence lacks an explicit tracked/deliberate/out-of-scope disposition",
+    )
+    parser.add_argument(
+        "--gate-only",
+        metavar="REPORT",
+        help="evaluate the disposition gate against an existing evidence report and exit",
+    )
+    parser.add_argument(
+        "--dispositions",
+        default=str(ROOT / "dispositions.json"),
+        help="disposition policy JSON (default: adversarial/dispositions.json)",
+    )
     parser.add_argument("--oracle-bin-dir", default=os.environ.get("ADVERSARIAL_ORACLE_BIN_DIR"))
     parser.add_argument("--go-carbon-rs", default=os.environ.get("ADVERSARIAL_GO_CARBON_RS"))
     parser.add_argument("--graphite-api-rs", default=os.environ.get("ADVERSARIAL_GRAPHITE_API_RS"))
@@ -1243,10 +1270,165 @@ def require_args(args: argparse.Namespace, names: list[str]) -> None:
         raise SystemExit("missing required arguments: " + ", ".join("--" + name.replace("_", "-") for name in missing))
 
 
+ACCEPTED_DIVERGENCE_DISPOSITIONS = {
+    "tracked",
+    "out-of-scope",
+    "deliberate-out-of-scope",
+}
+ACCEPTED_DELIBERATE_DISPOSITIONS = {"deliberate-out-of-scope"}
+
+
+def disposition_lookup(dispositions: dict, component: str, case: dict) -> dict | None:
+    profile = case.get("profile")
+    if profile:
+        entry = dispositions.get(f"{component}:{profile}:{case['id']}")
+        if entry:
+            return entry
+    return dispositions.get(f"{component}:{case['id']}")
+
+
+def annotate_dispositions(output: dict, dispositions: dict) -> None:
+    for component, data in output.get("components", {}).items():
+        for case in data.get("cases", []):
+            entry = disposition_lookup(dispositions, component, case)
+            if not entry:
+                continue
+            case["disposition"] = entry.get("status", case.get("disposition"))
+            if entry.get("note"):
+                case["disposition_note"] = entry["note"]
+            if entry.get("issue"):
+                case["follow_up"] = entry["issue"]
+
+
+def evaluate_gate(output: dict, dispositions: dict | None = None) -> dict:
+    """Classify divergences as accepted dispositions or unexpected failures.
+
+    A case that does not pass is accepted only when it carries an explicit
+    disposition: ``tracked`` (with a follow-up issue and note),
+    ``out-of-scope`` (with a note), or ``deliberate-out-of-scope`` (with a
+    note). Everything else - including a ``fixed`` disposition that regressed
+    or a divergence with no disposition - fails the gate.
+    """
+    if dispositions is None:
+        dispositions = load_dispositions()
+    unexpected: list[dict] = []
+    accepted = {"tracked": 0, "out-of-scope": 0, "deliberate-out-of-scope": 0}
+    checked = 0
+    for component, data in sorted(output.get("components", {}).items()):
+        for case in data.get("cases", []):
+            checked += 1
+            verdict = case.get("verdict")
+            if verdict == "pass":
+                continue
+            profile = case.get("profile")
+            key = (
+                f"{component}:{profile}:{case['id']}"
+                if profile
+                else f"{component}:{case['id']}"
+            )
+            entry = disposition_lookup(dispositions, component, case)
+            status = (
+                entry.get("status")
+                if isinstance(entry, dict)
+                else case.get("disposition")
+            )
+            note = (
+                (entry.get("note") if isinstance(entry, dict) else None)
+                or case.get("disposition_note")
+                or case.get("note")
+            )
+            issue = (
+                (entry.get("issue") if isinstance(entry, dict) else None)
+                or case.get("follow_up")
+            )
+
+            def reject(reason: str) -> None:
+                unexpected.append({
+                    "key": key,
+                    "component": component,
+                    "profile": profile,
+                    "id": case.get("id"),
+                    "verdict": verdict,
+                    "disposition": status or "missing",
+                    "reason": reason,
+                    "detail": case.get("detail"),
+                })
+
+            if verdict == "deliberate_difference":
+                if status not in ACCEPTED_DELIBERATE_DISPOSITIONS:
+                    reject(
+                        "deliberate difference lacks an explicit "
+                        "deliberate-out-of-scope disposition"
+                    )
+                elif not note:
+                    reject("deliberate disposition requires a note")
+                else:
+                    accepted[status] = accepted.get(status, 0) + 1
+                continue
+            if verdict != "divergence":
+                reject(f"unrecognized verdict {verdict!r}")
+                continue
+            if status not in ACCEPTED_DIVERGENCE_DISPOSITIONS:
+                if not status or status in ("divergence", "pass"):
+                    reject("divergence lacks an explicit tracked/deliberate disposition")
+                else:
+                    reject(f"disposition {status!r} does not accept a current divergence")
+                continue
+            if status == "tracked" and not issue:
+                reject("tracked disposition requires a follow-up issue")
+                continue
+            if not note:
+                reject(f"{status} disposition requires a note")
+                continue
+            accepted[status] = accepted.get(status, 0) + 1
+    return {
+        "status": "passed" if not unexpected else "failed",
+        "checked": checked,
+        "unexpected_count": len(unexpected),
+        "unexpected": unexpected,
+        "accepted": accepted,
+    }
+
+
+def print_gate(gate: dict) -> None:
+    print(
+        "adversarial gate {status}: checked={checked} unexpected={unexpected} "
+        "tracked={tracked} out_of_scope={out_of_scope} deliberate={deliberate}".format(
+            status=gate["status"],
+            checked=gate["checked"],
+            unexpected=gate["unexpected_count"],
+            tracked=gate["accepted"].get("tracked", 0),
+            out_of_scope=gate["accepted"].get("out-of-scope", 0),
+            deliberate=gate["accepted"].get("deliberate-out-of-scope", 0),
+        )
+    )
+    for item in gate.get("unexpected", []):
+        print(
+            f"UNEXPECTED {item['key']} [{item['verdict']}/{item['disposition']}]: "
+            f"{item['reason']}",
+            file=sys.stderr,
+        )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     add_common_args(parser)
     args = parser.parse_args()
+    if args.gate_only:
+        report_path = Path(args.gate_only)
+        try:
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(f"cannot read evidence report {report_path}: {exc}", file=sys.stderr)
+            return 2
+        if not isinstance(report, dict) or not isinstance(report.get("components"), dict):
+            print(f"invalid evidence report {report_path}: missing components", file=sys.stderr)
+            return 2
+        dispositions = load_dispositions(Path(args.dispositions))
+        annotate_dispositions(report, dispositions)
+        gate = evaluate_gate(report, dispositions)
+        print_gate(gate)
+        return 0 if gate["status"] == "passed" else 1
     if args.oracle_bin_dir:
         args.oracle_bin_dir = Path(args.oracle_bin_dir)
     components = (
@@ -1283,7 +1465,8 @@ def main() -> int:
                             "graphite_web_src", "python_web", "python_web_site_packages"])
         output["components"]["stack"] = run_stack(args)
 
-    dispositions = load_dispositions()
+    dispositions = load_dispositions(Path(args.dispositions))
+    annotate_dispositions(output, dispositions)
     summary = {}
     for component, data in output["components"].items():
         cases = data.get("cases", [])
@@ -1296,19 +1479,21 @@ def main() -> int:
             "divergences": divergences,
             "deliberate_differences": deliberate,
         }
-        for case in cases:
-            key = f"{component}:{case.get('profile', '')}:{case['id']}"
-            disposition = dispositions.get(key) or dispositions.get(f"{component}:{case['id']}")
-            if disposition:
-                case["disposition"] = disposition.get("status", case["disposition"])
-                if disposition.get("note"):
-                    case["disposition_note"] = disposition["note"]
-                if disposition.get("issue"):
-                    case["follow_up"] = disposition["issue"]
+    gate = evaluate_gate(output, dispositions)
     output["summary"] = summary
+    output["gate"] = gate
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(json.dumps(output, indent=2, sort_keys=False) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
+    if args.gate:
+        print_gate(gate)
+        return 0 if gate["status"] == "passed" else 1
+    if gate["status"] != "passed":
+        print(
+            f"note: adversarial gate has {gate['unexpected_count']} unexpected divergence(s); "
+            "run with --gate to fail the build",
+            file=sys.stderr,
+        )
     return 0
 
 
