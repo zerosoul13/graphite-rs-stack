@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "graphite-rs-stack-api-legacy",
-  "description": "graphite-rs-stack api-legacy profile (BRO-4): graphite-api-rs on the Compose stack with the legacy graphite-api profile and plaintext ingest plus render capabilities.",
+  "description": "graphite-rs-stack api-legacy profile (BRO-4): graphite-api-rs running with GRAPHITE_API_PROFILE=graphite-api on the Compose stack, with plaintext ingest plus render capabilities.",
   "profile": "graphite-api",
   "oracles": {
     "expected": "reference-graphite",
@@ -19,8 +19,8 @@
     }
   },
   "render": {
-    "url": "http://127.0.0.1:8080/render",
-    "probe_url": "http://127.0.0.1:8080/readyz",
+    "url": "http://127.0.0.1:18082/render",
+    "probe_url": "http://127.0.0.1:18082/readyz",
     "style": "graphite"
   },
   "settle_seconds": 2.0,

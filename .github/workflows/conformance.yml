@@ -219,9 +219,26 @@ jobs:
             --target targets/graphite-rs-stack-api-single.json \
             --no-lifecycle \
             --report reports/api-single.json 2>&1 | tee reports/ci/conformance-api-single.log
-      - name: Run BRO-4 api-legacy profile conformance against the Compose stack
+      - name: Run BRO-4 api-legacy profile conformance against a legacy-profile graphite-api container
         run: |
           set -o pipefail
+          cleanup() { docker rm -f graphite-api-legacy >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          docker compose -f "$STACK_COMPOSE" run -d --rm \
+            --name graphite-api-legacy \
+            -p 127.0.0.1:18082:8080 \
+            -e GRAPHITE_API_PROFILE=graphite-api \
+            -e PROMETHEUS_ADDR=0.0.0.0:19112 \
+            graphite-api
+          ready=0
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:18082/readyz >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" -eq 1
           python3 -m conformance run \
             --target targets/graphite-rs-stack-api-legacy.json \
             --no-lifecycle \

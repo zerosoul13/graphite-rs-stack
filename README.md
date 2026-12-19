@@ -604,7 +604,9 @@ documented one-command quickstart, `make demo COMPOSE="docker compose"` (build,
 health wait, seed, and the 6/6 `verify.py` checks, asserted by
 `scripts/check_demo_log.py`), runs the golden-signal conformance suite against
 `targets/graphite-rs-stack.json` (16/16 passed, 0 skipped), the BRO-4
-api-single and api-legacy profile targets, and `make
+api-single profile target, and the BRO-4 api-legacy profile target (which
+starts a second `graphite-api` container with
+`GRAPHITE_API_PROFILE=graphite-api`), and `make
 metric-smoke` (35/35 checks), collects container logs and conformance diffs,
 tears down with `make down COMPOSE="docker compose"`, and uploads workflow
 artifacts. The `graphite-rs-stack-e2e` artifact includes `graphite-rs-stack.json`,
