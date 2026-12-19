@@ -180,14 +180,27 @@ jobs:
           python-version: "3.9"
       - name: Prepare diagnostic directory
         run: mkdir -p reports/ci
-      - name: Build, start, wait for health, and seed the Compose stack
+      - name: Record available Compose providers on the clean runner
+        run: |
+          {
+            echo "== docker compose =="
+            docker compose version || true
+            echo "== podman =="
+            podman --version || true
+            echo "== podman compose =="
+            timeout 15 podman compose version || true
+            echo "== podman-compose =="
+            timeout 15 podman-compose version || true
+          } > reports/ci/compose-providers.txt 2>&1
+          cat reports/ci/compose-providers.txt
+          resolved="$(bash -c '. scripts/compose_lib.sh; resolve_compose_cmd' 2>&1)"
+          echo "default resolve_compose_cmd on this runner: $resolved"
+          echo 'CI quickstart forces COMPOSE="docker compose" as the documented Docker proxy; the Podman-default path stays manual.'
+      - name: Run the documented one-command quickstart (`make demo`)
         run: |
           set -o pipefail
-          make up COMPOSE="docker compose" 2>&1 | tee reports/ci/up.log
-      - name: Verify the Compose stack end to end
-        run: |
-          set -o pipefail
-          ./scripts/verify.sh 2>&1 | tee reports/ci/verify.log
+          make demo COMPOSE="docker compose" 2>&1 | tee reports/ci/demo.log
+          python3 scripts/check_demo_log.py reports/ci/demo.log --provider "docker compose"
       - name: Smoke-check the ClickHouse incoming-data dashboard (seeded + empty data)
         run: |
           set -o pipefail
@@ -239,10 +252,11 @@ jobs:
           curl -fsS --get \
             --data-urlencode 'query=graphite_web_http_request_duration_seconds_bucket' \
             "http://127.0.0.1:9090/api/v1/query" > reports/ci/prom-graphite-web-buckets.json 2>&1 || true
-      - name: Stop the Compose stack
+      - name: Stop the Compose stack with `make down`
         if: always()
         run: |
-          docker compose -f "$STACK_COMPOSE" down -v --remove-orphans > reports/ci/teardown.log 2>&1 || true
+          set -o pipefail
+          make down COMPOSE="docker compose" 2>&1 | tee reports/ci/teardown.log
       - name: Upload stack reports and failure diagnostics
         if: always()
         uses: actions/upload-artifact@v4

@@ -236,6 +236,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- CI gates the documented one-command quickstart: `rust-compose` runs
+  `make demo COMPOSE="docker compose"` from a clean checkout, asserts the selected
+  Compose provider line, the six `PASS` sections, and `Verification passed.` via
+  `scripts/check_demo_log.py`, and tears down with `make down`. The job records
+  runner Compose providers in `reports/ci/compose-providers.txt`; hosted
+  `ubuntu-24.04` runners have Podman 4.9.3 but no working rootless Podman service,
+  so Docker Compose is the explicit proxy while the Podman path stays manual.
 - Completed the monitoring coverage audit for the BRO-3/BRO-4 swap-in and
   recorded real-port verification in `docs/coverage.md`.
 - `deploy/carbon-relay/relay.ini` sets `validate_order = false` so out-of-order

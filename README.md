@@ -270,6 +270,8 @@ make down              # remove containers by default; no volumes are deleted
 
 Compose gates `ingest` on ClickHouse's healthcheck and `carbon-relay` on `ingest`'s healthcheck (`depends_on: condition: service_healthy`). The ClickHouse healthcheck probes `--host clickhouse` (the service address resolving to the container interface) rather than `127.0.0.1`, because the official entrypoint's temporary init server binds loopback only and would otherwise report healthy before ClickHouse is reachable from `ingest`.
 
+`make demo` is gated in CI: the `rust-compose` job in `.github/workflows/conformance.yml` runs `make demo COMPOSE="docker compose"` from a clean checkout on every pull request and push to `main`, asserts the six `PASS` sections and `Verification passed.`, and tears down with `make down`. Hosted `ubuntu-24.04` runners do not provide a working rootless Podman service (their `podman compose` only delegates to the Docker Compose plugin and fails without `/run/user/.../podman/podman.sock`), so CI uses Docker Compose as the explicit proxy for the Podman-default quickstart; the Podman path stays manual, and the provider auto-detection order is unit-tested in `tests/test_compose_selection.py`. See the [showcase](docs/showcase.md#one-command-demo) for details and the runner's recorded providers.
+
 The equivalent raw Compose flow is (use `docker compose` in place of `podman compose` if you use Docker):
 
 ```bash
@@ -586,19 +588,23 @@ graphite-golden` + `23 stack-health` panels, and `scripts/metric_smoke.py`
 readiness-only `/readyz` table probe); no native loopback golden run was
 repeated at `ae8557b`.
 
-The containerized path is exercised by the required `rust-compose`
-job in `.github/workflows/conformance.yml`: it builds the Compose images with
-`make up COMPOSE="docker compose"` (build, health wait, seed), runs
-`scripts/verify.sh` (5/5 checks), the golden-signal conformance suite against
+The containerized path is verified by the required `rust-compose`
+job in `.github/workflows/conformance.yml`: from a clean checkout it runs the
+documented one-command quickstart, `make demo COMPOSE="docker compose"` (build,
+health wait, seed, and the 6/6 `verify.py` checks, asserted by
+`scripts/check_demo_log.py`), runs the golden-signal conformance suite against
 `targets/graphite-rs-stack.json` (16/16 passed, 0 skipped), and `make
-metric-smoke` (35/35 checks), collects container logs and conformance diffs
-before tearing down, and uploads workflow artifacts. The
-`graphite-rs-stack-e2e` artifact includes `graphite-rs-stack.json`,
-`metric-smoke.json`, `ci/container-logs.txt`, and `ci/conformance-diffs.txt`,
-plus the step logs (uploaded from `reports/ci/`). Green main run:
-[https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541) was measured at the prior `graphite-api-rs` `6d6d829` pin; containerized verification at `ae8557b` (including the render and readiness regressions) runs in the required `rust-compose` job on this branch and on `main`. The job runs on every pull request, push to `main`, and manual
-dispatch, including PRs that update the pinned component commits in the
-Dockerfiles.
+metric-smoke` (35/35 checks), collects container logs and conformance diffs,
+tears down with `make down COMPOSE="docker compose"`, and uploads workflow
+artifacts. The `graphite-rs-stack-e2e` artifact includes `graphite-rs-stack.json`,
+`metric-smoke.json`, `ci/container-logs.txt`, `ci/conformance-diffs.txt`,
+`ci/demo.log`, `ci/teardown.log`, and `ci/compose-providers.txt`, plus the other
+step logs (uploaded from `reports/ci/`). CI uses Docker Compose as the explicit
+proxy for the Podman-default quickstart; the Podman path stays manual because
+hosted `ubuntu-24.04` runners have no working rootless Podman service. The job
+runs on every pull request, push to `main`, and manual dispatch, including PRs
+that update the pinned component commits in the Dockerfiles. Green main run of
+the end-to-end job: [https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541).
 
 Graphite-web, ClickHouse, Grafana, Prometheus, and the graphite-web exporter are pinned components, not interim pieces.
 
