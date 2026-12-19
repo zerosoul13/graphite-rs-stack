@@ -79,7 +79,7 @@ on pull requests, pushes to `main`, and weekly on a schedule.
 | Component | Status banner | Matrix link | Latest conformance/parity report | Lean proof status | North-star score |
 | --- | --- | --- | --- | --- | --- |
 | carbon-relay-rs | Partial slice | [README](https://github.com/zerosoul13/carbon-relay-rs/blob/main/README.md#compatibility-matrix) | parity tests: 27 modules (no stored report) | none | 2.2% (1/46 in-scope) |
-| go-carbon-rs | Partial slice | [README](https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v040) | 16/16 passed (`reports/local/go-carbon-rs.json`); parity 10/10 in-contract pass (component `reports/parity-report.json`) | implementation refinement proved | 2.2% (1/46 in-scope) |
+| go-carbon-rs | Partial slice | [README](https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v040) | 16/16 passed (`reports/local/go-carbon-rs.json`); parity 11/11 in-contract pass (component `reports/parity-report.json`) | implementation refinement proved | 2.2% (1/46 in-scope) |
 | graphite-api-rs | Partial slice | [README](https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix) | 16/16 passed (`reports/local/go-carbon-rs.json`); 13/16 passed (`reports/local/bro4-local-conformance.json`); 13/13 applicable | model only — implementation refinement not proved | 2.2% (1/46 in-scope) |
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a857e8`), `Graphite-web` 1.1.10 (`6d5d845`), `graphite-api` 1.1.3 (`00a0e5b`), `Whisper` 1.1.10 (`51f798f`).

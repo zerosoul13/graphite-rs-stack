@@ -51,7 +51,7 @@
     "go-carbon-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-18",
-      "behavior_fingerprint": "5b9d6578da4b933e2e4f5aaa4e4a193ed15badb2875e0a3b8badb315444c2cb4",
+      "behavior_fingerprint": "e14111b23d4b714de68ff12d8a69a34933ad2b9f3d7eee0b9ec3c23bb5db2e0b",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -85,9 +85,9 @@
         "status_counts": {
           "Gap": 0,
           "Out of scope": 11,
-          "Partial": 1,
+          "Partial": 0,
           "Proven drop-in": 1,
-          "Tested (proof pending)": 11
+          "Tested (proof pending)": 12
         }
       },
       "evidence_date": "2026-12-18",
@@ -101,16 +101,16 @@
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
       "pinned_code_commit": "2a1a1bbae8d9e32e0957f8f40e2087c47867ac11",
-      "readme_ref": "464695d17e86aba6f162e42c7d42bae122830efb",
-      "readme_sha256": "a143b6e2929129f70184b58a1179c8b665874656446b69c1bce980eed9190c0f",
+      "readme_ref": "397b7c191428f2b258622c3bc82841e3c4038c07",
+      "readme_sha256": "e59ba0519021ad7920236e87f3f4510fea73d870af7c36a5475ff0b9597cbbc6",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 16,
       "row_counts": {
         "Gap": 0,
         "Out of scope": 3,
-        "Partial": 1,
+        "Partial": 0,
         "Proven drop-in": 1,
-        "Tested (proof pending)": 11
+        "Tested (proof pending)": 12
       }
     },
     "graphite-api-rs": {
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "ab8e82a2b79ffbc17e0c07c2a8ff1d526f82ba8ecfddf1c036f773694c62e5f6",
-    "lean": "135bc1a0ac43cb4a264bb382a2684b2cd5cc7e09709ba63689dce4d434ba7120",
-    "reports": "65efe8b5a72c4b5b4dcf82d0151f9d5d556740cac6782719b41c5d8036465732"
+    "behavior": "b84cc5a7aadb8a97de3037bdda546364a12bfbc577de0dfcaa5d62cc026ef5ef",
+    "lean": "46308862542bb8988ba3035a4592f64e9c7eb42b656b1338525cdda221307c26",
+    "reports": "e2565fe761969e2b75596bc955b2411063dee433a91414f51704efbe2bca7688"
   },
-  "generated_at": "2026-12-19T06:45:52Z",
+  "generated_at": "2026-12-19T07:17:45Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -294,7 +294,7 @@
           "ContractProofs.lean": "7894c518b9eeca4d65774f783e1c0fd1c75b7b4e31ac3d4aa25409b4ce916188",
           "ContractProofs/Aggregation.lean": "31146fd8042b64c53ec6036df92c50e2f9b4d1900c417051d1607cd41b31ed69",
           "ContractProofs/Functions.lean": "080d49bc0c087b6edb7d12bbfc63925fb3c993c71edb955e0b40976accc1f206",
-          "ContractProofs/Model.lean": "e1b063185cd1554ba0587d4e94b0885b31bac48d84a1fb746fb56ea60928c3af",
+          "ContractProofs/Model.lean": "4fa6ebab54f82fd0dbd74325b3f2a2ce73e728c6d665834fc6630506382d8512",
           "Refinement.lean": "04e29f1f0bbc1dd964bce9e7426a588ee2b0c44404d79a76caf5dde61fd06b21",
           "Refinement/ConfigPolicy.lean": "621d61d4a887fc7b52108fae4621031f964747ed0df8c35522508693648beac0",
           "RustImpl.lean": "3d2858ad01284f289417e91959a3e0fb566b8fa451d4be8bc17deb5f5b587857",
@@ -400,14 +400,14 @@
           "model_accepted_iff",
           "model_rejected_iff",
           "movingAverage_profile_divergence",
-          "nonfinite_timestamp_rejected",
-          "nonfinite_value_rejected",
+          "nan_timestamp_rejected",
+          "nan_value_rejected",
           "nonnumeric_timestamp_rejected",
           "nonnumeric_value_rejected",
           "old_ingest_preserves_recent_value",
           "old_sample_not_visible",
           "parse_finite_some",
-          "parse_nonfinite_none",
+          "parse_nan_none",
           "parse_nonnumeric_none",
           "raw_name_unchanged",
           "reference_config_accepted",
@@ -475,6 +475,10 @@
           "scope": "in_contract",
           "status": "pass"
         },
+        "metric_name_normalization": {
+          "scope": "in_contract",
+          "status": "pass"
+        },
         "pickle_multi_series_and_merges": {
           "scope": "in_contract",
           "status": "pass"
@@ -524,12 +528,12 @@
           "status": "pass"
         }
       },
-      "sha256": "a06529a708257dc80f8c300a3b0d22cb90d91ac82cdde13886f0fb8cdef06118",
+      "sha256": "2ff3cc37fda701a04ae37083760d65ea5dd7ffa114a80acc0a99699609eb0a20",
       "summary": {
         "documented_differences": 3,
         "in_contract_failed": 0,
-        "in_contract_passed": 10,
-        "in_contract_scenarios": 10,
+        "in_contract_passed": 11,
+        "in_contract_scenarios": 11,
         "unexpected_differences": 0
       }
     }
