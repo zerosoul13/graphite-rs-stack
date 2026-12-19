@@ -14,7 +14,7 @@ Graphite, rebuilt on Rust and ClickHouse — same metrics, 2.67× the throughput
 The Graphite stack you know — Whisper files, Go relays, Python query code — now has a
 modern, drop-in path. **`carbon-relay-rs`**, **`go-carbon-rs`**, and **`graphite-api-rs`**
 replace the Go/Python ingestion and query layers with Rust, backed by ClickHouse instead
-of Whisper, with behaviour proven identical to the pinned Go/Python oracle.
+of Whisper, with behaviour parity-tested against the pinned Go/Python oracle.
 
 What that buys you, measured on the same CPU budget as the Go relay:
 
@@ -26,8 +26,9 @@ What that buys you, measured on the same CPU budget as the Go relay:
 - **Native Prometheus metrics on every Rust service**, and raw ClickHouse rows you can
   query with plain SQL
 
-It's proven, not promised: the relay is parity-tested against `carbon-relay-ng` v1.5.22
-byte-for-byte, and the combined ingestion + query path passes 16/16 conformance signals.
+It's parity-tested, not promised: the relay is parity-tested against `carbon-relay-ng` v1.5.22
+byte-for-byte, and the combined ingestion + query path passes 16/16 conformance signals —
+proof status published in the README.
 
 **Try it in one command:**
 
@@ -44,7 +45,7 @@ The full story, with the benchmark and every claim linked: [What you get today](
 **And what it is not yet:** this is a slice, not a wholesale rewrite. Aggregation,
 rewriters, blocklists, AMQP/Kafka routes, the admin UI, and Whisper file migration are
 not done, and the relay has not yet been run on production traffic. We're publishing the
-honest map — what's proven, what's partial, what's still a gap — because the goal is to
+honest map — what's parity-tested, what's partial, what's still a gap — because the goal is to
 move real Graphite deployments over safely, not to impress with benchmarks.
 
 - Relay compatibility matrix: <https://github.com/zerosoul13/carbon-relay-rs#compatibility-matrix>
