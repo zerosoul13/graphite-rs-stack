@@ -28,6 +28,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Refreshed the `go-carbon-rs` image pin (`GO_CARBON_RS_REF`) in `docker/go-carbon-rs.Dockerfile`, `docs/proof-wall.json`, and README pin
+  references to reviewed main `2a1a1bb` (docs-only README Proven drop-in
+  banner reconciliation; no runtime change), keeping the component
+  pin-freshness gate green, and refreshed the proof wall.
 - Closed the CI blind spots from QA Report 3 (BRO-62 / DEF-010): added
   `scripts/check_component_pins.py` and `component-pins.json` (PR and nightly
   `component-pins` jobs) to fail when any `ARG *_REF` in `docker/*.Dockerfile`
