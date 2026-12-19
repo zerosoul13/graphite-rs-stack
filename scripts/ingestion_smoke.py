@@ -263,6 +263,58 @@ def check_grafana(metric: str, base: int, urls: Dict[str, str]) -> List[float]:
     return values
 
 
+def check_grafana_tags(metric: str, urls: Dict[str, str]) -> List[str]:
+    """Verify Grafana's Graphite datasource tag autocomplete path (BRO-126).
+
+    Grafana's Graphite datasource calls `tags/autoComplete/tags` and
+    `tags/autoComplete/values` through the datasource proxy. graphite-web's
+    RemoteFinder forwards those calls to the Rust graphite-api service; a
+    missing route there makes tag fetching fail with HTTP 404.
+    """
+    grafana = urls["grafana"]
+    auth = grafana_auth_header()
+    tag_query = urllib.parse.urlencode({"tagPrefix": "", "limit": "5000"})
+    response = http_request(
+        f"{grafana}/api/datasources/proxy/uid/graphite/tags/autoComplete/tags?{tag_query}",
+        headers=auth,
+        timeout=10.0,
+    )
+    if response.status != 200:
+        raise SmokeError(
+            f"Grafana Graphite tag fetch returned HTTP {response.status}: "
+            f"{body_snippet(response)}"
+        )
+    tags = decode_json(response, "Grafana Graphite tag autocomplete")
+    if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+        raise SmokeError(
+            f"Grafana Graphite tag fetch did not return a JSON string list: {tags!r}"
+        )
+    if "name" not in tags:
+        raise SmokeError(
+            f"Grafana Graphite tag fetch is missing the implicit 'name' tag: {tags!r}"
+        )
+
+    values_query = urllib.parse.urlencode(
+        {"tag": "name", "valuePrefix": metric, "limit": "5000"}
+    )
+    values_response = http_request(
+        f"{grafana}/api/datasources/proxy/uid/graphite/tags/autoComplete/values?{values_query}",
+        headers=auth,
+        timeout=10.0,
+    )
+    if values_response.status != 200:
+        raise SmokeError(
+            f"Grafana Graphite tag value fetch returned HTTP {values_response.status}: "
+            f"{body_snippet(values_response)}"
+        )
+    values = decode_json(values_response, "Grafana Graphite tag value autocomplete")
+    if not isinstance(values, list) or metric not in values:
+        raise SmokeError(
+            f"Grafana Graphite tag value fetch is missing {metric!r}: {values!r}"
+        )
+    return tags
+
+
 def _retry_probe(
     label: str, wait_seconds: float, probe
 ) -> Any:
@@ -413,6 +465,34 @@ def execute_smoke(
                 "Grafana's provisioned Graphite datasource returns the series.",
                 False,
                 list(EXPECTED_VALUES),
+                None,
+                str(error),
+            )
+        )
+    try:
+        tags = _retry_probe(
+            "Grafana Graphite tag autocomplete",
+            wait_seconds,
+            lambda: check_grafana_tags(metric, urls),
+        )
+        checks.append(
+            _check(
+                "grafana-tags",
+                "Grafana's provisioned Graphite datasource fetches tags and values.",
+                True,
+                "JSON tag list containing 'name' and value autocomplete containing the fresh metric",
+                tags,
+                f"Grafana datasource proxy tag fetch returned {len(tags)} tags and "
+                f"name value autocomplete returned {metric}",
+            )
+        )
+    except SmokeError as error:
+        checks.append(
+            _check(
+                "grafana-tags",
+                "Grafana's provisioned Graphite datasource fetches tags and values.",
+                False,
+                "JSON tag list containing 'name' and value autocomplete containing the fresh metric",
                 None,
                 str(error),
             )

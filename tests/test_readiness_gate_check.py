@@ -86,6 +86,11 @@ def _scenario_handler(
                     }
                 }
             }
+        if parsed.path == "/api/datasources/proxy/uid/graphite/tags/autoComplete/tags":
+            return 200, ["host", "name", "region"]
+        if parsed.path == "/api/datasources/proxy/uid/graphite/tags/autoComplete/values":
+            prefix = urllib.parse.parse_qs(parsed.query).get("valuePrefix", [""])[0]
+            return 200, [prefix] if prefix else []
         return 404, {"error": "not found"}
 
     return handler
