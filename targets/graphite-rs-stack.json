@@ -55,7 +55,8 @@
       "graphite-api-rs",
       "clickhouse",
       "graphite-web",
-      "grafana"
+      "grafana",
+      "alloy"
     ],
     "workload": {
       "carbon": {
@@ -94,6 +95,10 @@
       {
         "type": "http",
         "url": "http://127.0.0.1:9090/-/ready"
+      },
+      {
+        "type": "http",
+        "url": "http://127.0.0.1:12345/-/ready"
       }
     ],
     "startup_timeout_seconds": 300,

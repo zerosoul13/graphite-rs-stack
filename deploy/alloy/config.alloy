@@ -1,0 +1,155 @@
+// Grafana Alloy telemetry collection for the Brownfield Graphite base demo
+// stack (BRO-189).
+//
+// Collects:
+//   * host CPU / memory / disk I/O / filesystem / network metrics (unix exporter)
+//   * per-process CPU and RSS for every stack service (process exporter)
+//   * container CPU / memory metrics (cAdvisor exporter, when the runtime
+//     exposes a Docker-compatible socket; degrades cleanly when it does not)
+//   * an independent scrape of the five stack HTTP metric endpoints
+//
+// Metrics are remote-written to Prometheus's existing remote-write receiver.
+// Prometheus also keeps its direct scrape jobs (docs/metrics-contract.md) so
+// the pre-existing seven-target contract stays intact; Alloy's scraped series
+// use distinct `alloy-*` job labels to avoid duplicate-sample conflicts.
+//
+// `CONTAINER_SOCKET` is the Docker-compatible endpoint inside this container
+// (default `unix:///var/run/docker.sock`, mapped from the host `/run` mount).
+// When it is absent cAdvisor reports no container series while Alloy and the
+// host/process/stack collectors keep running.
+
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+// --- Host metrics -----------------------------------------------------------
+
+prometheus.exporter.unix "host" {
+  rootfs_path = "/rootfs"
+  procfs_path = "/host/proc"
+  sysfs_path  = "/sys"
+}
+
+discovery.relabel "host" {
+  targets = prometheus.exporter.unix.host.targets
+
+  rule {
+    source_labels = ["__address__"]
+    target_label  = "instance"
+    replacement   = "brownfield-host"
+  }
+}
+
+prometheus.scrape "host" {
+  job_name        = "alloy-host"
+  scrape_interval = "5s"
+  scrape_timeout  = "4s"
+  targets         = discovery.relabel.host.output
+  forward_to      = [prometheus.remote_write.metrics.receiver]
+}
+
+// --- Per-process CPU / RSS for the base stack -------------------------------
+
+prometheus.exporter.process "processes" {
+  procfs_path         = "/host/proc"
+  track_children      = true
+  track_threads       = false
+  remove_empty_groups = true
+
+  matcher {
+    comm = ["go-carbon-rs"]
+    name = "go-carbon-rs"
+  }
+  matcher {
+    comm = ["carbon-relay"]
+    name = "carbon-relay-rs"
+  }
+  matcher {
+    comm = ["graphite-api"]
+    name = "graphite-api-rs"
+  }
+  matcher {
+    // graphite-web runs `gunicorn --bind 0.0.0.0:8000 ...` in the container.
+    // process-exporter matches cmdline regexes against the joined argv.
+    cmdline = [".*gunicorn.*--bind 0[.]0[.]0[.]0:8000.*"]
+    name    = "graphite-web"
+  }
+  matcher {
+    cmdline = [".*/app/exporter[.]py.*"]
+    name    = "graphite-web-exporter"
+  }
+  matcher {
+    // /proc/<pid>/comm is truncated to 15 characters.
+    comm = ["clickhouse", "clickhouse-serv", "clickhouse-server"]
+    name = "clickhouse"
+  }
+  matcher {
+    comm = ["prometheus"]
+    name = "prometheus"
+  }
+  matcher {
+    comm = ["grafana", "grafana-server"]
+    name = "grafana"
+  }
+  matcher {
+    comm = ["alloy"]
+    name = "alloy"
+  }
+}
+
+prometheus.scrape "processes" {
+  job_name        = "alloy-processes"
+  scrape_interval = "5s"
+  scrape_timeout  = "4s"
+  targets         = prometheus.exporter.process.processes.targets
+  forward_to      = [prometheus.remote_write.metrics.receiver]
+}
+
+// --- Container metrics (cAdvisor) -------------------------------------------
+
+prometheus.exporter.cadvisor "containers" {
+  docker_host                = sys.env("CONTAINER_SOCKET")
+  docker_only                = true
+  housekeeping_interval      = "5s"
+  storage_duration           = "2m"
+  allow_dynamic_housekeeping = false
+}
+
+prometheus.scrape "containers" {
+  job_name        = "alloy-containers"
+  scrape_interval = "5s"
+  scrape_timeout  = "4s"
+  targets         = prometheus.exporter.cadvisor.containers.targets
+  forward_to      = [prometheus.remote_write.metrics.receiver]
+}
+
+// --- Independent scrape of the base stack -----------------------------------
+
+prometheus.scrape "stack" {
+  job_name        = "alloy-rust-stack"
+  scrape_interval = "5s"
+  scrape_timeout  = "4s"
+  targets = [
+    {"__address__" = "carbon-relay:9110", "component" = "carbon-relay-rs"},
+    {"__address__" = "ingest:9100", "component" = "go-carbon-rs"},
+    {"__address__" = "graphite-api:9112", "component" = "graphite-api-rs"},
+    {"__address__" = "graphite-web-exporter:9113", "component" = "graphite-web"},
+    {"__address__" = "clickhouse:9363", "component" = "clickhouse"},
+  ]
+  forward_to = [prometheus.remote_write.metrics.receiver]
+}
+
+// --- Metric remote write to Prometheus --------------------------------------
+
+prometheus.remote_write "metrics" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+
+    queue_config {
+      capacity             = 10000
+      max_shards           = 5
+      max_samples_per_send = 2000
+    }
+  }
+}

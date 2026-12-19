@@ -62,6 +62,7 @@ def service_urls() -> dict[str, str]:
         ).rstrip("/"),
         "prometheus": env("PROMETHEUS_URL", "http://127.0.0.1:9090").rstrip("/"),
         "grafana": env("GRAFANA_URL", "http://127.0.0.1:3000").rstrip("/"),
+        "alloy": env("ALLOY_URL", "http://127.0.0.1:12345").rstrip("/"),
     }
 
 

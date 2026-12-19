@@ -55,6 +55,7 @@ EXPECTED_SERVICES = (
     "graphite-web-exporter",
     "prometheus",
     "grafana",
+    "alloy",
 )
 
 

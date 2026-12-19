@@ -3,10 +3,13 @@
 
 from __future__ import annotations
 
+import glob
 import hashlib
 import json
 import math
+import os
 import socket
+import stat
 import sys
 import time
 import urllib.parse
@@ -40,7 +43,7 @@ from stacklib import (
 )
 
 TOLERANCE = 1e-9
-EXPECTED_PROMETHEUS_JOBS = (
+CONTRACT_PROMETHEUS_JOBS = (
     "prometheus",
     "carbon-relay-rs",
     "go-carbon-rs",
@@ -49,6 +52,277 @@ EXPECTED_PROMETHEUS_JOBS = (
     "graphite-web",
     "grafana",
 )
+ALLOY_PROMETHEUS_JOB = "alloy"
+EXPECTED_PROMETHEUS_JOBS = CONTRACT_PROMETHEUS_JOBS + (ALLOY_PROMETHEUS_JOB,)
+ALLOY_REMOTE_WRITE_JOBS = (
+    ("alloy-host", 'alloy-host|integrations/unix'),
+    ("alloy-processes", 'alloy-processes|integrations/process'),
+    ("alloy-containers", 'alloy-containers|integrations/cadvisor'),
+    ("alloy-rust-stack", 'alloy-rust-stack'),
+)
+SYSTEM_HEALTH_DASHBOARD_UID = "system-health"
+PROMETHEUS_DATASOURCE_TYPE = "prometheus"
+PROMETHEUS_DATASOURCE_VAR = "datasource"
+PROMETHEUS_DATASOURCE_REF = "${datasource}"
+
+
+def alloy_container_metrics_expected() -> bool:
+    """Whether container metrics should be asserted for this run.
+
+    Override with ``ALLOY_CONTAINER_METRICS=1`` (require) or ``=0`` (skip);
+    otherwise auto-detect a live Docker/Podman socket that Alloy can use.
+    """
+
+    override = os.environ.get("ALLOY_CONTAINER_METRICS", "").strip().lower()
+    if override in ("1", "true", "yes", "required"):
+        return True
+    if override in ("0", "false", "no", "skip"):
+        return False
+    candidates: list[str] = []
+    socket_env = os.environ.get("CONTAINER_SOCKET", "").strip()
+    if socket_env:
+        path = (
+            socket_env[len("unix://"):]
+            if socket_env.startswith("unix://")
+            else socket_env
+        )
+        candidates.append(path)
+        if path.startswith("/host/run/"):
+            candidates.append("/run/" + path[len("/host/run/"):])
+    candidates.extend(["/var/run/docker.sock", "/run/docker.sock"])
+    xdg_runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if xdg_runtime:
+        candidates.append(os.path.join(xdg_runtime, "podman", "podman.sock"))
+    candidates.extend(glob.glob("/run/user/*/podman/podman.sock"))
+    for candidate in candidates:
+        try:
+            if stat.S_ISSOCK(os.stat(candidate).st_mode):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def iter_datasource_refs(node: Any, path: str = "") -> list[tuple[str, Any]]:
+    refs: list[tuple[str, Any]] = []
+    if isinstance(node, dict):
+        if "datasource" in node:
+            refs.append((path or "/", node["datasource"]))
+        for key, value in node.items():
+            if key == "datasource":
+                continue
+            refs.extend(iter_datasource_refs(value, f"{path}/{key}"))
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            refs.extend(iter_datasource_refs(value, f"{path}/{index}"))
+    return refs
+
+
+def prometheus_datasource_wiring_problems(
+    dashboard: dict[str, Any], *, resolved_uid: str | None = None
+) -> list[str]:
+    """Validate the system-health dashboard's datasource template variable.
+
+    With no ``resolved_uid`` (static check) every datasource reference must be
+    ``${datasource}`` and no hardcoded Prometheus uid may appear. When a live
+    dashboard is inspected, allow Grafana to have materialised the resolved uid.
+    """
+
+    problems: list[str] = []
+    allowed_uids = {PROMETHEUS_DATASOURCE_REF}
+    if resolved_uid:
+        allowed_uids.add(str(resolved_uid))
+
+    templating = dashboard.get("templating", {})
+    items = templating.get("list", []) if isinstance(templating, dict) else []
+    if not isinstance(items, list):
+        items = []
+    datasource_vars = [
+        item
+        for item in items
+        if isinstance(item, dict) and item.get("type") == "datasource"
+    ]
+    named = [
+        item
+        for item in items
+        if isinstance(item, dict) and item.get("name") == PROMETHEUS_DATASOURCE_VAR
+    ]
+    if len(datasource_vars) != 1:
+        problems.append(
+            "dashboard must define exactly one datasource template variable "
+            f"(found {len(datasource_vars)})"
+        )
+    if len(named) != 1:
+        problems.append(
+            "dashboard must define a datasource template variable named "
+            f"{PROMETHEUS_DATASOURCE_VAR!r}"
+        )
+    if named:
+        variable = named[0]
+        if variable.get("type") != "datasource":
+            problems.append(
+                f"template variable {PROMETHEUS_DATASOURCE_VAR!r} must be type 'datasource'"
+            )
+        if variable.get("query") != PROMETHEUS_DATASOURCE_TYPE:
+            problems.append(
+                f"template variable {PROMETHEUS_DATASOURCE_VAR!r} must list plugin "
+                f"{PROMETHEUS_DATASOURCE_TYPE!r}"
+            )
+        if variable.get("includeAll") not in (False, None):
+            problems.append(
+                f"template variable {PROMETHEUS_DATASOURCE_VAR!r} must not include All"
+            )
+        current = variable.get("current")
+        if isinstance(current, dict):
+            for key in ("value", "text"):
+                value = current.get(key)
+                allowed_values = {None, ""}
+                if resolved_uid:
+                    allowed_values.add(str(resolved_uid))
+                if value not in allowed_values:
+                    problems.append(
+                        f"template variable {PROMETHEUS_DATASOURCE_VAR!r} must not "
+                        f"hardcode current {key} {value!r}"
+                    )
+
+    refs = iter_datasource_refs(dashboard)
+    if not refs:
+        problems.append("dashboard has no datasource references")
+    for path, ref in refs:
+        if not (
+            isinstance(ref, dict)
+            and ref.get("uid") in allowed_uids
+            and ref.get("type") == PROMETHEUS_DATASOURCE_TYPE
+        ):
+            problems.append(
+                f"datasource reference at {path} must resolve through "
+                f"${{{PROMETHEUS_DATASOURCE_VAR}}} as {PROMETHEUS_DATASOURCE_TYPE}, "
+                f"got {ref!r}"
+            )
+
+    for panel in iter_panels(dashboard.get("panels", [])):
+        if panel.get("type") == "text":
+            continue
+        title = str(panel.get("title", "?"))
+        panel_ds = panel.get("datasource")
+        if not (
+            isinstance(panel_ds, dict)
+            and panel_ds.get("uid") in allowed_uids
+            and panel_ds.get("type") == PROMETHEUS_DATASOURCE_TYPE
+        ):
+            problems.append(
+                f"panel {title!r} datasource must resolve through "
+                f"${{{PROMETHEUS_DATASOURCE_VAR}}}"
+            )
+        targets = panel.get("targets") or []
+        if not targets:
+            problems.append(f"panel {title!r} has no query targets")
+        for index, target in enumerate(targets):
+            target_ds = target.get("datasource") if isinstance(target, dict) else None
+            if not (
+                isinstance(target_ds, dict)
+                and target_ds.get("uid") in allowed_uids
+                and target_ds.get("type") == PROMETHEUS_DATASOURCE_TYPE
+            ):
+                problems.append(
+                    f"panel {title!r} target {index} datasource must resolve "
+                    f"through ${{{PROMETHEUS_DATASOURCE_VAR}}}"
+                )
+
+    if resolved_uid is None:
+        serialized = json.dumps(dashboard, sort_keys=True)
+        if '"uid": "prometheus"' in serialized:
+            problems.append(
+                "dashboard JSON hardcodes the Prometheus datasource uid 'prometheus'"
+            )
+    return problems
+
+
+SYSTEM_HEALTH_REQUIRED_TERMS = (
+    # component names
+    "prometheus",
+    "alloy",
+    "carbon-relay",
+    "go-carbon",
+    "graphite-api",
+    "clickhouse",
+    "graphite-web",
+    "grafana",
+    # host and resource coverage
+    "cpu",
+    "memory",
+    "disk",
+    "network",
+    "filesystem",
+    "process",
+    "container",
+    # Alloy remote-write and self-health
+    "remote-write",
+    "self scrape",
+    # core pipeline signals
+    "ingest accepted",
+    "relay delivery",
+    "queue",
+    "spool",
+    "clickhouse writes",
+    "write latency",
+    "query errors",
+    "http latency",
+)
+
+
+def system_health_dashboard_problems(
+    dashboard: dict[str, Any], *, resolved_uid: str | None = None
+) -> list[str]:
+    """Static checks for the provisioned system-health overview dashboard."""
+
+    problems: list[str] = []
+    if dashboard.get("uid") != SYSTEM_HEALTH_DASHBOARD_UID:
+        problems.append(
+            f"dashboard uid must be {SYSTEM_HEALTH_DASHBOARD_UID!r}, "
+            f"got {dashboard.get('uid')!r}"
+        )
+    if not dashboard.get("title"):
+        problems.append("dashboard has no title")
+    if not dashboard.get("refresh"):
+        problems.append("dashboard must document a refresh interval")
+    time_range = dashboard.get("time")
+    if not (
+        isinstance(time_range, dict)
+        and time_range.get("from")
+        and time_range.get("to")
+    ):
+        problems.append("dashboard must document a default time range")
+    problems.extend(
+        prometheus_datasource_wiring_problems(dashboard, resolved_uid=resolved_uid)
+    )
+    panels = list(iter_panels(dashboard.get("panels", [])))
+    queryable = [panel for panel in panels if panel.get("type") != "text"]
+    if len(queryable) < 24:
+        problems.append(
+            f"system-health dashboard has only {len(queryable)} query panels; "
+            "expected at least 24"
+        )
+    haystack = " ".join(
+        [str(panel.get("title", "")) for panel in panels]
+        + [
+            str(target.get("expr", ""))
+            for panel in panels
+            for target in panel.get("targets", [])
+        ]
+        + [str(dashboard.get("title", ""))]
+    ).lower()
+    for term in SYSTEM_HEALTH_REQUIRED_TERMS:
+        if term not in haystack:
+            problems.append(f"system-health dashboard is missing coverage term {term!r}")
+    return problems
+
+
+def panel_uses_container_metrics(panel: dict[str, Any]) -> bool:
+    return any(
+        "container_" in str(target.get("expr", ""))
+        for target in panel.get("targets", [])
+    )
 
 
 class CheckFailure(RuntimeError):
@@ -455,6 +729,11 @@ def inspect_prometheus_targets(prometheus_url: str) -> list[str]:
 
 def check_prometheus(urls: dict[str, str]) -> str:
     prometheus = urls["prometheus"]
+    alloy_ready = http_request(urls["alloy"] + "/-/ready", timeout=5.0)
+    require(
+        alloy_ready.status == 200,
+        f"Alloy /-/ready returned HTTP {alloy_ready.status}",
+    )
     deadline = time.monotonic() + 60.0
     target_problems: list[str] = []
     while True:
@@ -581,7 +860,54 @@ def check_prometheus(urls: dict[str, str]) -> str:
             "relay delivered 80 golden points",
             "sum(carbon_relay_points_sent_total) >= 80",
         ),
+        # Grafana Alloy base-stack collection (BRO-189).
+        ("Alloy self scrape target", 'up{job="alloy"} == 1'),
+        (
+            "Alloy host remote-write target",
+            'min(up{job=~"alloy-host|integrations/unix"}) == 1',
+        ),
+        (
+            "Alloy process remote-write target",
+            'min(up{job=~"alloy-processes|integrations/process"}) == 1',
+        ),
+        (
+            "Alloy container remote-write target",
+            'min(up{job=~"alloy-containers|integrations/cadvisor"}) == 1',
+        ),
+        (
+            "Alloy stack remote-write target",
+            'min(up{job="alloy-rust-stack"}) == 1',
+        ),
+        (
+            "Alloy host CPU series",
+            'node_cpu_seconds_total{job=~"alloy-host|integrations/unix"}',
+        ),
+        (
+            "Alloy host memory series",
+            'node_memory_MemTotal_bytes{job=~"alloy-host|integrations/unix"}',
+        ),
+        (
+            "Alloy process CPU series",
+            'namedprocess_namegroup_cpu_seconds_total{job=~"alloy-processes|integrations/process"}',
+        ),
+        (
+            "Alloy process RSS series",
+            'namedprocess_namegroup_memory_bytes{memtype="resident",job=~"alloy-processes|integrations/process"}',
+        ),
     ]
+    if alloy_container_metrics_expected():
+        metric_conditions.extend(
+            [
+                (
+                    "Alloy container CPU series",
+                    'container_cpu_usage_seconds_total{job=~"alloy-containers|integrations/cadvisor"}',
+                ),
+                (
+                    "Alloy container memory series",
+                    'container_memory_working_set_bytes{job=~"alloy-containers|integrations/cadvisor"}',
+                ),
+            ]
+        )
     missing: list[str] = []
     deadline = time.monotonic() + 60.0
     while True:
@@ -600,10 +926,16 @@ def check_prometheus(urls: dict[str, str]) -> str:
             )
         time.sleep(2.0)
 
+    container_note = (
+        "Alloy host/process/container series are queryable"
+        if alloy_container_metrics_expected()
+        else "Alloy host/process series are queryable (no container socket detected; "
+        "container-series assertions skipped)"
+    )
     return (
         f"{len(EXPECTED_PROMETHEUS_JOBS)}/{len(EXPECTED_PROMETHEUS_JOBS)} scrape targets "
-        f"are up; all core ingestion, relay, ClickHouse, Graphite API, graphite-web, and "
-        f"Grafana metrics are reporting."
+        f"are up (7 contract + Alloy); {container_note}; all core ingestion, relay, "
+        f"ClickHouse, Graphite API, graphite-web, and Grafana metrics are reporting."
     )
 
 
@@ -706,6 +1038,12 @@ def query_grafana_panel(
                 }
             )
         else:
+            if isinstance(datasource, dict) and datasource.get("uid") == PROMETHEUS_DATASOURCE_REF:
+                if not datasource_uid:
+                    return [
+                        f"{ref_id}: unresolved {PROMETHEUS_DATASOURCE_REF} datasource"
+                    ]
+                datasource = {**datasource, "uid": str(datasource_uid)}
             query: dict[str, Any] = {
                 "refId": ref_id,
                 "datasource": datasource,
@@ -838,10 +1176,48 @@ def check_grafana(
             )
         time.sleep(2.0)
 
+    prometheus_uids = sorted(
+        uid
+        for uid, item in datasources.items()
+        if item.get("type") == PROMETHEUS_DATASOURCE_TYPE
+    )
+    prometheus_uid = (
+        "prometheus"
+        if "prometheus" in datasources
+        and datasources["prometheus"].get("type") == PROMETHEUS_DATASOURCE_TYPE
+        else (prometheus_uids[0] if prometheus_uids else None)
+    )
+    require(
+        prometheus_uid is not None,
+        "Grafana has no provisioned Prometheus datasource",
+    )
+
     dashboard_specs = [
-        ("graphite-golden", "graphite", str(window["from"] * 1000), str(window["until"] * 1000)),
-        ("stack-health", "prometheus", "now-30m", "now"),
-        ("clickhouse-incoming", "clickhouse", "now-6h", "now"),
+        {
+            "uid": "graphite-golden",
+            "kind": "graphite",
+            "from": str(window["from"] * 1000),
+            "to": str(window["until"] * 1000),
+        },
+        {
+            "uid": "stack-health",
+            "kind": "prometheus",
+            "from": "now-30m",
+            "to": "now",
+        },
+        {
+            "uid": SYSTEM_HEALTH_DASHBOARD_UID,
+            "kind": "prometheus",
+            "from": "now-30m",
+            "to": "now",
+            "datasource_variable": True,
+        },
+        {
+            "uid": "clickhouse-incoming",
+            "kind": "clickhouse",
+            "from": "now-6h",
+            "to": "now",
+        },
     ]
     panels: list[dict[str, Any]] = []
     counts: dict[str, int] = {}
@@ -849,7 +1225,9 @@ def check_grafana(
     while True:
         panels = []
         missing_dashboards: list[str] = []
-        for uid, kind, time_from, time_to in dashboard_specs:
+        for spec in dashboard_specs:
+            uid = spec["uid"]
+            kind = spec["kind"]
             try:
                 response = http_request(
                     f"{grafana}/api/dashboards/uid/{uid}",
@@ -883,14 +1261,23 @@ def check_grafana(
                         f"dashboard {uid} datasource wiring: " + "; ".join(wiring),
                     )
                     datasource_uid = clickhouse_uids[0]
+                elif spec.get("datasource_variable"):
+                    problems = system_health_dashboard_problems(
+                        payload["dashboard"], resolved_uid=prometheus_uid
+                    )
+                    require(
+                        not problems,
+                        f"dashboard {uid} validation: " + "; ".join(problems),
+                    )
+                    datasource_uid = prometheus_uid
                 for panel in queryable_panels:
                     panels.append(
                         {
                             "uid": uid,
                             "kind": kind,
                             "panel": panel,
-                            "from": time_from,
-                            "to": time_to,
+                            "from": spec["from"],
+                            "to": spec["to"],
                             "variables": variables,
                             "datasource_uid": datasource_uid,
                             "key": f"{uid}:{panel.get('title', panel.get('id'))}",
@@ -904,8 +1291,19 @@ def check_grafana(
             raise CheckFailure("; ".join(missing_dashboards))
         time.sleep(2.0)
 
+    pending: dict[str, dict[str, Any]] = {}
+    skipped_container_panels: list[str] = []
+    for item in panels:
+        if (
+            item["kind"] == "prometheus"
+            and not alloy_container_metrics_expected()
+            and panel_uses_container_metrics(item["panel"])
+        ):
+            skipped_container_panels.append(item["key"])
+            continue
+        pending[item["key"]] = item
+
     prime_grafana_workload(urls, window)
-    pending = {item["key"]: item for item in panels}
     panel_errors: dict[str, list[str]] = {}
     deadline = time.monotonic() + 60.0
     while pending:
@@ -939,12 +1337,18 @@ def check_grafana(
             raise CheckFailure(f"{len(pending)} panels did not return series: {preview}")
         time.sleep(2.0)
 
+    skipped_note = (
+        f" ({len(skipped_container_panels)} container panels skipped: no container socket detected)"
+        if skipped_container_panels
+        else ""
+    )
     return (
         f"Graphite, Prometheus, and ClickHouse datasources are healthy; provisioned "
         f"dashboards returned data for all {counts['graphite-golden']} graphite-golden, "
-        f"{counts['stack-health']} stack-health, and {counts['clickhouse-incoming']} "
-        f"clickhouse-incoming query panels; dashboard variable ${{{DATASOURCE_VAR}}} "
-        f"resolved to {clickhouse_uids[0]}."
+        f"{counts['stack-health']} stack-health, {counts['system-health']} system-health, "
+        f"and {counts['clickhouse-incoming']} clickhouse-incoming query panels"
+        f"{skipped_note}; system-health ${{{PROMETHEUS_DATASOURCE_VAR}}} resolved to "
+        f"{prometheus_uid}; ClickHouse ${{{DATASOURCE_VAR}}} resolved to {clickhouse_uids[0]}."
     )
 
 
