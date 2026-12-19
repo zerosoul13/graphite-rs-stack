@@ -149,8 +149,8 @@
       "graphite-api-rs": {
         "scope": "graphite-api-rs",
         "dir": "proofs/lean",
-        "proof_level": "model",
-        "implementation_refinement": false
+        "proof_level": "implementation",
+        "implementation_refinement": true
       }
     }
   },
@@ -159,11 +159,11 @@
       "id": "relay",
       "name": "carbon-relay-rs",
       "repo": "zerosoul13/carbon-relay-rs",
-      "readme_ref": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa",
+      "readme_ref": "d6370ef4ff9b7a3482214f5dae544033d879bf1a",
       "code_pin": {
         "dockerfile": "docker/carbon-relay.Dockerfile",
         "arg": "CARBON_RELAY_REF",
-        "value": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa"
+        "value": "d6370ef4ff9b7a3482214f5dae544033d879bf1a"
       },
       "oracle": "carbon-relay-ng",
       "oracle_display": "carbon-relay-ng",
@@ -183,7 +183,7 @@
       "lean_proof_level": "none",
       "implementation_refinement": false,
       "matrix_link": "https://github.com/zerosoul13/carbon-relay-rs/blob/main/README.md#compatibility-matrix",
-      "north_star": "2.2% (1/46 in-scope)",
+      "north_star": "4.3% (2/46 in-scope)",
       "clause_table": {
         "path": "docs/proof-status.md",
         "source": "docs/contract/drop-in.md",
@@ -205,11 +205,11 @@
       "id": "cache",
       "name": "go-carbon-rs",
       "repo": "zerosoul13/go-carbon-rs",
-      "readme_ref": "ef52b30aa89c0921495422d561dbc17bf38d5a15",
+      "readme_ref": "dd7063933cfdb63c4badc3d2fa7992a9c221489b",
       "code_pin": {
         "dockerfile": "docker/go-carbon-rs.Dockerfile",
         "arg": "GO_CARBON_RS_REF",
-        "value": "ef52b30aa89c0921495422d561dbc17bf38d5a15"
+        "value": "dd7063933cfdb63c4badc3d2fa7992a9c221489b"
       },
       "oracle": "go-carbon",
       "oracle_display": "go-carbon",
@@ -227,7 +227,7 @@
       "lean_proof_level": "implementation",
       "implementation_refinement": true,
       "matrix_link": "https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v040",
-      "north_star": "2.2% (1/46 in-scope)",
+      "north_star": "4.3% (2/46 in-scope)",
       "clause_table": {
         "path": "docs/proof-status.md",
         "source": "docs/contract/drop-in.md",
@@ -264,11 +264,11 @@
       "id": "api",
       "name": "graphite-api-rs",
       "repo": "zerosoul13/graphite-api-rs",
-      "readme_ref": "ae8557bd4b78d33389ebfe6395da648c9c5a1327",
+      "readme_ref": "985d981c5097b5471dc949357537d689d6f76dfc",
       "code_pin": {
         "dockerfile": "docker/graphite-api.Dockerfile",
         "arg": "GRAPHITE_API_REF",
-        "value": "ae8557bd4b78d33389ebfe6395da648c9c5a1327"
+        "value": "985d981c5097b5471dc949357537d689d6f76dfc"
       },
       "oracle": "Graphite-web",
       "oracle_display": "Graphite-web",
@@ -286,10 +286,10 @@
         "reference",
         "legacy-oracle"
       ],
-      "lean_proof_level": "model",
-      "implementation_refinement": false,
+      "lean_proof_level": "implementation",
+      "implementation_refinement": true,
       "matrix_link": "https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix",
-      "north_star": "2.2% (1/46 in-scope)",
+      "north_star": "4.3% (2/46 in-scope)",
       "clause_table": {
         "path": "docs/proof-status.md",
         "source": "docs/contract/drop-in.md",

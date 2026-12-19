@@ -3,7 +3,11 @@
   "description": "Pinned toolchain for the Lean implementation-refinement translation pipeline (BRO-47).",
   "lean_toolchain": "leanprover/lean4:v4.37.1",
   "rust_nightly": "nightly-2026-11-25",
-  "rust_toolchain_components": ["rustc-dev", "llvm-tools", "rust-src"],
+  "rust_toolchain_components": [
+    "rustc-dev",
+    "llvm-tools",
+    "rust-src"
+  ],
   "aeneas": {
     "release": "nightly-2026.12.18-ab0f217",
     "commit": "ab0f2177190919e93e9ad19ede397c239ab229eb",
@@ -42,6 +46,45 @@
       ],
       "external_model_files": [
         "RustImpl/GoCarbonRs/ConfigPolicy/FunsExternal.lean"
+      ]
+    },
+    {
+      "component": "go-carbon-rs",
+      "clause": "DROP-ING-02",
+      "crate_dir": "crates/timestamp-policy",
+      "crate_name": "timestamp_policy",
+      "lean_namespace": "RustImpl.GoCarbonRs.TimestampPolicy",
+      "lean_subdir": "RustImpl/GoCarbonRs/TimestampPolicy",
+      "generated_files": [
+        "RustImpl/GoCarbonRs/TimestampPolicy/Types.lean",
+        "RustImpl/GoCarbonRs/TimestampPolicy/Funs.lean"
+      ]
+    },
+    {
+      "component": "go-carbon-rs",
+      "clause": "DROP-TIME-02",
+      "crate_dir": "crates/retention-policy",
+      "crate_name": "retention_policy",
+      "lean_namespace": "RustImpl.GoCarbonRs.RetentionPolicy",
+      "lean_subdir": "RustImpl/GoCarbonRs/RetentionPolicy",
+      "generated_files": [
+        "RustImpl/GoCarbonRs/RetentionPolicy/Types.lean",
+        "RustImpl/GoCarbonRs/RetentionPolicy/Funs.lean"
+      ],
+      "external_model_files": [
+        "RustImpl/GoCarbonRs/RetentionPolicy/FunsExternal.lean"
+      ]
+    },
+    {
+      "component": "graphite-api-rs",
+      "clause": "DROP-TIME-03",
+      "crate_dir": "crates/grid-policy",
+      "crate_name": "grid_policy",
+      "lean_namespace": "RustImpl.GraphiteApiRs.GridPolicy",
+      "lean_subdir": "RustImpl/GraphiteApiRs/GridPolicy",
+      "generated_files": [
+        "RustImpl/GraphiteApiRs/GridPolicy/Types.lean",
+        "RustImpl/GraphiteApiRs/GridPolicy/Funs.lean"
       ]
     }
   ]

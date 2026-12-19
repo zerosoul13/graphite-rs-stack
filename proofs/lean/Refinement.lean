@@ -1,1 +1,4 @@
 import Refinement.ConfigPolicy
+import Refinement.TimestampPolicy
+import Refinement.RetentionPolicy
+import Refinement.GridPolicy

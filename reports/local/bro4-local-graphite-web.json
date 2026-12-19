@@ -4,7 +4,7 @@
   "component": "graphite-api-rs",
   "commit": "79353668d0b1381453808d8d9e6bbcac7062846e",
   "pin_refresh": {
-    "current_pin": "ae8557bd4b78d33389ebfe6395da648c9c5a1327",
+    "current_pin": "985d981c5097b5471dc949357537d689d6f76dfc",
     "status": "not-rerun",
     "last_rerun_pin": "79353668d0b1381453808d8d9e6bbcac7062846e",
     "not_rerun_checks": [
@@ -15,7 +15,7 @@
       "grafana",
       "metric_smoke"
     ],
-    "note": "Report measured at graphite-api-rs 7935366 on 2026-12-18T19:17:00Z. The stack pin was then advanced to ae8557b (BRO-55 / DEF-002; /readyz probes the configured ClickHouse table, a readiness-only change). Nothing was re-run natively at ae8557b."
+    "note": "Report measured at graphite-api-rs 7935366 on 2026-12-18T19:17:00Z. The stack pin was advanced to ae8557b (BRO-55 / DEF-002; /readyz probes the configured ClickHouse table, a readiness-only change) and then to d8535fc (BRO-97; grid-policy pure-core refactor and DROP-TIME-03 clamp, behavior-preserving). Nothing was re-run natively at these later pins."
   },
   "environment": "native loopback processes (no Podman/Docker runtime on this host)",
   "clickhouse": "26.3.78.119 at http://127.0.0.1:18130 (fresh per-run database, table `metrics`)",

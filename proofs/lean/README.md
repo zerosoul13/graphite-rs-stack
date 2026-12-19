@@ -83,8 +83,8 @@ theorems, or missing TCB assumptions.
 | `DROP-ING-01` | `parse_finite_some`, `applyRecord_valid_updates`, `insert_last_write_wins` |
 | `DROP-ING-02` | `nonfinite_value_rejected`, `nonnumeric_value_rejected`, `nonfinite_timestamp_rejected`, `nonnumeric_timestamp_rejected`, `fractional_timestamp_truncated`, `malformed_record_isolated`, `applyRecord_preserves_other_metric` |
 | `DROP-TIME-01` | `insert_last_write_wins`, `insert_twice_last_wins`, `insert_dedupes_timestamp`, `insert_preserves_other_timestamp`, `effectiveSamples_sorted` |
-| `DROP-TIME-02` | `old_sample_not_visible`, `old_ingest_preserves_recent_value`, `storage_old_point_not_rendered` |
-| `DROP-TIME-03` | `future_sample_not_visible` |
+| `DROP-TIME-02` | model: `old_sample_not_visible`, `old_ingest_preserves_recent_value`, `storage_old_point_not_rendered`; implementation refinement: `refines_DROP_TIME_02` (`Refinement/RetentionPolicy.lean`; generated `RustImpl/GoCarbonRs/RetentionPolicy`) |
+| `DROP-TIME-03` | model: `future_sample_not_visible`; implementation refinement: `refines_DROP_TIME_03` (`Refinement/GridPolicy.lean`; generated `RustImpl/GraphiteApiRs/GridPolicy`) |
 | `DROP-TAG-01` | `canonical_last_duplicate_wins`, `canonical_sorted`, `lookupTag_sortByKey`, `canonical_web1_last_duplicate_wins`, `canonical_web1_sorted` |
 | `DROP-TAG-02` | `invalid_segment_rejected`, `invalid_segment_rejects_record`, `selectByTags_mem_iff`, `invalid_tagged_name_rejected`, `seriesByTag_host_web1`, `seriesByTag_name_selects_all_matching`, `seriesByTag_invalid_name_empty` |
 | `DROP-API-02` | `lo_boundary_excluded`, `hi_boundary_included`, `above_hi_excluded`, `grid_offsets_example`, `window_grid_offsets_example`, `empty_data_window_renders_aligned_null_grid`, `leading_null_grid_example`, `existing_series_single_null_window_example`, `retention_outside_window_renders_empty_example`, `render_grid_null_padding_example` |
@@ -111,4 +111,4 @@ theorems, or missing TCB assumptions.
 
 ## Not proved here
 
-These proofs establish consistency of the contract model and the starter fixture expectations, plus the listed implementation-refinement theorem. They do **not** prove that the pinned go-carbon/Graphite-web oracle, the other Rust ports, or the Compose stack refine the model. Only `DROP-CFG-02` has a machine-checked implementation-refinement theorem tied to Rust source hashes; all other clauses remain model scope only. Pickle decoding semantics beyond the suite's protocol-2 fixture, and any clause listed as excluded in the parent contract, remain future work.
+These proofs establish consistency of the contract model and the starter fixture expectations, plus the listed implementation-refinement theorems. They do **not** prove that the pinned go-carbon/Graphite-web oracle, the other Rust ports, or the Compose stack refine the model. `DROP-CFG-02`, `DROP-ING-02`, `DROP-TIME-02`, and `DROP-TIME-03` have machine-checked implementation-refinement theorems tied to Rust source hashes; all other clauses remain model scope only. Pickle decoding semantics beyond the suite's protocol-2 fixture, and any clause listed as excluded in the parent contract, remain future work.

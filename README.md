@@ -28,11 +28,16 @@ scrape configuration, dashboard, and verification rules live in
 
 The north star for the modernization is **Verified Drop-in Coverage (VDC)**: the
 weighted share of catalogued, in-scope capabilities that are Proven drop-in.
-**Current (2026-12-18): 2.2%** — 1 proven of 46 in-scope capabilities across the
-relay, cache and API replacements (29 tested, 4 partial, 12 gap; 13 out-of-scope
-excluded). BRO-47 added `cache.config.write-strategy-rejection` as **Proven
-drop-in** with the `go-carbon-rs` `DROP-CFG-02` implementation-refinement proof
-(`refines_DROP_CFG_02`) and `config-invalid` conformance. BRO-48 downgraded
+**Current (2026-12-19): 4.3%** — 2 proven of 46 in-scope capabilities across the
+relay, cache and API replacements (28 tested, 4 partial, 12 gap; 13 out-of-scope
+excluded). `cache.config.write-strategy-rejection` is **Proven drop-in** with
+the `go-carbon-rs` `DROP-CFG-02` implementation-refinement proof
+(`refines_DROP_CFG_02`). BRO-97 adds `refines_DROP_ING_02` (fractional-timestamp
+truncation / malformed-record classification), `refines_DROP_TIME_02` (retention
+archive selection), and `refines_DROP_TIME_03` (future render clipping); the two
+cache refinements clear `cache.ingest.invalid-retention` as the second
+**Proven drop-in** capability, while `api.render` remains **Tested (proof
+pending)** because its other clauses are unproven. BRO-48 downgraded
 `api.render` and `cache.ingest.plaintext` to **Partial** after adversarial
 divergences tracked in BRO-49/BRO-51; BRO-49 resolved the render grid, empty
 window, and summarize-span divergences under contract v0.3.0, returning
@@ -73,13 +78,13 @@ refresh the evidence summary and this table with `make proof-refresh`. The workf
 on pull requests, pushes to `main`, and weekly on a schedule.
 
 <!-- proof-freshness:start -->
-**Proof-freshness check: PASS** — verified 2026-12-18. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
+**Proof-freshness check: PASS** — verified 2026-12-19. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
 
 | Component | Status banner | Matrix link | Latest conformance/parity report | Lean proof status | North-star score |
 | --- | --- | --- | --- | --- | --- |
-| carbon-relay-rs | Partial slice | [README](https://github.com/zerosoul13/carbon-relay-rs/blob/main/README.md#compatibility-matrix) | parity tests: 27 modules (no stored report) | none | 2.2% (1/46 in-scope) |
-| go-carbon-rs | Partial slice | [README](https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v040) | 16/16 passed (`reports/local/go-carbon-rs.json`); parity 10/10 in-contract pass (component `reports/parity-report.json`) | implementation refinement proved | 2.2% (1/46 in-scope) |
-| graphite-api-rs | Partial slice | [README](https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix) | 16/16 passed (`reports/local/go-carbon-rs.json`); 13/16 passed (`reports/local/bro4-local-conformance.json`); 13/13 applicable | model only — implementation refinement not proved | 2.2% (1/46 in-scope) |
+| carbon-relay-rs | Partial slice | [README](https://github.com/zerosoul13/carbon-relay-rs/blob/main/README.md#compatibility-matrix) | parity tests: 27 modules (no stored report) | none | 4.3% (2/46 in-scope) |
+| go-carbon-rs | Partial slice | [README](https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v040) | 16/16 passed (`reports/local/go-carbon-rs.json`); parity 10/10 in-contract pass (component `reports/parity-report.json`) | implementation refinement proved | 4.3% (2/46 in-scope) |
+| graphite-api-rs | Partial slice | [README](https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix) | 16/16 passed (`reports/local/go-carbon-rs.json`); 13/16 passed (`reports/local/bro4-local-conformance.json`); 13/13 applicable | implementation refinement proved | 4.3% (2/46 in-scope) |
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a857e8`), `Graphite-web` 1.1.10 (`6d5d845`), `graphite-api` 1.1.3 (`00a0e5b`), `Whisper` 1.1.10 (`51f798f`).
 <!-- proof-freshness:end -->

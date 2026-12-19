@@ -35,9 +35,9 @@
       "lean_theorem_count": 0,
       "name": "carbon-relay-rs",
       "oracle": "carbon-relay-ng",
-      "pinned_code_commit": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa",
-      "readme_ref": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa",
-      "readme_sha256": "cc041f5371f34a29ebe79e5341dbc757c9e30c31fe04848a1ab5a22bea976f0f",
+      "pinned_code_commit": "d6370ef4ff9b7a3482214f5dae544033d879bf1a",
+      "readme_ref": "d6370ef4ff9b7a3482214f5dae544033d879bf1a",
+      "readme_sha256": "71708874ad36732358e9d99abc48503eaa7640c5db306f597a2c77d2ef56dff8",
       "repo": "zerosoul13/carbon-relay-rs",
       "row_count": 36,
       "row_counts": {
@@ -51,7 +51,7 @@
     "go-carbon-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-18",
-      "behavior_fingerprint": "e8d6c60c98558ed4e1769ae8bf86bfca5335158e1446c46abe552356d6c7855a",
+      "behavior_fingerprint": "7a2851a3c148af0e2f43b6441929300ebd9c1d9b8ee8671045475df29513e76e",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -86,8 +86,8 @@
           "Gap": 0,
           "Out of scope": 11,
           "Partial": 1,
-          "Proven drop-in": 1,
-          "Tested (proof pending)": 11
+          "Proven drop-in": 3,
+          "Tested (proof pending)": 9
         }
       },
       "evidence_date": "2026-12-18",
@@ -97,26 +97,26 @@
       "implementation_refinement": true,
       "lean_proof_level": "implementation",
       "lean_scope": "graphite-rs-stack",
-      "lean_theorem_count": 130,
+      "lean_theorem_count": 163,
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
-      "pinned_code_commit": "ef52b30aa89c0921495422d561dbc17bf38d5a15",
-      "readme_ref": "ef52b30aa89c0921495422d561dbc17bf38d5a15",
-      "readme_sha256": "181b718697aedf2660e143549b29cf4de5433d2e9bdd3784dd3db23181c1ca6d",
+      "pinned_code_commit": "dd7063933cfdb63c4badc3d2fa7992a9c221489b",
+      "readme_ref": "dd7063933cfdb63c4badc3d2fa7992a9c221489b",
+      "readme_sha256": "fdc30757de2c691a52d9bcb64a919ddd746b26248ecc904f200cdb99345fa54c",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 16,
       "row_counts": {
         "Gap": 0,
         "Out of scope": 3,
         "Partial": 1,
-        "Proven drop-in": 1,
-        "Tested (proof pending)": 11
+        "Proven drop-in": 3,
+        "Tested (proof pending)": 9
       }
     },
     "graphite-api-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-18",
-      "behavior_fingerprint": "b5922d5d6c8ae83477ba5b879259013a8d3f70c52045963d0774e25db05b5ee7",
+      "behavior_fingerprint": "a46bf1d67ec15d94c6fa8aba34eb85cf3141d4ad2f1e364e304e84bf3e5cf538",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -151,8 +151,8 @@
           "Gap": 0,
           "Out of scope": 10,
           "Partial": 4,
-          "Proven drop-in": 0,
-          "Tested (proof pending)": 10
+          "Proven drop-in": 1,
+          "Tested (proof pending)": 9
         }
       },
       "evidence_date": "2026-12-18",
@@ -163,32 +163,32 @@
         "reference",
         "legacy-oracle"
       ],
-      "implementation_refinement": false,
-      "lean_proof_level": "model",
+      "implementation_refinement": true,
+      "lean_proof_level": "implementation",
       "lean_scope": "graphite-api-rs",
       "lean_theorem_count": 78,
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
-      "pinned_code_commit": "ae8557bd4b78d33389ebfe6395da648c9c5a1327",
-      "readme_ref": "ae8557bd4b78d33389ebfe6395da648c9c5a1327",
-      "readme_sha256": "898ddd9861b8f73d2d5621aeb6ee08a42c2ce646bc236cbad577e9a407949a23",
+      "pinned_code_commit": "985d981c5097b5471dc949357537d689d6f76dfc",
+      "readme_ref": "985d981c5097b5471dc949357537d689d6f76dfc",
+      "readme_sha256": "d5167ae608a17da17860208a81690ec328f8649d13b371044489c3792fe1d6b5",
       "repo": "zerosoul13/graphite-api-rs",
       "row_count": 26,
       "row_counts": {
         "Gap": 0,
         "Out of scope": 6,
         "Partial": 7,
-        "Proven drop-in": 0,
-        "Tested (proof pending)": 13
+        "Proven drop-in": 1,
+        "Tested (proof pending)": 12
       }
     }
   },
   "fingerprints": {
-    "behavior": "18fb15d3be35860d7653c25c6bdb7f3157a0499e488cefc3e22d2d7ec620d414",
-    "lean": "135bc1a0ac43cb4a264bb382a2684b2cd5cc7e09709ba63689dce4d434ba7120",
-    "reports": "65efe8b5a72c4b5b4dcf82d0151f9d5d556740cac6782719b41c5d8036465732"
+    "behavior": "58dd6037eb5fae0db575446809e920b442c6ad59471a7133173a5a636412223c",
+    "lean": "29daf8872d158a830e449a7ff57401fc6bccc1d478ef0441473f007a3eba8c34",
+    "reports": "d1f53a98d143e2101589ddd7253ff82f9086f4934e55c21fa9939521fc57220a"
   },
-  "generated_at": "2026-12-18T20:12:38Z",
+  "generated_at": "2026-12-19T03:06:28Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -288,25 +288,36 @@
         ]
       },
       {
-        "declaration_count": 239,
+        "declaration_count": 345,
         "dir": "proofs/lean",
         "files": {
           "ContractProofs.lean": "7894c518b9eeca4d65774f783e1c0fd1c75b7b4e31ac3d4aa25409b4ce916188",
           "ContractProofs/Aggregation.lean": "31146fd8042b64c53ec6036df92c50e2f9b4d1900c417051d1607cd41b31ed69",
           "ContractProofs/Functions.lean": "080d49bc0c087b6edb7d12bbfc63925fb3c993c71edb955e0b40976accc1f206",
           "ContractProofs/Model.lean": "e1b063185cd1554ba0587d4e94b0885b31bac48d84a1fb746fb56ea60928c3af",
-          "Refinement.lean": "04e29f1f0bbc1dd964bce9e7426a588ee2b0c44404d79a76caf5dde61fd06b21",
+          "Refinement.lean": "6c3a92007b83e88b001a6aea50acc2a38a496713f54efb886864889ea9245482",
           "Refinement/ConfigPolicy.lean": "621d61d4a887fc7b52108fae4621031f964747ed0df8c35522508693648beac0",
-          "RustImpl.lean": "3d2858ad01284f289417e91959a3e0fb566b8fa451d4be8bc17deb5f5b587857",
+          "Refinement/GridPolicy.lean": "731ca3f8d795b7e6218ce655032fe04560b4fcff065a2cb3ffb85655e8b28899",
+          "Refinement/RetentionPolicy.lean": "586cd5b8b98528e9a8a41552de3061f1aeffb974d5872790c1b0f059094f872e",
+          "Refinement/TimestampPolicy.lean": "5bb3604d4faeed38cdf17cee1a12c7ca64faebb8663f05758226508ead371573",
+          "RustImpl.lean": "006c7940f9c93d9c73cdd47f90a949d343a231f842b08d0581eabfd387564394",
           "RustImpl/GoCarbonRs/ConfigPolicy/Funs.lean": "a5c73818980e8d51bcdd1eae0e33801af4b27cde239b54cb377b62908c840111",
           "RustImpl/GoCarbonRs/ConfigPolicy/FunsExternal.lean": "b53ac8075dd16bec309e7145dd394750e720f7cb5646ecffbfcb1dc4960779ee",
-          "RustImpl/GoCarbonRs/ConfigPolicy/Types.lean": "6a0590ba5b39748719ad541dedfbf371f16b08da644e9e72e344f3b7a0f480b5"
+          "RustImpl/GoCarbonRs/ConfigPolicy/Types.lean": "6a0590ba5b39748719ad541dedfbf371f16b08da644e9e72e344f3b7a0f480b5",
+          "RustImpl/GoCarbonRs/RetentionPolicy/Funs.lean": "b3c7df13faf1b1922d8ab8272f05c3135ee38a62f3ee7e1b58b98db38fef6171",
+          "RustImpl/GoCarbonRs/RetentionPolicy/FunsExternal.lean": "5737fef087e1f5aa7aa09fe0d69d445db06a9b7aeb2e53b5c6409bde3cc60a3b",
+          "RustImpl/GoCarbonRs/RetentionPolicy/Types.lean": "789cf4893bc9c329dd4a606aa11259a9a6a025d60f521cdd37a2adb9760b2561",
+          "RustImpl/GoCarbonRs/TimestampPolicy/Funs.lean": "b1bd1087b0cfee72794b668197545cd7c400ff62e07028b8e6bea6df5af17e68",
+          "RustImpl/GoCarbonRs/TimestampPolicy/Types.lean": "19371197c3982dd8130fb9e525dec0dc19771e5c63e7bf3bbab7d58f34556f7a",
+          "RustImpl/GraphiteApiRs/GridPolicy/Funs.lean": "2df99e3245973aa4910682ccc71a3d3ff75d0ab3b64f66adf7b49341f728331c",
+          "RustImpl/GraphiteApiRs/GridPolicy/Types.lean": "5efbee60b7cbb004bb4e9546ee8f7029041db9d9beef6b6a16c1bd72cbcc8042"
         },
         "native_decide_count": 0,
         "scope": "graphite-rs-stack",
         "sorry_count": 0,
-        "theorem_count": 130,
+        "theorem_count": 163,
         "theorems": [
+          "U64_size_eq",
           "above_hi_excluded",
           "aggregationMethod_average_fixture",
           "aggregationMethod_last_fixture",
@@ -319,6 +330,7 @@
           "allAtLeast_mono",
           "applyRecord_preserves_other_metric",
           "applyRecord_valid_updates",
+          "archive_loop_spec",
           "averageOpt_left_missing",
           "canonical_combine_names",
           "canonical_counter_name",
@@ -333,6 +345,7 @@
           "canonical_web1_sorted",
           "cascade_continues_when_lower_propagates",
           "cascade_stops_when_lower_fails",
+          "clamp_until_le_reference_now",
           "countAt_filter_ne",
           "derivative_increase",
           "derivative_reset",
@@ -364,7 +377,18 @@
           "fractional_timestamp_truncated",
           "future_sample_not_visible",
           "grid_offsets_example",
+          "hcast_i64_u32_val",
+          "hcast_u16_i64_val",
+          "hcast_u32_between",
+          "hcast_u32_le52",
+          "hcast_u64_i64_val",
           "hi_boundary_included",
+          "i64_0",
+          "i64_1023",
+          "i64_52",
+          "i64_63",
+          "i64_max_val",
+          "i64_min_val",
           "insertSortedByKey_allAtLeast",
           "insertSortedByKey_ne_nil",
           "insertSortedByKey_sorted",
@@ -393,13 +417,19 @@
           "lookupTag_setTag_same",
           "lookupTag_sortByKey",
           "lookupValue_filter_ne",
+          "magnitude_lt_div",
+          "magnitude_lt_shl",
           "malformed_record_isolated",
           "malformed_rejected",
           "mapPresent_preserves_timestamps",
           "maxOpt_left_missing",
+          "modelEntryMax_eq_of_index",
           "model_accepted_iff",
           "model_rejected_iff",
           "movingAverage_profile_divergence",
+          "nat_shl52",
+          "nat_shl_eq",
+          "nat_shr_eq",
           "nonfinite_timestamp_rejected",
           "nonfinite_value_rejected",
           "nonnumeric_timestamp_rejected",
@@ -413,13 +443,18 @@
           "reference_config_accepted",
           "reference_config_shape",
           "refines_DROP_CFG_02",
+          "refines_DROP_ING_02",
+          "refines_DROP_TIME_02",
+          "refines_DROP_TIME_03",
           "render_grid_null_padding_example",
           "retention_outside_window_renders_empty_example",
+          "saturating_sub_spec",
           "scale_preserves_gaps",
           "selectByTags_mem_iff",
           "seriesByTag_host_web1",
           "seriesByTag_invalid_name_empty",
           "seriesByTag_name_selects_all_matching",
+          "shl_magnitude_val",
           "sortByKey_sorted",
           "storage_duplicate_effective_row_count",
           "storage_duplicate_last_write_wins",
@@ -432,6 +467,14 @@
           "summarize_emits_empty_bucket",
           "summarize_epoch_alignment",
           "summarize_trailing_null_buckets",
+          "ts_i64_min_val",
+          "u16_2047",
+          "u32_52",
+          "u64_0",
+          "u64_bne_zero",
+          "uscalar_eq_ofNat_iff",
+          "uscalar_ofNat_congr",
+          "uscalar_ofNat_val",
           "window_grid_offsets_example",
           "xff_three_of_five_at_half_propagates",
           "xff_three_of_five_at_six_tenths_propagates",
@@ -538,17 +581,17 @@
     "carbon-relay-rs": {
       "arg": "CARBON_RELAY_REF",
       "dockerfile": "docker/carbon-relay.Dockerfile",
-      "value": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa"
+      "value": "d6370ef4ff9b7a3482214f5dae544033d879bf1a"
     },
     "go-carbon-rs": {
       "arg": "GO_CARBON_RS_REF",
       "dockerfile": "docker/go-carbon-rs.Dockerfile",
-      "value": "ef52b30aa89c0921495422d561dbc17bf38d5a15"
+      "value": "dd7063933cfdb63c4badc3d2fa7992a9c221489b"
     },
     "graphite-api-rs": {
       "arg": "GRAPHITE_API_REF",
       "dockerfile": "docker/graphite-api.Dockerfile",
-      "value": "ae8557bd4b78d33389ebfe6395da648c9c5a1327"
+      "value": "985d981c5097b5471dc949357537d689d6f76dfc"
     }
   },
   "reports": [
@@ -560,7 +603,7 @@
       "id": "api-graphite-web",
       "kind": "golden",
       "path": "reports/local/bro4-local-graphite-web.json",
-      "sha256": "0ecb9616d645d14cae3a1208c9e76ce73b58928fe196ce39f5f68df148756c9c",
+      "sha256": "9a45d99a7e0eebfbf994528ccca4cad729bef095031cdbd803ded009acfcca25",
       "signals": {},
       "summary": null,
       "target_oracles": {}
@@ -769,5 +812,5 @@
     }
   ],
   "schema_version": 1,
-  "verified_at": "2026-12-18"
+  "verified_at": "2026-12-19"
 }

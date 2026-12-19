@@ -34,6 +34,102 @@
             "TOML parsing and config deserialization (serde/toml), validation ordering in Config::validate, and diagnostic formatting (Debug/format!/ConfigError::Display) in crates/carbon/src/config.rs are unverified TCB; the pure core supplies the accept/reject decision and the diagnostic fragments write-strategy and support only.",
             "The pinned go-carbon v0.19.1 oracle defines the expected contract behaviors and diagnostic wording; model-to-oracle equivalence is backed by conformance/parity evidence, not proved in Lean."
           ]
+        },
+        "DROP-ING-02": {
+          "component": "go-carbon-rs",
+          "clause": "DROP-ING-02",
+          "refinement_theorem": "refines_DROP_ING_02",
+          "model_theorems": [
+            "fractional_timestamp_truncated",
+            "nonfinite_timestamp_rejected",
+            "nonnumeric_timestamp_rejected",
+            "malformed_record_isolated"
+          ],
+          "source_files": {
+            "crates/timestamp-policy/src/lib.rs": "511992ca09d68faaa93d47e0785a1b2fb0fbc53f460ba5acbe3675f581c75d86",
+            "crates/carbon/src/parse.rs": "9b313ae6cfa97492429c1ec95066c31f461903703adc67a0b12112054d74dd79"
+          },
+          "translated_source_files": [
+            "crates/timestamp-policy/src/lib.rs"
+          ],
+          "translated_lean_files": [
+            "RustImpl/GoCarbonRs/TimestampPolicy/Types.lean",
+            "RustImpl/GoCarbonRs/TimestampPolicy/Funs.lean"
+          ],
+          "external_model_files": [],
+          "tcb_assumptions": [
+            "Lean 4.37.1 kernel and pinned toolchain (leanprover/lean4:v4.37.1); the refinement proof uses only Lean's standard axioms from the Lean/Aeneas library.",
+            "Charon 0.1.343 and Aeneas nightly-2026.12.18-ab0f217 with the adjacent compatibility patch correctly extract and translate crates/timestamp-policy into Lean.",
+            "Rust nightly-2026-11-25 (Charon driver) and Rust 1.95.0 build/test standard-library semantics.",
+            "go-carbon-rs parse.rs extracts binary64 fields with f64::to_bits (bit 63 sign, bits 62..52 exponent, bits 51..0 fraction) after strconv-equivalent text parsing; IEEE-754 binary64 layout and to_bits are unverified TCB.",
+            "Text parsing (parse_float), line trimming/splitting, and error propagation in crates/carbon/src/parse.rs are unverified TCB; their oracle equivalence is backed by the parse_float unit vectors in parse.rs and parity tests.",
+            "The pinned go-carbon v0.19.1 oracle defines the expected timestamp behavior (ParseFloat then int64(tsf)); model-to-oracle equivalence is backed by conformance/parity evidence, not proved in Lean."
+          ]
+        },
+        "DROP-TIME-02": {
+          "component": "go-carbon-rs",
+          "clause": "DROP-TIME-02",
+          "refinement_theorem": "refines_DROP_TIME_02",
+          "model_theorems": [
+            "old_sample_not_visible",
+            "old_ingest_preserves_recent_value",
+            "storage_old_point_not_rendered"
+          ],
+          "source_files": {
+            "crates/retention-policy/src/lib.rs": "d384521c10483bdcca4e71bed58b1b51d1cb8507d6e2c7aba2986db0c519ffc2",
+            "crates/carbon/src/schemas.rs": "b35f2d44c2811090ff71cff672d9e088314616c3b6e3366f2c6eb79a1a51e5a7",
+            "crates/carbon/src/pipeline.rs": "82b1b236cd9d888dc97e9d781e92f63619384522a3b418d84967e23951b2bdf6"
+          },
+          "translated_source_files": [
+            "crates/retention-policy/src/lib.rs"
+          ],
+          "translated_lean_files": [
+            "RustImpl/GoCarbonRs/RetentionPolicy/Types.lean",
+            "RustImpl/GoCarbonRs/RetentionPolicy/Funs.lean"
+          ],
+          "external_model_files": [
+            "RustImpl/GoCarbonRs/RetentionPolicy/FunsExternal.lean"
+          ],
+          "tcb_assumptions": [
+            "Lean 4.37.1 kernel and pinned toolchain (leanprover/lean4:v4.37.1); the refinement proof uses only Lean's standard axioms from the Lean/Aeneas library.",
+            "Charon 0.1.343 and Aeneas nightly-2026.12.18-ab0f217 with the adjacent compatibility patch correctly extract and translate crates/retention-policy into Lean.",
+            "Rust nightly-2026-11-25 (Charon driver) and Rust 1.95.0 build/test standard-library semantics, including checked_mul/checked_sub.",
+            "core::num::{i64}::saturating_mul is modeled in RustImpl/GoCarbonRs/RetentionPolicy/FunsExternal.lean as mathematical saturating signed 64-bit multiplication over Std.I64.val; Rust i64 saturating_mul semantics are TCB.",
+            "Schema parsing, regex matching, archive ordering by precision, and ClickHouse TTL/row storage are unverified TCB; archive_index_for returns None exactly when the point age exceeds every configured archive and the pipeline drops such points with DropReason::Retention.",
+            "The pinned go-carbon v0.19.1 oracle defines the expected retention behavior; model-to-oracle equivalence is backed by conformance/parity evidence, not proved in Lean."
+          ]
+        }
+      }
+    },
+    "graphite-api-rs": {
+      "clauses": {
+        "DROP-TIME-03": {
+          "component": "graphite-api-rs",
+          "clause": "DROP-TIME-03",
+          "refinement_theorem": "refines_DROP_TIME_03",
+          "model_theorems": [
+            "future_sample_not_visible"
+          ],
+          "source_files": {
+            "crates/grid-policy/src/lib.rs": "aeba49935e03eea39ef5d3584d635d5f3fe859a554ec2704846530faca17994b",
+            "crates/api/src/series.rs": "9b6186f7aeecde85350ef5c7d79ee4fe0fde5d180d94de23c83acddd8f383783",
+            "crates/api/src/http.rs": "f792110ed687396fc36e9f2f1908d2d53b0d60a0469cd4338267f0092916950b"
+          },
+          "translated_source_files": [
+            "crates/grid-policy/src/lib.rs"
+          ],
+          "translated_lean_files": [
+            "RustImpl/GraphiteApiRs/GridPolicy/Types.lean",
+            "RustImpl/GraphiteApiRs/GridPolicy/Funs.lean"
+          ],
+          "external_model_files": [],
+          "tcb_assumptions": [
+            "Lean 4.37.1 kernel and pinned toolchain (leanprover/lean4:v4.37.1); the refinement proof uses only Lean's standard axioms from the Lean/Aeneas library.",
+            "Charon 0.1.343 and Aeneas nightly-2026.12.18-ab0f217 with the adjacent compatibility patch correctly extract and translate crates/grid-policy into Lean.",
+            "Rust nightly-2026-11-25 (Charon driver) and Rust 1.95.0 build/test standard-library semantics.",
+            "Time-expression parsing (resolve_time), retention clipping, HTTP status handling, ClickHouse fetching, and JSON encoding in crates/api/src/http.rs and series.rs remain unverified TCB; the pure core clamps until to the reference now and decides grid slot membership.",
+            "The pinned Graphite-web/oracle definitions and conformance evidence define expected future clipping; model-to-oracle equivalence is backed by conformance/parity evidence, not proved in Lean."
+          ]
         }
       }
     }
