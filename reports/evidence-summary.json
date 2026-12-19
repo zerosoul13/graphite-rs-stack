@@ -3,7 +3,7 @@
     "carbon-relay-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-18",
-      "behavior_fingerprint": "9937a5ff87b333a6057034d073a3cae45a7e4584447f31fa007e00955b7e3208",
+      "behavior_fingerprint": "e762ee9ad55b7411a55c6aec655e2bcc6650a90be883819f4e88f497b428e9f5",
       "clause_table": {
         "clause_count": 9,
         "clauses": [
@@ -35,9 +35,9 @@
       "lean_theorem_count": 0,
       "name": "carbon-relay-rs",
       "oracle": "carbon-relay-ng",
-      "pinned_code_commit": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa",
-      "readme_ref": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa",
-      "readme_sha256": "cc041f5371f34a29ebe79e5341dbc757c9e30c31fe04848a1ab5a22bea976f0f",
+      "pinned_code_commit": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b",
+      "readme_ref": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b",
+      "readme_sha256": "580e88e6db93b4341842e3ebc1f9d92b3bf989b8d74219dc2c40959b9a3996c4",
       "repo": "zerosoul13/carbon-relay-rs",
       "row_count": 36,
       "row_counts": {
@@ -50,8 +50,8 @@
     },
     "go-carbon-rs": {
       "banner": "Partial slice",
-      "banner_date": "2026-12-18",
-      "behavior_fingerprint": "e14111b23d4b714de68ff12d8a69a34933ad2b9f3d7eee0b9ec3c23bb5db2e0b",
+      "banner_date": "2026-12-19",
+      "behavior_fingerprint": "85e1431b566b23b4df3c455cda2be4d9b14638747bbd3d81cdbc1e4a061652f5",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -90,7 +90,7 @@
           "Tested (proof pending)": 12
         }
       },
-      "evidence_date": "2026-12-18",
+      "evidence_date": "2026-12-19",
       "evidence_reports": [
         "stack"
       ],
@@ -100,9 +100,9 @@
       "lean_theorem_count": 130,
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
-      "pinned_code_commit": "2a1a1bbae8d9e32e0957f8f40e2087c47867ac11",
-      "readme_ref": "397b7c191428f2b258622c3bc82841e3c4038c07",
-      "readme_sha256": "e59ba0519021ad7920236e87f3f4510fea73d870af7c36a5475ff0b9597cbbc6",
+      "pinned_code_commit": "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c",
+      "readme_ref": "39cfe8b5072feaa3a4d3c3e15f6c2821c47c90c6",
+      "readme_sha256": "c6c153d5ff47c5cf852648521c2cefd0d8711331532cc7d6019b5b7e34f90ee9",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 16,
       "row_counts": {
@@ -115,8 +115,8 @@
     },
     "graphite-api-rs": {
       "banner": "Partial slice",
-      "banner_date": "2026-12-18",
-      "behavior_fingerprint": "b5922d5d6c8ae83477ba5b879259013a8d3f70c52045963d0774e25db05b5ee7",
+      "banner_date": "2026-12-19",
+      "behavior_fingerprint": "ac763dd26780d224fe1175eafbd6cdc1c7b75339ae113c6807ce730108daf6ee",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -155,7 +155,7 @@
           "Tested (proof pending)": 10
         }
       },
-      "evidence_date": "2026-12-18",
+      "evidence_date": "2026-12-19",
       "evidence_reports": [
         "stack",
         "api-single",
@@ -169,26 +169,26 @@
       "lean_theorem_count": 78,
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
-      "pinned_code_commit": "ae8557bd4b78d33389ebfe6395da648c9c5a1327",
-      "readme_ref": "ae8557bd4b78d33389ebfe6395da648c9c5a1327",
-      "readme_sha256": "898ddd9861b8f73d2d5621aeb6ee08a42c2ce646bc236cbad577e9a407949a23",
+      "pinned_code_commit": "c549751e359fa3440db2e38475c4a07f08c4e5ee",
+      "readme_ref": "7d5c995a11b5e985c4ace3da703780beb69b389f",
+      "readme_sha256": "4f1805498099866fd3538a351ab135ba2d7e2b5466cae114b6aa1cc82bf14c1c",
       "repo": "zerosoul13/graphite-api-rs",
-      "row_count": 26,
+      "row_count": 29,
       "row_counts": {
         "Gap": 0,
         "Out of scope": 6,
         "Partial": 7,
         "Proven drop-in": 0,
-        "Tested (proof pending)": 13
+        "Tested (proof pending)": 16
       }
     }
   },
   "fingerprints": {
-    "behavior": "b84cc5a7aadb8a97de3037bdda546364a12bfbc577de0dfcaa5d62cc026ef5ef",
+    "behavior": "11d05a193579232aa2576520070e81797936858bd7370e79616ab541106eeaf4",
     "lean": "46308862542bb8988ba3035a4592f64e9c7eb42b656b1338525cdda221307c26",
-    "reports": "e2565fe761969e2b75596bc955b2411063dee433a91414f51704efbe2bca7688"
+    "reports": "80a2a2a8db3d5aa98ac4c5833810e8030b03d79f9ce847e989090bf874ac7807"
   },
-  "generated_at": "2026-12-19T07:17:45Z",
+  "generated_at": "2026-12-19T08:57:42Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -479,6 +479,34 @@
           "scope": "in_contract",
           "status": "pass"
         },
+        "pickle_bigint_timestamp_2p100": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
+        "pickle_bigint_timestamp_2p64": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
+        "pickle_bigint_value_2p100": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
+        "pickle_bigint_value_2p63": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
+        "pickle_bigint_value_2p64": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
+        "pickle_bigint_value_2p64m1": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
+        "pickle_bigint_value_neg2p100": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
         "pickle_multi_series_and_merges": {
           "scope": "in_contract",
           "status": "pass"
@@ -488,6 +516,10 @@
           "status": "documented_difference"
         },
         "pickle_negative_timestamp": {
+          "scope": "deliberate_difference",
+          "status": "documented_difference"
+        },
+        "pickle_protocol0_unicode_metric_name": {
           "scope": "deliberate_difference",
           "status": "documented_difference"
         },
@@ -528,9 +560,9 @@
           "status": "pass"
         }
       },
-      "sha256": "2ff3cc37fda701a04ae37083760d65ea5dd7ffa114a80acc0a99699609eb0a20",
+      "sha256": "46adc6c7941a131d652f725b3a518c10590a27bd70cbbff1e70f0dffa254e729",
       "summary": {
-        "documented_differences": 3,
+        "documented_differences": 12,
         "in_contract_failed": 0,
         "in_contract_passed": 11,
         "in_contract_scenarios": 11,
@@ -542,17 +574,17 @@
     "carbon-relay-rs": {
       "arg": "CARBON_RELAY_REF",
       "dockerfile": "docker/carbon-relay.Dockerfile",
-      "value": "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa"
+      "value": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b"
     },
     "go-carbon-rs": {
       "arg": "GO_CARBON_RS_REF",
       "dockerfile": "docker/go-carbon-rs.Dockerfile",
-      "value": "2a1a1bbae8d9e32e0957f8f40e2087c47867ac11"
+      "value": "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c"
     },
     "graphite-api-rs": {
       "arg": "GRAPHITE_API_REF",
       "dockerfile": "docker/graphite-api.Dockerfile",
-      "value": "ae8557bd4b78d33389ebfe6395da648c9c5a1327"
+      "value": "c549751e359fa3440db2e38475c4a07f08c4e5ee"
     }
   },
   "reports": [
@@ -560,11 +592,11 @@
       "components": [
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-18T19:17:00Z",
+      "generated_at": "2026-12-19T08:56:31Z",
       "id": "api-graphite-web",
       "kind": "golden",
       "path": "reports/local/bro4-local-graphite-web.json",
-      "sha256": "0ecb9616d645d14cae3a1208c9e76ce73b58928fe196ce39f5f68df148756c9c",
+      "sha256": "114710b013201a3284d72405888df67f47e1022cb6aa54fa6597fae38521db7a",
       "signals": {},
       "summary": null,
       "target_oracles": {}
@@ -573,11 +605,11 @@
       "components": [
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-18T17:50:48Z",
+      "generated_at": "2026-12-19T08:54:57Z",
       "id": "api-legacy",
       "kind": "conformance",
       "path": "reports/local/bro4-local-legacy-conformance.json",
-      "sha256": "ac506ff5ba7f726deee165053975b536a63ad7e5379f6004311ba25588eba0c9",
+      "sha256": "12b5924b13166ce258816b2a41c9a5c7149e7d3795e3a08df1322e341e27fc65",
       "signals": {
         "clickhouse-stored-values": "skipped",
         "config-invalid": "skipped",
@@ -604,19 +636,23 @@
         "total": 16
       },
       "target_oracles": {
+        "carbon-relay-rs": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b",
         "clickhouse": "26.3.78.119",
-        "expected": "reference-graphite"
+        "expected": "reference-graphite",
+        "go-carbon-rs": "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c",
+        "graphite-api-rs": "c549751e359fa3440db2e38475c4a07f08c4e5ee",
+        "storage-schema": "graphite.metrics"
       }
     },
     {
       "components": [
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-18T17:50:25Z",
+      "generated_at": "2026-12-19T08:54:28Z",
       "id": "api-single",
       "kind": "conformance",
       "path": "reports/local/bro4-local-conformance.json",
-      "sha256": "e07218b8172509b8bb0be433e57def7c0fbe5f1c17c8878ceaebbdc00a009ff1",
+      "sha256": "970cc46d42f5a544a72f6f7e2c2f8d853afa7f59d3bd8e49414317cbf584e198",
       "signals": {
         "clickhouse-stored-values": "passed",
         "config-invalid": "skipped",
@@ -643,8 +679,12 @@
         "total": 16
       },
       "target_oracles": {
+        "carbon-relay-rs": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b",
         "clickhouse": "26.3.78.119",
-        "expected": "reference-graphite"
+        "expected": "reference-graphite",
+        "go-carbon-rs": "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c",
+        "graphite-api-rs": "c549751e359fa3440db2e38475c4a07f08c4e5ee",
+        "storage-schema": "graphite.metrics"
       }
     },
     {
@@ -733,11 +773,11 @@
         "go-carbon-rs",
         "graphite-api-rs"
       ],
-      "generated_at": "2026-12-18T17:50:07Z",
+      "generated_at": "2026-12-19T08:53:55Z",
       "id": "stack",
       "kind": "conformance",
       "path": "reports/local/go-carbon-rs.json",
-      "sha256": "5c7e5203f0b3f49d4165833a239ba2104dd820027b1fd7b202d6dd2a308e3cc1",
+      "sha256": "45554bb74abe39dac486d4207df9aad44cf576773819e844b77681feb07f42d7",
       "signals": {
         "clickhouse-stored-values": "passed",
         "config-invalid": "passed",
@@ -764,10 +804,11 @@
         "total": 16
       },
       "target_oracles": {
+        "carbon-relay-rs": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b",
         "clickhouse": "26.3.78.119",
         "expected": "reference-graphite",
-        "go-carbon": "v0.19.1 (9a857e8fb988b2ca75d15669d789f617ab014328)",
-        "graphite-api": "6d6d829b330051f73b4758966e71ad6b199f9474",
+        "go-carbon-rs": "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c",
+        "graphite-api-rs": "c549751e359fa3440db2e38475c4a07f08c4e5ee",
         "storage-schema": "graphite.metrics"
       }
     }

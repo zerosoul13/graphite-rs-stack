@@ -1,22 +1,18 @@
 {
   "schema": 1,
   "suite_version": "0.1.0",
-  "generated_at": "2026-12-18T17:50:07Z",
-  "pin_refresh": {
-    "current_pin": "ae8557bd4b78d33389ebfe6395da648c9c5a1327",
-    "status": "not-rerun",
-    "note": "Historical evidence measured at graphite-api-rs 6d6d829 and generated before 7935366 was committed (2026-12-18T17:59:11Z). Not re-run at 7935366 or later ae8557b; do not attribute this 16/16 result to those pins."
-  },
+  "generated_at": "2026-12-19T08:53:55Z",
   "target": {
-    "name": "go-carbon-rs-local",
-    "description": "Local BRO-3 validation target: go-carbon-rs ingestion + ClickHouse + graphite-api-rs 6d6d829 render.",
+    "name": "graphite-rs-stack",
+    "description": "Brownfield graphite-rs-stack Compose deployment: go-carbon-rs ingestion port (pinned via docker/go-carbon-rs.Dockerfile), graphite-api-rs Graphite query/render API (pinned via docker/graphite-api.Dockerfile), ClickHouse, graphite-web, Prometheus, and Grafana. Claims plaintext and pickle ingest, render, tags/seriesByTag, ClickHouse storage, and go-carbon-rs config checks.",
     "profile": "graphite-web",
     "oracles": {
       "expected": "reference-graphite",
-      "go-carbon": "v0.19.1 (9a857e8fb988b2ca75d15669d789f617ab014328)",
-      "graphite-api": "6d6d829b330051f73b4758966e71ad6b199f9474",
       "clickhouse": "26.3.78.119",
-      "storage-schema": "graphite.metrics"
+      "storage-schema": "graphite.metrics",
+      "go-carbon-rs": "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c",
+      "graphite-api-rs": "c549751e359fa3440db2e38475c4a07f08c4e5ee",
+      "carbon-relay-rs": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b"
     },
     "capabilities": [
       "config.check",
@@ -28,8 +24,8 @@
     ]
   },
   "timebase": {
-    "base": 1797608400,
-    "base_iso": "2026-12-18T15:40:00Z",
+    "base": 1797663000,
+    "base_iso": "2026-12-19T06:50:00Z",
     "alignment_seconds": 600,
     "lookback_seconds": 7200
   },
@@ -53,7 +49,7 @@
       "tags-normalization",
       "timestamp-duplicates"
     ],
-    "duration_ms": 18290
+    "duration_ms": 34594
   },
   "summary": {
     "total": 16,
@@ -67,13 +63,13 @@
       "id": "clickhouse-stored-values",
       "title": "ClickHouse stores the last duplicate value",
       "status": "passed",
-      "duration_ms": 1006,
+      "duration_ms": 2005,
       "observations": [
         {
           "id": "stored",
           "kind": "storage",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 3,
           "diffs": [],
           "expected": {
             "rows": [
@@ -113,13 +109,13 @@
       "id": "config-invalid",
       "title": "Invalid go-carbon write strategy is rejected",
       "status": "passed",
-      "duration_ms": 9,
+      "duration_ms": 240,
       "observations": [
         {
           "id": "rejects",
           "kind": "config_check",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 240,
           "diffs": [],
           "expected": {
             "accepted": false,
@@ -146,13 +142,13 @@
       "id": "config-valid",
       "title": "Reference go-carbon configuration is accepted",
       "status": "passed",
-      "duration_ms": 12,
+      "duration_ms": 171,
       "observations": [
         {
           "id": "accepts",
           "kind": "config_check",
           "status": "passed",
-          "duration_ms": 12,
+          "duration_ms": 171,
           "diffs": [],
           "expected": {
             "accepted": true
@@ -161,7 +157,7 @@
             "accepted": true,
             "returncode": 0,
             "stdout": "config OK: 1 schema(s), 1 aggregation rule(s), 2 receiver(s), ClickHouse graphite.metrics at http://127.0.0.1:8123\n",
-            "stderr": ""
+            "stderr": "go-carbon-rs: warning: carbonserver.enabled: accepted for starter-config compatibility but not served; Graphite query/render APIs are delegated to graphite-api (BRO-4) over ClickHouse (docs/adr/0001-inert-go-carbon-config-exclusions.md)\ngo-carbon-rs: warning: tags.tagdb: tagdb sync is excluded under the ClickHouse sink: tagdb-url, tagdb-timeout, tagdb-chunk-size, tagdb-update-interval, and local-dir are accepted for compatibility only; tagged-name normalization still applies and tag queries are served by graphite-api (BRO-4) (docs/adr/0001-inert-go-carbon-config-exclusions.md)\ngo-carbon-rs: warning: common.graph-prefix: accepted for go-carbon compatibility but internal Graphite metrics are not emitted; metrics use [prometheus] (docs/adr/0001-inert-go-carbon-config-exclusions.md)\ngo-carbon-rs: warning: logging: [[logging]] entries are accepted for go-carbon compatibility but not applied; the binary logs to stderr (docs/adr/0001-inert-go-carbon-config-exclusions.md)\n"
           }
         }
       ],
@@ -174,13 +170,13 @@
       "id": "function-combine",
       "title": "Starter combine functions",
       "status": "passed",
-      "duration_ms": 1038,
+      "duration_ms": 2018,
       "observations": [
         {
           "id": "combine",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 38,
+          "duration_ms": 17,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -389,13 +385,13 @@
       "id": "function-counter",
       "title": "Counter derivative and reset handling",
       "status": "passed",
-      "duration_ms": 1011,
+      "duration_ms": 2007,
       "observations": [
         {
           "id": "derivative",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 10,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": [
@@ -473,13 +469,13 @@
       "id": "function-gaps",
       "title": "Starter gap-filling functions",
       "status": "passed",
-      "duration_ms": 1014,
+      "duration_ms": 2010,
       "observations": [
         {
           "id": "gaps",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 14,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -611,13 +607,13 @@
       "id": "function-moving-average",
       "title": "Moving average over a two-point window",
       "status": "passed",
-      "duration_ms": 1009,
+      "duration_ms": 2007,
       "observations": [
         {
           "id": "moving",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": [
@@ -695,13 +691,13 @@
       "id": "function-summarize",
       "title": "Summarize into aligned two-minute buckets",
       "status": "passed",
-      "duration_ms": 1009,
+      "duration_ms": 2009,
       "observations": [
         {
           "id": "summarize",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -764,13 +760,13 @@
       "id": "function-transforms",
       "title": "Starter value and alias transforms",
       "status": "passed",
-      "duration_ms": 1020,
+      "duration_ms": 2011,
       "observations": [
         {
           "id": "transforms",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 19,
+          "duration_ms": 10,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -977,13 +973,13 @@
       "id": "future-clipped",
       "title": "Future points are not visible through render queries",
       "status": "passed",
-      "duration_ms": 2012,
+      "duration_ms": 4011,
       "observations": [
         {
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 10,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": [
@@ -1050,13 +1046,13 @@
       "id": "malformed-lines",
       "title": "Malformed plaintext lines are dropped individually",
       "status": "passed",
-      "duration_ms": 1034,
+      "duration_ms": 2021,
       "observations": [
         {
           "id": "valid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 15,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -1117,7 +1113,7 @@
           "id": "bad-value-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 3,
           "diffs": [],
           "expected": {
             "series": []
@@ -1131,7 +1127,7 @@
           "id": "bad-timestamp-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 3,
           "diffs": [],
           "expected": {
             "series": []
@@ -1140,26 +1136,72 @@
             "status": 200,
             "series": []
           }
+        },
+        {
+          "id": "fractional-timestamp-series",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 5,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.malformed.floatts",
+                "points": [
+                  [
+                    -60,
+                    5
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.malformed.floatts",
+                "points": [
+                  [
+                    -60,
+                    5.0
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.malformed.floatts"
+                }
+              }
+            ]
+          }
         }
       ],
       "tags": [
         "ingest",
         "plaintext",
         "reject",
-        "malformed"
+        "malformed",
+        "fractional-timestamp"
       ]
     },
     {
       "id": "out-of-retention",
       "title": "Out-of-retention writes do not replace stored samples",
       "status": "passed",
-      "duration_ms": 4009,
+      "duration_ms": 6015,
       "observations": [
         {
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -1233,13 +1275,13 @@
       "id": "pickle-ingest",
       "title": "Pickle protocol 2 ingestion and latest duplicate",
       "status": "passed",
-      "duration_ms": 1011,
+      "duration_ms": 2009,
       "observations": [
         {
           "id": "pickle-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 11,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": [
@@ -1308,13 +1350,13 @@
       "id": "plaintext-gauge",
       "title": "Plaintext gauge ingestion and query windows",
       "status": "passed",
-      "duration_ms": 1026,
+      "duration_ms": 2017,
       "observations": [
         {
           "id": "window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -1383,7 +1425,7 @@
           "id": "start-boundary",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 4,
           "diffs": [],
           "expected": {
             "series": [
@@ -1444,7 +1486,7 @@
           "id": "trailing-gap",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 4,
           "diffs": [],
           "expected": {
             "series": [
@@ -1529,13 +1571,13 @@
       "id": "tags-normalization",
       "title": "Tagged series canonicalization and seriesByTag",
       "status": "passed",
-      "duration_ms": 1033,
+      "duration_ms": 2019,
       "observations": [
         {
           "id": "by-tag",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 5,
           "diffs": [],
           "expected": {
             "series": [
@@ -1587,7 +1629,7 @@
           "id": "all-tagged",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 4,
           "diffs": [],
           "expected": {
             "series": [
@@ -1675,7 +1717,7 @@
           "id": "direct",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 4,
           "diffs": [],
           "expected": {
             "series": [
@@ -1727,7 +1769,7 @@
           "id": "invalid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 2,
           "diffs": [],
           "expected": {
             "series": []
@@ -1752,7 +1794,7 @@
       "id": "timestamp-duplicates",
       "title": "Out-of-order and duplicate timestamps",
       "status": "passed",
-      "duration_ms": 1010,
+      "duration_ms": 2010,
       "observations": [
         {
           "id": "duplicates-window",
@@ -1824,5 +1866,18 @@
       ]
     }
   ],
-  "exit_code": 0
+  "exit_code": 0,
+  "pin_refresh": {
+    "current_pin": "c549751e359fa3440db2e38475c4a07f08c4e5ee",
+    "status": "rerun",
+    "rerun_checks": [
+      "golden-signal-conformance (16 signals)"
+    ],
+    "note": "Re-run on 2026-12-19 in graphite-rs-stack CI rust-compose job https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50467256403 against the Compose stack pinned at go-carbon-rs 58a7883, graphite-api-rs c549751, carbon-relay-rs 6c124a9. Target: targets/graphite-rs-stack.json."
+  },
+  "component_pins": {
+    "go-carbon-rs": "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c",
+    "graphite-api-rs": "c549751e359fa3440db2e38475c4a07f08c4e5ee",
+    "carbon-relay-rs": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b"
+  }
 }
