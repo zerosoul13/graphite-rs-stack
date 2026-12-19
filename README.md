@@ -502,12 +502,17 @@ Documented differences from a stock go-carbon deployment (also in the
 
 - `[carbonserver]` is accepted so the starter config runs unmodified, but
   go-carbon-rs does not serve port 48080; Graphite query/render HTTP APIs are
-  provided by `graphite-api`.
+  provided by `graphite-api`. A named `carbonserver.enabled` warning is emitted
+  when enabled ([go-carbon-rs ADR 0001](https://github.com/zerosoul13/go-carbon-rs/blob/main/docs/adr/0001-inert-go-carbon-config-exclusions.md)).
 - `[whisper] aggregation-file` is parsed and applied for multi-archive schemas:
   go-carbon-rs materializes go-whisper-compatible lower-archive rollups in
   `<table>_rollups` (`DROP-STO-03`), while raw rows stay in `<table>`. The
   starter stack schema is single-archive (`60s:24h`), so it produces no rollup
   rows; query-time functions also operate on raw rows.
+- `tagdb-*` sync, Whisper persister options, `[dump]`, and `[[logging]]` are
+  accepted for compatibility with named warnings; `[persister]` and
+  `rewriter`/`rewriters` are rejected with named startup errors. See
+  [go-carbon-rs ADR 0001](https://github.com/zerosoul13/go-carbon-rs/blob/main/docs/adr/0001-inert-go-carbon-config-exclusions.md).
 - Deliberate pickle edge-case differences (negative integer and negative
   timestamp) and the sorted retention-boundary behavior are recorded in the
   go-carbon-rs oracle parity report.

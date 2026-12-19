@@ -1579,6 +1579,24 @@ GOCARBON_SECTION_DEFAULTS: Dict[str, Dict[str, Any]] = {
 GOCARBON_OPEN_SECTIONS = {"carbonlink", "grpc", "carbonserver", "dump", "logging", "tracing"}
 GOCARBON_TOP_SECTIONS = set(GOCARBON_TYPED_SECTIONS) | GOCARBON_OPEN_SECTIONS | {"receiver"}
 
+# go-carbon v0.19.1 has no [persister] section and no metric-name rewriter
+# configuration; go-carbon-rs rejects these top-level keys by name (ADR 0001).
+GOCARBON_NAMED_UNSUPPORTED_SECTIONS = {
+    "persister": (
+        "unsupported section: go-carbon v0.19.1 has no [persister] section; "
+        "Whisper persister options live under [whisper] and are excluded under "
+        "the ClickHouse sink (go-carbon-rs ADR 0001)"
+    ),
+    "rewriter": (
+        "unsupported section: go-carbon v0.19.1 has no metric-name rewriter "
+        "configuration; rewriters are excluded (go-carbon-rs ADR 0001)"
+    ),
+    "rewriters": (
+        "unsupported section: go-carbon v0.19.1 has no metric-name rewriter "
+        "configuration; rewriters are excluded (go-carbon-rs ADR 0001)"
+    ),
+}
+
 
 def gocarbon_ident(value: Any) -> bool:
     return isinstance(value, str) and bool(re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", value))
@@ -1622,6 +1640,14 @@ def audit_gocarbon(config: Dict[str, Any], path: str) -> List[Dict[str, Any]]:
         findings.append(finding(option, status, detail, error=error, value=value))
 
     for section, raw_value in config.items():
+        if section in GOCARBON_NAMED_UNSUPPORTED_SECTIONS:
+            add(
+                section,
+                "rejected",
+                GOCARBON_NAMED_UNSUPPORTED_SECTIONS[section],
+                error="go-carbon.rejected.{}".format(section),
+            )
+            continue
         if section not in GOCARBON_TOP_SECTIONS:
             add(
                 section,
@@ -1647,7 +1673,7 @@ def audit_gocarbon(config: Dict[str, Any], path: str) -> List[Dict[str, Any]]:
                     add(
                         "logging.{}.{}".format(index, key),
                         "inert",
-                        "accepted; log output configuration is not applied (go-carbon-rs logs to stderr)",
+                        "accepted; log output configuration is not applied (go-carbon-rs logs to stderr) and emits a named warning",
                         value=describe_value(value),
                     )
             continue
@@ -1789,7 +1815,7 @@ def audit_gocarbon(config: Dict[str, Any], path: str) -> List[Dict[str, Any]]:
                     add(
                         "carbonserver.{}".format(key),
                         "mapped",
-                        "accepted for starter-config compatibility but not served; Graphite query/render is provided by graphite-api (BRO-4)",
+                        "accepted for starter-config compatibility but not served; Graphite query/render is provided by graphite-api (BRO-4); enabled=true emits a named warning (go-carbon-rs ADR 0001)",
                         value=describe_value(value),
                     )
                 continue
@@ -1799,7 +1825,7 @@ def audit_gocarbon(config: Dict[str, Any], path: str) -> List[Dict[str, Any]]:
                     add(
                         "dump.{}".format(key),
                         "inert",
-                        "accepted; dump/restore is not implemented by this slice",
+                        "accepted; dump/restore is not implemented by this slice; enabled=true emits a named warning tracking BRO-35 (go-carbon-rs ADR 0001)",
                         value=describe_value(value),
                     )
                 continue
@@ -1917,12 +1943,17 @@ def audit_gocarbon(config: Dict[str, Any], path: str) -> List[Dict[str, Any]]:
                     if value:
                         add(
                             option,
-                            "inert",
-                            "validated at startup but not applied: ClickHouse stores raw rows and Whisper rollups are out of scope",
+                            "accepted",
+                            "parsed and applied to multi-archive rollups by go-carbon-rs (BRO-30 / DROP-STO-03)",
                             value=value,
                         )
                     else:
-                        add(option, "inert", "empty aggregation-file; no rollups applied", value="")
+                        add(
+                            option,
+                            "accepted",
+                            "empty aggregation-file; go-carbon default average/0.5 applies to rollups",
+                            value="",
+                        )
                 elif key == "enabled":
                     if value is True:
                         add(option, "accepted", "required true; Whisper is replaced by ClickHouse", value="true")
@@ -2045,11 +2076,11 @@ def audit_gocarbon(config: Dict[str, Any], path: str) -> List[Dict[str, Any]]:
                     add(option, "accepted", "tagged metric normalization when true", value=describe_value(value))
                 elif key == "tagdb-timeout":
                     if valid_duration(value):
-                        add(option, "inert", "validated; no tagdb sync is performed by this slice", value=value)
+                        add(option, "inert", "validated; no tagdb sync is performed by this slice and tags.enabled=true emits a named warning (go-carbon-rs ADR 0001)", value=value)
                     else:
                         add(option, "rejected", "invalid duration {!r}".format(value), error="go-carbon.invalid-duration", value=value)
                 else:
-                    add(option, "inert", "validated; no tagdb sync/fetch is performed by this slice", value=describe_value(value))
+                    add(option, "inert", "validated; no tagdb sync/fetch is performed by this slice and tags.enabled=true emits a named warning (go-carbon-rs ADR 0001)", value=describe_value(value))
             elif section == "pprof":
                 if key == "enabled":
                     if value is True:

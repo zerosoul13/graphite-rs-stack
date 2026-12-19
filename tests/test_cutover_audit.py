@@ -54,7 +54,7 @@ class StarterConfigAuditTests(unittest.TestCase):
         self.assertEqual(findings["clickhouse.url"]["status"], "accepted")
         self.assertEqual(findings["common.metric-endpoint"]["status"], "mapped")
         self.assertEqual(findings["carbonserver.enabled"]["status"], "mapped")
-        self.assertEqual(findings["whisper.aggregation-file"]["status"], "inert")
+        self.assertEqual(findings["whisper.aggregation-file"]["status"], "accepted")
         self.assertEqual(findings["prometheus.enabled"]["status"], "accepted")
 
     def test_go_carbon_valid_fixture_passes(self):
@@ -108,7 +108,7 @@ class MixedFixtureAuditTests(unittest.TestCase):
         self.assertFalse(result["summary"]["ok"])
         self.assertEqual(findings["common.metric-endpoint"]["status"], "mapped")
         self.assertEqual(findings["carbonserver.enabled"]["status"], "mapped")
-        self.assertEqual(findings["whisper.aggregation-file"]["status"], "inert")
+        self.assertEqual(findings["whisper.aggregation-file"]["status"], "accepted")
         self.assertEqual(findings["whisper.compressed"]["error"], "go-carbon.rejected.whisper.compressed")
         self.assertEqual(findings["cache.write-strategy"]["error"], "go-carbon.rejected.cache.write-strategy")
         self.assertEqual(findings["cache.bloom-size"]["error"], "go-carbon.rejected.cache.bloom-size")
@@ -325,6 +325,23 @@ max-message-size = -1
         self.assertEqual(findings["clickhouse.ttl"]["error"], "go-carbon.rejected.clickhouse.ttl")
         self.assertEqual(findings["clickhouse.timeout"]["status"], "accepted")
         self.assertEqual(findings["pickle.max-message-size"]["error"], "go-carbon.invalid-type")
+
+    def test_persister_and_rewriter_sections_are_rejected_by_name(self):
+        text = """[persister]
+enabled = false
+[rewriter]
+pattern = "old"
+[[rewriters]]
+name = "rename"
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_temp(directory, "go-carbon.conf", text)
+            result = AUDIT.audit_file(path, "go-carbon")
+        findings = by_option(result)
+        for section in ("persister", "rewriter", "rewriters"):
+            self.assertEqual(findings[section]["status"], "rejected")
+            self.assertEqual(findings[section]["error"], "go-carbon.rejected.{}".format(section))
+            self.assertIn("go-carbon v0.19.1", findings[section]["detail"])
 
 
 class GraphiteApiRuleTests(unittest.TestCase):

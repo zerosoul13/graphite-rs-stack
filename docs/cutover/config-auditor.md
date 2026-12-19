@@ -105,14 +105,21 @@ Models `crates/carbon/src/config.rs` of `go-carbon-rs`:
   invalid receiver protocols/compression, Prometheus endpoint/label conflicts,
   and wrong value types.
 - Mappings: `common.metric-endpoint` → native `[prometheus]`; `[carbonserver]`
-  → `graphite-api` (accepted but not served by `go-carbon-rs`).
+  → `graphite-api` (accepted but not served by `go-carbon-rs`; emits a named
+  `carbonserver.enabled` warning when enabled).
 - Inert compatibility settings: `[whisper]` storage settings replaced by
-  ClickHouse (`data-dir`, `workers`, `hash-filenames`, …),
-  `aggregation-file` (validated, not applied), `[common]` user/log/graph
-  prefix/max-cpu/metric-interval, `[tags]` tagdb settings (normalization works
-  when `enabled=true`; no tagdb sync), `[dump]` (not implemented),
-  `[[logging]]` (not applied), disabled `[carbonlink]` / `[grpc]` /
-  `[tracing]` keys.
+  ClickHouse (`data-dir`, `workers`, `hash-filenames`, …; non-default values
+  emit named warnings), `[common]` user/log/graph prefix/max-cpu/
+  metric-interval (non-default values emit named warnings), `[tags]` tagdb
+  settings (normalization works when `enabled=true`; no tagdb sync, named
+  `tags.tagdb` warning), `[dump]` (not implemented; `enabled=true` warns and
+  tracks BRO-35), `[[logging]]` (not applied; emits a named warning), disabled
+  `[carbonlink]` / `[grpc]` / `[tracing]` keys. All of these warnings are
+  recorded in [go-carbon-rs ADR 0001](https://github.com/zerosoul13/go-carbon-rs/blob/main/docs/adr/0001-inert-go-carbon-config-exclusions.md).
+  `[whisper] aggregation-file` is applied for multi-archive rollups (BRO-30).
+- Named section rejections: `[persister]` and `rewriter`/`rewriters` are
+  rejected as `go-carbon.rejected.<section>`; go-carbon v0.19.1 has no such
+  configuration surface.
 - `[clickhouse]` is the accepted storage mapping (replaces Whisper). URL must
   be plain `http://`, without query/fragment or embedded credentials.
 
@@ -151,6 +158,7 @@ Every rejected finding carries a stable `error` name and a human detail.
 | `relay.invalid-destination` / `relay.invalid-route` | Bad destination number/keyword, hashed route with matcher or <2 destinations |
 | `relay.empty-instance` | Missing/empty `instance` |
 | `go-carbon.unknown-section` / `go-carbon.unknown-key` | `deny_unknown_fields` failure |
+| `go-carbon.rejected.<section>` | Named rejected section (`persister`, `rewriter`, `rewriters`) |
 | `go-carbon.rejected.<section>.<key>` | Named `go-carbon-rs` validation error (e.g. `go-carbon.rejected.cache.write-strategy`) |
 | `go-carbon.invalid-type` | Wrong TOML value type for a typed field |
 | `graphite-api.config-file-not-parsed` | Any legacy YAML file |

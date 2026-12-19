@@ -70,6 +70,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   renamed-uid and multiple-datasource cases. The stack provisions the dashboard into
   Grafana on `make up` / `make demo`, and both CI stack jobs exercise it live on the
   Compose/Podman stack.
+
+- Contract §6 and the README now record the go-carbon-rs inert-setting
+  exclusions (BRO-32): accepted `[carbonserver]`, `tagdb-*`, Whisper persister
+  options, `[common]` compatibility fields, `[dump]`, and `[[logging]]` settings
+  emit named warnings, while `[persister]` and `rewriter`/`rewriters` sections
+  are rejected with named startup errors; see
+  [go-carbon-rs ADR 0001](https://github.com/zerosoul13/go-carbon-rs/blob/main/docs/adr/0001-inert-go-carbon-config-exclusions.md).
 - Metrics contract §3.3 now defines ingest accepted-vs-rejected accounting
   precisely (DEF-011): `brownfield_ingest_points_accepted_total` counts only
   points that passed receiver parse and pipeline validation and were queued
