@@ -17,7 +17,8 @@
       "69674c2b0c24f378a3814626e874b9ccb769faa8": "2026-12-19T07:00:01Z",
       "397b7c191428f2b258622c3bc82841e3c4038c07": "2026-12-19T07:19:00Z",
       "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c": "2026-12-19T08:23:56Z",
-      "954a5566c816158dffc2016a6712aa21a40d9a12": "2026-12-19T09:11:57Z"
+      "954a5566c816158dffc2016a6712aa21a40d9a12": "2026-12-19T09:11:57Z",
+      "f04446db42badd8ca1b1602763907fd29e3c05a7": "2026-12-19T23:05:09Z"
     },
     "graphite-api-rs": {
       "6d6d829b330051f73b4758966e71ad6b199f9474": "2026-12-17T21:23:56Z",
@@ -215,11 +216,11 @@
       "id": "cache",
       "name": "go-carbon-rs",
       "repo": "zerosoul13/go-carbon-rs",
-      "readme_ref": "954a5566c816158dffc2016a6712aa21a40d9a12",
+      "readme_ref": "f04446db42badd8ca1b1602763907fd29e3c05a7",
       "code_pin": {
         "dockerfile": "docker/go-carbon-rs.Dockerfile",
         "arg": "GO_CARBON_RS_REF",
-        "value": "954a5566c816158dffc2016a6712aa21a40d9a12"
+        "value": "f04446db42badd8ca1b1602763907fd29e3c05a7"
       },
       "oracle": "go-carbon",
       "oracle_display": "go-carbon",
