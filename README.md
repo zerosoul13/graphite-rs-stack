@@ -118,7 +118,16 @@ case-sensitive function lookup, Graphite-invalid duration units, go-carbon-rs
 NUL/over-long metric-name drops, and carbon-relay-rs destination matcher/option
 parsing (empty matcher values reject; zero numeric options accepted). All relay
 config and wire cases pass, including malformed pickle frames and spool outage
-replay; the 50-line outage burst is an ADR 0005 deliberate difference. BRO-49
+replay; the 50-line outage burst is an ADR 0005 deliberate difference. The
+stack relay image is pinned to `carbon-relay-rs` main `4330fa6` (BRO-56 /
+DEF-003), which includes the BRO-48 `f56f220` config-parity fix alongside the
+BRO-61 `/readyz` work. `make relay-config-regression`
+(`scripts/relay_config_regression.py`) launches the built image per config edge
+and proves it rejects empty destination matcher values (`prefix=`,
+`notPrefix=`, `sub=`, `notSub=`, `regex=`, `notRegex=`), accepts zero numeric
+destination options the pinned oracle accepts, keeps `reconn=0` fail-fast, and
+carries an `org.opencontainers.image.revision` label matching the Dockerfile
+pin; it runs in both containerized CI jobs. BRO-49
 aligned the render grid (leading nulls from the first aligned slot after
 `from`, existing series over empty-data windows rendering the aligned null
 grid, and `summarize` buckets spanning the aligned grid including empty and
@@ -230,9 +239,8 @@ All published host ports bind to `127.0.0.1` by default.
 | --- | --- | --- | --- |
 | `clickhouse` | `clickhouse/clickhouse-server:26.3.78.119` | `8123` HTTP, `9363` Prometheus metrics | Single-node metric store; table `graphite.metrics` |
 | `ingest` | Build from `docker/go-carbon-rs.Dockerfile` (pinned `zerosoul13/go-carbon-rs` commit `2a1a1bb`) | `2003/udp`, `2004`, `9100` | Native `go-carbon-rs` ingestion port (plaintext TCP/UDP + pickle, tag normalization, effective 24h retention, ClickHouse writer); write-aware `/readyz` gates container health; TCP ingress is internal behind the relay |
-| `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; starts after ingest is healthy; Prometheus `/metrics`, liveness `/health`, and destination-aware readiness `/readyz` on `9110`; `/readyz` gates container health and turns 503 when `ingest` is unreachable |
+| `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit `4330fa6`) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; starts after ingest is healthy; Prometheus `/metrics`, liveness `/health`, and destination-aware readiness `/readyz` on `9110`; `/readyz` gates container health and turns 503 when `ingest` is unreachable |
 | `graphite-api` | Build from `docker/graphite-api.Dockerfile` (pinned `zerosoul13/graphite-api-rs` commit `ae8557b`) | `8080`, `9112` | Rust Graphite query/render API backed by ClickHouse; starter contract functions, tags/`seriesByTag`, discovery; Prometheus `/metrics` on `9112` |
-
 | `graphite-web` | Build from `docker/graphite-web.Dockerfile` (graphite-web 1.2.1-pre2, Django 4.2, Python 3.12) | internal `8000` | Graphite UI and Render API; reads metrics through the Rust Graphite API |
 | `graphite-web-exporter` | Build from `deploy/graphite-web-exporter/Dockerfile` | `8000`, `9113` | Reverse proxy for graphite-web plus HTTP/function/latency/query-error Prometheus metrics and liveness probe |
 | `prometheus` | `prom/prometheus:v3.13.7` | `9090` | Scrapes the seven stack targets, evaluates panel queries, 6-hour local retention |
@@ -522,7 +530,7 @@ Documented differences from a stock go-carbon deployment (also in the
 `crates/ingest` and `docker/ingest.Dockerfile` remain in the repository for
 historical reference; `compose.yaml` no longer builds or runs them.
 
-`carbon-relay` runs the native `carbon-relay-rs` binary in front of TCP ingestion: it accepts plaintext points on host port 2003, forwards them to `ingest:2003`, and exposes native Prometheus metrics, liveness `/health` and destination-aware readiness `/readyz` on port 9110. `/readyz` returns `200` only while the relay holds an open connection to `ingest:2003`; when ingest stops it returns `503` (`not ready: storage_ingest_2003: destination disconnected`) and returns `200` after reconnect, while `/health` stays `200`. The Compose healthcheck probes `/readyz`. It does not replace the ClickHouse writer. UDP ingress bypasses the relay so the existing UDP path remains available.
+`carbon-relay` runs the native `carbon-relay-rs` binary in front of TCP ingestion, built from pinned commit `4330fa6` (includes BRO-48 `f56f220` config parity and BRO-61 `/readyz`; BRO-56 / DEF-003): it accepts plaintext points on host port 2003, forwards them to `ingest:2003`, and exposes native Prometheus metrics, liveness `/health` and destination-aware readiness `/readyz` on port 9110. `/readyz` returns `200` only while the relay holds an open connection to `ingest:2003`; when ingest stops it returns `503` (`not ready: storage_ingest_2003: destination disconnected`) and returns `200` after reconnect, while `/health` stays `200`. The Compose healthcheck probes `/readyz`. It does not replace the ClickHouse writer. UDP ingress bypasses the relay so the existing UDP path remains available.
 
 ### Querying and rendering (BRO-4)
 
