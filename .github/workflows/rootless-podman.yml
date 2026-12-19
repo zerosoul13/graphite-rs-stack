@@ -133,7 +133,7 @@ jobs:
             for marker in \
               "Building local images with: podman" \
               "Starting the Brownfield Graphite stack with: podman-compose" \
-              "All 5 local images are present"; do
+              "All 6 local images are present"; do
               if ! grep -Fq "$marker" "$reports/make-up.log"; then
                 echo "error: make up log missing expected marker: $marker"
                 status=1
@@ -142,6 +142,7 @@ jobs:
           fi
 
           verify_rc=1
+          dashboard_rc=1
           metric_rc=1
           ingest_rc=1
           render_rc=1
@@ -156,6 +157,11 @@ jobs:
             make verify 2>&1 | tee "$reports/verify.log"
             verify_rc=${PIPESTATUS[0]}
             [ "$verify_rc" -eq 0 ] || status=1
+
+            echo "=== make clickhouse-dashboard-smoke ==="
+            make clickhouse-dashboard-smoke 2>&1 | tee "$reports/clickhouse-dashboard-smoke.log"
+            dashboard_rc=${PIPESTATUS[0]}
+            [ "$dashboard_rc" -eq 0 ] || status=1
 
             echo "=== seed + Graphite query proof ==="
             PYTHONPATH=scripts python3 - <<'PY' 2>&1 | tee "$reports/seed-query-proof.txt"
@@ -223,7 +229,7 @@ jobs:
           echo "=== make down ==="
           make down COMPOSE="podman-compose" 2>&1 | tee "$reports/teardown.log" || true
 
-          echo "summary: info_rc=$info_rc up_rc=$up_rc verify_rc=$verify_rc proof_rc=$proof_rc metric_rc=$metric_rc ingest_rc=$ingest_rc render_rc=$render_rc readiness_rc=$readiness_rc status=$status"
+          echo "summary: info_rc=$info_rc up_rc=$up_rc verify_rc=$verify_rc dashboard_rc=$dashboard_rc proof_rc=$proof_rc metric_rc=$metric_rc ingest_rc=$ingest_rc render_rc=$render_rc readiness_rc=$readiness_rc status=$status"
           exit "$status"
           INNER
           chmod +x "$RUNNER_TEMP/run-in-bookworm.sh" "$RUNNER_TEMP/run-stack.sh"

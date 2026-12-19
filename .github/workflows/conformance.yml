@@ -188,6 +188,10 @@ jobs:
         run: |
           set -o pipefail
           ./scripts/verify.sh 2>&1 | tee reports/ci/verify.log
+      - name: Smoke-check the ClickHouse incoming-data dashboard (seeded + empty data)
+        run: |
+          set -o pipefail
+          make clickhouse-dashboard-smoke 2>&1 | tee reports/ci/clickhouse-dashboard-smoke.log
       - name: Run golden-signal conformance against the Compose stack
         run: |
           set -o pipefail
