@@ -292,6 +292,18 @@ fn valid_metric_name(metric: &str) -> bool {
         })
 }
 
+/// Mirrors Go's float64-to-int64 conversion used by go-carbon and the pinned
+/// oracle (`strconv.ParseFloat` + `int64(tsf)`): fractions truncate toward
+/// zero and out-of-range values map to `i64::MIN`.
+fn go_int64(value: f64) -> i64 {
+    const LIMIT: f64 = 9_223_372_036_854_775_808.0;
+    if !(-LIMIT..LIMIT).contains(&value) {
+        i64::MIN
+    } else {
+        value as i64
+    }
+}
+
 fn parse_point(line: &str, config: &Config, now: i64) -> Result<Point, RejectReason> {
     let fields: Vec<&str> = line.split_whitespace().collect();
     if fields.len() < 2 || fields.len() > 3 {
@@ -308,9 +320,13 @@ fn parse_point(line: &str, config: &Config, now: i64) -> Result<Point, RejectRea
         return Err(RejectReason::Invalid);
     }
     let timestamp = if fields.len() == 3 {
-        fields[2]
-            .parse::<i64>()
-            .map_err(|_| RejectReason::Invalid)?
+        let timestamp_f = fields[2]
+            .parse::<f64>()
+            .map_err(|_| RejectReason::Invalid)?;
+        if timestamp_f.is_nan() {
+            return Err(RejectReason::Invalid);
+        }
+        go_int64(timestamp_f)
     } else {
         now
     };
@@ -769,6 +785,30 @@ mod tests {
         assert_eq!(point.metric, "golden.gauge.cpu");
         assert_eq!(point.value, 42.5);
         assert_eq!(point.timestamp, 1766000000);
+    }
+
+    #[test]
+    fn truncates_fractional_timestamps_like_go_carbon() {
+        let config = test_config();
+        let point = parse_point("gold.malformed.floatts 5 1766000000.9", &config, 1766000100)
+            .unwrap_or_else(|_| panic!("fractional timestamp should be accepted"));
+        assert_eq!(point.timestamp, 1766000000);
+        let point = parse_point("golden.gauge.cpu 1 1766000000.1", &config, 1766000100)
+            .unwrap_or_else(|_| panic!("fractional timestamp should be accepted"));
+        assert_eq!(point.timestamp, 1766000000);
+    }
+
+    #[test]
+    fn rejects_nan_and_non_numeric_timestamps() {
+        let config = test_config();
+        assert!(matches!(
+            parse_point("golden.gauge.cpu 1 NaN", &config, 1766000100),
+            Err(RejectReason::Invalid)
+        ));
+        assert!(matches!(
+            parse_point("golden.gauge.cpu 1 not-a-timestamp", &config, 1766000100),
+            Err(RejectReason::Invalid)
+        ));
     }
 
     #[test]
