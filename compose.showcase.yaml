@@ -1,0 +1,130 @@
+# BRO-26 Loadtest Showcase overlay.
+#
+#   PROMETHEUS_CONFIG=./deploy/showcase/prometheus/prometheus.yml \
+#   GRAFANA_PROVISIONING_DIR=./deploy/showcase/grafana/provisioning \
+#     podman compose -f compose.yaml -f compose.showcase.yaml up -d --build
+#
+# Adds the pinned traditional Whisper baseline (go-carbon v0.19.1 +
+# graphite-web 1.1.10), its Prometheus exporter proxy, Grafana Alloy, and Loki.
+# `make showcase` sets these variables and drives the whole run.
+
+services:
+  baseline-go-carbon:
+    build:
+      context: ./docker/reference/go-carbon
+      dockerfile: Dockerfile
+    image: brownfield/go-carbon-baseline:0.19.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:12003:2003"
+      - "127.0.0.1:12004:2004"
+      - "127.0.0.1:12100:9100"
+    volumes:
+      - ./deploy/showcase/baseline/go-carbon.conf:/etc/go-carbon/go-carbon.conf:ro,Z
+      - ./deploy/showcase/baseline/storage-schemas.conf:/etc/go-carbon/storage-schemas.conf:ro,Z
+      - ./deploy/showcase/baseline/storage-aggregation.conf:/etc/go-carbon/storage-aggregation.conf:ro,Z
+      - baseline-whisper:/var/lib/graphite/whisper
+      - baseline-tagging:/var/lib/graphite/tagging
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9100/metrics"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 5s
+
+  baseline-graphite-web:
+    build:
+      context: ./docker/reference/graphite-web
+      dockerfile: Dockerfile
+    image: brownfield/graphite-web-baseline:1.1.10
+    restart: unless-stopped
+    depends_on:
+      baseline-go-carbon:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18080:80"
+    volumes:
+      - baseline-whisper:/var/lib/graphite/whisper
+      - ./deploy/showcase/baseline/graphite-web-local_settings.py:/opt/graphite/webapp/graphite/local_settings.py:ro,Z
+      - ./scripts/showcase/whisper_verify.py:/opt/showcase/whisper_verify.py:ro,Z
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:80/version', timeout=2).read()"
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 15s
+
+  baseline-graphite-web-exporter:
+    build:
+      context: ./deploy/graphite-web-exporter
+    restart: unless-stopped
+    depends_on:
+      - baseline-graphite-web
+    ports:
+      - "127.0.0.1:18000:8000"
+      - "127.0.0.1:19113:9113"
+    environment:
+      GRAPHITE_WEB_URL: http://baseline-graphite-web:80
+      LISTEN_ADDR: 0.0.0.0:8000
+      METRICS_LISTEN_ADDR: 0.0.0.0:9113
+      PROBE_PATH: /version
+      PROBE_INTERVAL_SECONDS: "5"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9113/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command:
+      - -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ./deploy/showcase/loki/local-config.yaml:/etc/loki/local-config.yaml:ro,Z
+      - loki-data:/loki
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:3100/ready | grep -q ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    restart: unless-stopped
+    user: "0:0"
+    privileged: true
+    depends_on:
+      - prometheus
+      - loki
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    ports:
+      - "127.0.0.1:12345:12345"
+    volumes:
+      - ./deploy/showcase/alloy/config.alloy:/etc/alloy/config.alloy:ro,Z
+      - alloy-data:/var/lib/alloy/data
+      - ${CONTAINER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+      - /:/rootfs:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+
+volumes:
+  baseline-whisper:
+  baseline-tagging:
+  loki-data:
+  alloy-data:

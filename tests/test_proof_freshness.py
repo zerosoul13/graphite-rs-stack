@@ -20,7 +20,7 @@ if str(ROOT / "scripts") not in sys.path:
 
 import proof_freshness as gate  # noqa: E402
 
-TODAY = "2026-12-17"
+TODAY = _dt.datetime.now(_dt.timezone.utc).date().isoformat()
 GO_CARBON_COMMIT = "9a857e8fb988b2ca75d15669d789f617ab014328"
 RELAY_COMMIT = "e1c18bebf9f7c59ee2d092e34e6d8d3252fc4478"
 GRAPHITE_WEB_COMMIT = "6d5d845303eba9d1a2feeec58176420543374991"
@@ -214,7 +214,7 @@ class Fixture:
             json.dumps(
                 {
                     "schema": 1,
-                    "generated_at": "2026-12-17T12:00:00Z",
+                    "generated_at": f"{TODAY}T12:00:00Z",
                     "target": {
                         "name": "fixture",
                         "profile": "graphite-web",
@@ -257,7 +257,7 @@ class Fixture:
             c / "README.md",
             "# demo-relay\n\n"
             "> **Status: `Partial slice`** — Oracle: `carbon-relay-ng` v`1.5.22` (`e1c18be`). "
-            "Proof last verified `2026-12-17`. Fixture component.\n\n"
+            f"Proof last verified `{TODAY}`. Fixture component.\n\n"
             "## Compatibility matrix\n\n"
             "| Capability | Oracle (pinned version) | Rust | Evidence | Status |\n"
             "| --- | --- | --- | --- | --- |\n"
@@ -490,7 +490,8 @@ class ProofFreshnessTests(unittest.TestCase):
         self.assertIn("[stale-evidence]", output)
 
     def test_banner_evidence_date_mismatch_fails(self) -> None:
-        self._edit(self.fx.relay / "README.md", "2026-12-17", "2026-12-16")
+        older = (_dt.date.fromisoformat(TODAY) - _dt.timedelta(days=1)).isoformat()
+        self._edit(self.fx.relay / "README.md", TODAY, older)
         code, output = self.fx.check()
         self.assertEqual(code, 1)
         self.assertIn("does not match newest evidence date", output)

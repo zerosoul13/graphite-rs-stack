@@ -349,3 +349,47 @@ Metric names, label values, and histogram buckets are a shared interface.
 Changes require updating this file, `deploy/prometheus/prometheus.yml`,
 `deploy/grafana/dashboards/stack-health.json`, and `scripts/verify.py` in the
 same change.
+
+## 7. BRO-26 Loadtest Showcase extension
+
+The side-by-side showcase is an additive overlay (`compose.showcase.yaml` +
+`deploy/showcase/`) and does not change the seven-job core contract above.
+
+- **Additional Prometheus jobs** (`deploy/showcase/prometheus/prometheus.yml`):
+  `baseline-go-carbon` (`baseline-go-carbon:9100`, pinned go-carbon v0.19.1),
+  `baseline-graphite-web` (`baseline-graphite-web-exporter:9113`, reusing the
+  `graphite_web_*` exporter metric families with job-scoped labels), `alloy`
+  (`alloy:12345`), and `loki` (`loki:3100`). Prometheus runs with
+  `--web.enable-remote-write-receiver`.
+- **Grafana Alloy** (`deploy/showcase/alloy/config.alloy`) is the showcase
+  telemetry collection layer:
+  - `prometheus.exporter.unix` → `node_*` host CPU/memory/disk/network metrics
+    (remote-written job `alloy-host` / target job `integrations/unix`).
+  - `prometheus.exporter.process` → `namedprocess_namegroup_cpu_seconds_total`
+    and `namedprocess_namegroup_memory_bytes{memtype="resident"}` per process
+    group (`go-carbon-rs`, `carbon-relay-rs`, `graphite-api-rs`,
+    `graphite-web-rs`, `baseline-go-carbon`, `baseline-graphite-web`,
+    `clickhouse`).
+  - `prometheus.exporter.cadvisor` → `container_cpu_usage_seconds_total`,
+    `container_memory_working_set_bytes`, etc. from the container runtime
+    (Compose only).
+  - Independent `prometheus.scrape` jobs `alloy-rust-stack` and
+    `alloy-whisper-stack` for both stacks + ClickHouse, remote-written to
+    Prometheus alongside the direct jobs.
+  - `loki.source.docker` → `loki.write` to Loki with
+    `job="alloy-container-logs"`; the native sandbox fallback uses
+    `loki.source.file` with `job="alloy-file-logs"`.
+- **Grafana provisioning** (`deploy/showcase/grafana/provisioning/`): adds the
+  Loki datasource (`uid: loki`) and a second dashboard provider for
+  `deploy/showcase/grafana/dashboards/loadtest-showcase.json`
+  (`uid: loadtest-showcase`, 26 panels). Core Graphite/Prometheus datasources
+  and the two existing dashboards are unchanged.
+- **Verification:** `scripts/showcase/run_showcase.py` checks all 11
+  Prometheus jobs, Alloy remote-written `up` targets, Grafana datasource
+  health, every showcase dashboard Prometheus panel through
+  `/api/ds/query`, and Loki log streams, writing
+  `reports/showcase/latest/dashboard-panels.json`.
+- **Baseline config deltas** (`deploy/showcase/baseline/`):
+  `metric-interval = "1s"` for dashboard-cadence receiver counters,
+  `hash-filenames = false` for direct Whisper footprint verification, and tags
+  / carbonserver disabled (unused by the showcase workload).
