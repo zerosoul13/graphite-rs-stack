@@ -35,9 +35,9 @@
       "lean_theorem_count": 0,
       "name": "carbon-relay-rs",
       "oracle": "carbon-relay-ng",
-      "pinned_code_commit": "ee4428a8761efad6335d303d5e920cb2496a48af",
-      "readme_ref": "ee4428a8761efad6335d303d5e920cb2496a48af",
-      "readme_sha256": "4a1bfbe51b033ca839aeefd19a3ec98b23f72791b496d319dcafac80c606580c",
+      "pinned_code_commit": "b9de7a5661cd87a8c4f866ab080d9df9c2efc9bf",
+      "readme_ref": "b9de7a5661cd87a8c4f866ab080d9df9c2efc9bf",
+      "readme_sha256": "730a9394e6bd42d275e21c4b5c97f61d50642658ca9e16bae2379aef2a397d6f",
       "repo": "zerosoul13/carbon-relay-rs",
       "row_count": 36,
       "row_counts": {
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "53b80b3c805176fdd6e4a77277cbabf6448d1c435b52d317c79e9d9fa0de3c23",
+    "behavior": "a6c19f8b861249b11727a1d256f928ae48ecc406408f495ad983b0565e40aeee",
     "lean": "46308862542bb8988ba3035a4592f64e9c7eb42b656b1338525cdda221307c26",
     "reports": "bbbac545d14746b438d5e1a95bcfd46c0f87f290162f9de87ce32509be415cee"
   },
-  "generated_at": "2026-12-20T19:50:13Z",
+  "generated_at": "2026-12-20T20:00:49Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -574,7 +574,7 @@
     "carbon-relay-rs": {
       "arg": "CARBON_RELAY_REF",
       "dockerfile": "docker/carbon-relay.Dockerfile",
-      "value": "ee4428a8761efad6335d303d5e920cb2496a48af"
+      "value": "b9de7a5661cd87a8c4f866ab080d9df9c2efc9bf"
     },
     "go-carbon-rs": {
       "arg": "GO_CARBON_RS_REF",
