@@ -18,7 +18,7 @@ does **not** change any drop-in or proof-capability status.
 | Option | Default? | Command / path | Use when |
 | --- | --- | --- | --- |
 | Podman/Docker Compose | **Yes** | `make demo`; `compose.yaml`, `compose.persist.yaml` | Normal local demo, CI, and every existing workflow |
-| Talos + ArgoCD GitOps | No (opt-in) | `talos-observability-stack`: `make bootstrap`, then `make gitops-bootstrap`; stack Application path `deploy` (root Kustomize) into namespace `brownfield-graphite` | Demonstrating Git push → image publish → digest commit → ArgoCD sync → rolling update |
+| Talos + ArgoCD GitOps | No (opt-in) | `talos-observability-stack`: `make bootstrap`, then `make gitops-bootstrap`; stack Application path `deploy/k8s/overlays/local` into namespace `graphite` | Demonstrating Git push → image publish → digest commit → ArgoCD sync → rolling update |
 
 Switching modes is a choice of workflow, not a repository setting: nothing in
 `compose.yaml`, `scripts/up.sh`, `scripts/verify.sh`, or the `make demo` target
@@ -32,8 +32,8 @@ use the teardown steps in `talos-observability-stack/docs/GITOPS.md`.
 | --- | --- | --- |
 | Talos cluster, pinned platform images, idempotent bootstrap | G1 (BRO-193) | `talos-observability-stack` (`make bootstrap`, `make verify`) |
 | Pinned ArgoCD, root app-of-apps, AppProjects, sync waves, auto-sync proof | G2 (BRO-194) | `talos-observability-stack/infrastructure/gitops/`, `scripts/bootstrap-argocd.sh`, `scripts/verify-gitops.sh`, `scripts/prove-gitops-sync.sh` |
-| Image build/push CI and digest propagation to Git | G3 (BRO-195) | `graphite-rs-stack` publish workflow + digest values file `deploy/k8s/overlays/local/images.env` on `main` (and/or a Kustomize `images:` block; use `--digest-file` below to match the file that actually changes) |
-| Kubernetes manifests for the eight stack services | G4 (BRO-196) | `graphite-rs-stack/deploy/kustomization.yaml` + `deploy/k8s/base/` (+ `k8s/overlays/`), synced by the `graphite-stack` Application into namespace `brownfield-graphite` |
+| Image build/push CI and digest propagation to Git | G3 (BRO-195) | `graphite-rs-stack` publish workflow + digest values file `deploy/k8s/overlays/local/images.env` on `main`, with `scripts/gitops_images.py` able to update a Kustomize `images:` block in `deploy/k8s/overlays/local/kustomization.yaml`; use `--digest-file` below to match the file that actually changes |
+| Kubernetes manifests for the stack services | G4 (BRO-196) | `graphite-rs-stack/deploy/k8s/base/` + root `deploy/kustomization.yaml` (standalone 8 services) and opt-in GitOps overlay `deploy/k8s/overlays/local` (six stack workloads; stack-local Prometheus/Grafana removed per G5), synced by the `graphite-stack` Application into namespace `graphite` |
 | Alloy operator discovery/scrape and cluster Grafana dashboards | G5 (BRO-197) | `talos-observability-stack` + dashboards in `graphite-rs-stack`; Prometheus only |
 | End-to-end demo, runbook, rollback verification | G6 (BRO-198) | this document, `scripts/gitops_demo.py`, `tests/test_gitops_demo.py` |
 
@@ -44,9 +44,9 @@ fixed by the `graphite` AppProject / `graphite-stack` Application:
 | --- | --- |
 | Application | `graphite-stack` in namespace `argocd` (project `graphite`) |
 | Repository / revision | `https://github.com/zerosoul13/graphite-rs-stack.git` @ `main` |
-| Path | `deploy` (root `deploy/kustomization.yaml`) |
-| Destination | namespace `brownfield-graphite` (`CreateNamespace=true`) |
-| Secret prerequisite | pre-create `graphite-secrets` in `brownfield-graphite` (ArgoCD does not create it) |
+| Path | `deploy/k8s/overlays/local` (Kustomize overlay over `deploy/k8s/base`) |
+| Destination | namespace `graphite` (`CreateNamespace=true`) |
+| Secret prerequisite | pre-create `graphite-secrets` in `graphite` (ArgoCD does not create it); also mirror `monitoring/clickhouse-grafana` secret for the platform Grafana ClickHouse panels |
 | Sync policy | automated sync, `prune: true`, `selfHeal: true` (wave `1`) |
 
 The platform observability Application (`platform-observability`, project
@@ -72,8 +72,9 @@ On the host that will run the local demo:
 > **Bootstrap order matters:** run the default `make bootstrap` first so the
 > Grafana Alloy operator and its `Alloy` CRDs exist; then install ArgoCD. The
 > Graphite `graphite-stack` Application only becomes Healthy after G4's
-> `deploy/k8s/overlays/local` path exists on `main` and G3's digest updates are
-> present.
+> `deploy/k8s/overlays/local` path exists on `main`, the `graphite-secrets`
+> Secret exists in namespace `graphite`, and G3's digest updates are applied to
+> the overlay's Kustomize `images:` block.
 
 ## Bootstrap
 
@@ -129,7 +130,7 @@ python3 scripts/gitops_demo.py preflight \
 This verifies `kubectl`/`git`, the target namespace, at least one ArgoCD
 Application targeting it, and the local GitOps checkout. The namespace is
 discovered from the `graphite-stack` ArgoCD Application's destination
-(fallback `brownfield-graphite`); override it with `--namespace`.
+(fallback `graphite`); override it with `--namespace`.
 
 ### 2. Capture the baseline
 
@@ -148,7 +149,7 @@ python3 scripts/gitops_demo.py capture \
 Before/after evidence records:
 
 - ArgoCD app sync/health/revision for Applications targeting namespace
-  `brownfield-graphite` (the root proof marker is covered by G2's
+  `graphite` (the root proof marker is covered by G2's
   `scripts/prove-gitops-sync.sh`);
 - Deployment/StatefulSet rollout completeness and every pod container's
   immutable `imageID` digest;
@@ -187,12 +188,12 @@ python3 scripts/gitops_demo.py wait-loop \
 `wait-loop` polls the cluster until all of these hold (bounded by `--timeout`,
 default 900 s; poll interval `--interval`, default 10 s; namespace is
 discovered from the `graphite-stack` Application, fallback
-`brownfield-graphite`):
+`graphite`):
 
 1. the service container's immutable image digest changed to a new value and
    no baseline-digest pod of that service remains;
 2. the service's pods are running/ready and its workload rollout is complete;
-3. every ArgoCD Application targeting namespace `brownfield-graphite` is `Synced` and
+3. every ArgoCD Application targeting namespace `graphite` is `Synced` and
    `Healthy`;
 4. the ArgoCD synced revision changed (or matches `--expect-revision <sha>`);
 5. Prometheus and Grafana evidence is reachable and dashboards are present.
@@ -328,10 +329,11 @@ host-specific evidence) alongside:
   and the repository path.
 - **ArgoCD is Synced to a new revision but pods did not roll:** the digest
   commit changed `images.env` but the Kustomize overlay ArgoCD renders does not
-  consume that value (no `images:` transformer / overlay). Confirm
-  `kubectl -n brownfield-graphite get deployment graphite-api -o jsonpath='{.spec.template.spec.containers[0].image}'`
-  changes. G3/G4 must wire the digest file (or Kustomize `images:` block) into
-  the Application path `deploy`.
+  consume that value (G4's `deploy/k8s/overlays/local/kustomization.yaml`
+  `images:` block must be updated with immutable `digest:` values by G3, not
+  only the `images.env` ledger). Confirm
+  `kubectl -n graphite get deployment graphite-api -o jsonpath='{.spec.template.spec.containers[0].image}'`
+  changes. Check the G3/G4 contract before demoing the rolling update.
 - **Pods are `ImagePullBackOff`:** GHCR images are public under `zerosoul13`;
   confirm the digest in the GitOps values file matches the published package
   and that the local cluster can reach `ghcr.io`.

@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 
-DEFAULT_NAMESPACE = "brownfield-graphite"
+DEFAULT_NAMESPACE = "graphite"
 DEFAULT_ARGOCD_NAMESPACE = "argocd"
 DEFAULT_GRAFANA_DASHBOARDS = ("stack-health", "system-health")
 DEFAULT_PROMETHEUS_QUERIES = ("up",)
