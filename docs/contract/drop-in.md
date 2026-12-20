@@ -2,10 +2,10 @@
 
 | Field | Value |
 | --- | --- |
-| Contract version | `0.4.0` (semantic revision of `0.3.0`, which amended `DROP-API-02`, `DROP-FN-03`, and `DROP-FN-05` to pinned-oracle behavior) |
+| Contract version | `0.5.0` (semantic revision of `0.4.0`; removes `/metrics/find` and `/metrics/expand` from §6 exclusions) |
 | Suite version | `0.1.0` |
-| Status | `0.1.0` approved by product owner on `2026-12-17`; `0.2.0` adds `DROP-STO-03`; `0.3.0` amends `DROP-API-02`, `DROP-FN-03`, and `DROP-FN-05` to pinned-oracle behavior per the 2026-12-18 product ruling under BRO-49; `0.4.0` amends `DROP-ING-02` to pinned-oracle behavior per the 2026-12-18 product ruling under BRO-57 (DEF-004) |
-| Last updated | 2026-12-19 |
+| Status | `0.1.0` approved by product owner on `2026-12-17`; `0.2.0` adds `DROP-STO-03`; `0.3.0` amends `DROP-API-02`, `DROP-FN-03`, and `DROP-FN-05` to pinned-oracle behavior per the 2026-12-18 product ruling under BRO-49; `0.4.0` amends `DROP-ING-02` to pinned-oracle behavior per the 2026-12-18 product ruling under BRO-57 (DEF-004); `0.5.0` removes the `/metrics/find` and `/metrics/expand` exclusion from §6 under BRO-236 after graphite-api-rs parity was re-pinned to canonical oracle v1.1.3 (`00a0e5b`) |
+| Last updated | 2026-12-20 |
 | Suite home | `zerosoul13/graphite-rs-stack` repository root |
 | Primary oracle profile | `graphite-web` |
 | Legacy oracle profile | `graphite-api` |
@@ -220,7 +220,7 @@ The following are outside version `0.1.0` of this contract. A target is not judg
 - Pickle protocols other than protocol 2, including streaming/incremental unpickling beyond the length-prefixed payload used by the suite.
 - Physical Whisper file layout, hashing, orphan file materialization, and migration of existing Whisper data to ClickHouse.
 - Rollup methods or archive-selection behavior not expressible in `storage-aggregation.conf` (for example `percentile` or `mix` aggregation methods, online migration, and backfill tooling).
-- Graphite UI, composer, dashboards, events, annotations, metrics/find APIs, authentication, authorization, and HTTP caching.
+- Graphite UI, composer, dashboards, events, annotations, authentication, authorization, and HTTP caching.
 - Graphite functions outside the starter set in `docs/contract/functions.md`, including graphical, layout, legend, color, and image-rendering options.
 - Legacy tag APIs for targets that do not expose Graphite 1.x `seriesByTag` behavior. Such targets may use the `graphite-api` profile and skip `tags-normalization`.
 - Query options not exercised by the suite, including `maxDataPoints`, `consolidateBy`, line-mode variants, timezone display formatting, and non-JSON render formats.
