@@ -7,6 +7,20 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ## [Unreleased]
 
+### Changed
+
+- Release gate refs are pinned (BRO-217): `component-release.yml` now defaults
+  `stack-ref` to the fixed audited stack commit
+  `288f5bb121dcafa59b10f9b1547309d2bcfe6be9` instead of `main`, and component
+  callers must pin the reusable workflow to the same fixed ref and pass
+  `stack-ref` explicitly (`docs/release-gate.md`, enforced by
+  `scripts/release_gate.py`).
+- Retired the stack's historical in-repo Rust crates from validation (BRO-217):
+  `Cargo.toml` now has `members = []` and excludes `crates/ingest` and
+  `crates/graphite-api`; the crates remain as standalone historical reference
+  marked in `crates/README.md`, and `make test`/`make fmt` no longer claim
+  workspace validation. No capability or proof claim was upgraded.
+
 ### Added
 
 - Always-on regression and automated defect triage (BRO-235):

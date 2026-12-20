@@ -1,9 +1,9 @@
 [package]
 name = "brownfield-graphite-api"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-publish.workspace = true
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
 default-run = "brownfield-graphite-api"
 
 [dependencies]
@@ -14,6 +14,8 @@ tiny_http = "0.12"
 ureq = "2.12"
 url = "2.5"
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+[workspace]
 

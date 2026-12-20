@@ -596,8 +596,11 @@ Documented differences from a stock go-carbon deployment (also in the
 - Prometheus metric names follow the Brownfield `brownfield_ingest_*` contract,
   not upstream go-carbon Prometheus names.
 
-`crates/ingest` and `docker/ingest.Dockerfile` remain in the repository for
-historical reference; `compose.yaml` no longer builds or runs them.
+`crates/ingest`, `crates/graphite-api`, and `docker/ingest.Dockerfile` remain
+in the repository for historical reference only; they are excluded from the
+root Cargo workspace and are not built, deployed, or validated in CI. Active
+Rust code is built and tested in the pinned component repositories (see
+`crates/README.md`).
 
 `carbon-relay` runs the native `carbon-relay-rs` binary in front of TCP ingestion, built from pinned commit `6c124a9` (includes BRO-48 `f56f220` config parity, BRO-61 `/readyz`, and BRO-63 local test prerequisites; BRO-56 / DEF-003): it accepts plaintext points on host port 2003, forwards them to `ingest:2003`, and exposes native Prometheus metrics, liveness `/health` and destination-aware readiness `/readyz` on port 9110. `/readyz` returns `200` only while the relay holds an open connection to `ingest:2003`; when ingest stops it returns `503` (`not ready: storage_ingest_2003: destination disconnected`) and returns `200` after reconnect, while `/health` stays `200`. The Compose healthcheck probes `/readyz`. It does not replace the ClickHouse writer. UDP ingress bypasses the relay so the existing UDP path remains available.
 
@@ -893,15 +896,15 @@ python3 scripts/ready.py
 - **SELinux volume errors**: the bind mounts use `:Z`; adjust labels or mount options for your host. Relabeling a directory can affect other containers using the same path.
 - **Clean rebuild**: `make down-volumes` followed by `make up` gives a fresh stack, but permanently deletes any data in the named volumes.
 
-## Local Rust checks
+## Stack Rust crates (retired; not validation gates)
 
-```bash
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
-cargo fmt --all -- --check
-```
-
-These cover the Carbon parser, ClickHouse query helpers, series alignment and discovery, the 12 function implementations, golden fixture expectations, and Prometheus metric rendering.
+The stack has no active in-repo Rust workspace crates. Deployed ingestion and
+query/render services are built from the pinned `go-carbon-rs` and
+`graphite-api-rs` component repositories, and their `fmt`/`clippy`/`test` gates
+run in those repositories. `crates/ingest` and `crates/graphite-api` are
+retired historical reference crates excluded from the Cargo workspace
+(`members = []`); their tests are not stack validation gates and are not run in
+PR CI. See `crates/README.md`.
 
 ## Releasing
 

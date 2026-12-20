@@ -27,10 +27,12 @@ build:
 	COMPOSE_CMD="$(COMPOSE)" ./scripts/build.sh
 
 test:
-	cargo test --workspace
+	@echo "No active stack Rust workspace crates. Deployed Rust is tested in its component repo; crates/* are historical (crates/README.md)." >&2
+	@exit 1
 
 fmt:
-	cargo fmt --all -- --check
+	@echo "No active stack Rust workspace crates to format. Deployed Rust is formatted in its component repo; crates/* are historical (crates/README.md)." >&2
+	@exit 1
 
 suite-test:
 	python3 -m unittest discover -s tests -v

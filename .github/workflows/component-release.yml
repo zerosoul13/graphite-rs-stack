@@ -4,6 +4,13 @@ name: component release gate
 # Callers: zerosoul13/{carbon-relay-rs,go-carbon-rs,graphite-api-rs,graphite-rs-stack}
 # on push of tags matching v*. Publishing happens only in `publish`, which
 # needs `gate`; a red gate cannot create a GitHub Release or push an image.
+#
+# Component callers pin the reusable workflow to the fixed ref published in
+# docs/release-gate.md and pass `stack-ref` explicitly with the same value:
+#   uses: zerosoul13/graphite-rs-stack/.github/workflows/component-release.yml@288f5bb121dcafa59b10f9b1547309d2bcfe6be9
+#   with:
+#     stack-ref: 288f5bb121dcafa59b10f9b1547309d2bcfe6be9
+# Never call @main or rely on a floating stack-ref default.
 
 on:
   workflow_call:
@@ -17,9 +24,11 @@ on:
         required: true
         type: string
       stack-ref:
-        description: graphite-rs-stack ref holding the gate script and stack
+        description: >-
+          Fixed graphite-rs-stack commit holding the gate script and stack
+          (audited stack main 288f5bb121dcafa59b10f9b1547309d2bcfe6be9)
         required: false
-        default: main
+        default: 288f5bb121dcafa59b10f9b1547309d2bcfe6be9
         type: string
 
 permissions:

@@ -39,11 +39,23 @@ proof evidence together.
 
 Each component repository carries a 15-line `.github/workflows/release.yml` that
 triggers on `push` of tags matching `v*` and calls the shared reusable workflow
-in this repository:
+in this repository at the fixed stack ref
+`288f5bb121dcafa59b10f9b1547309d2bcfe6be9` (never `@main`), passing the same
+fixed ref as `stack-ref` explicitly:
 
 ```yaml
-uses: zerosoul13/graphite-rs-stack/.github/workflows/component-release.yml@main
+uses: zerosoul13/graphite-rs-stack/.github/workflows/component-release.yml@288f5bb121dcafa59b10f9b1547309d2bcfe6be9
+with:
+  stack-ref: 288f5bb121dcafa59b10f9b1547309d2bcfe6be9
 ```
+
+`component-release.yml` defaults `stack-ref` to that same fixed commit; it no
+longer defaults to `main`. When the stack publishes a new fixed ref, update the
+caller's `@<ref>`, the explicit `stack-ref`, and this default together.
+`scripts/release_gate.py` rejects a component `release.yml` that calls `@main`
+or omits the fixed ref. Component callers pinned to an older stack ref (for
+example `288f5bb`) must pass `stack-ref` explicitly so the reusable workflow
+still checks out the intended fixed stack commit.
 
 The stack's own `.github/workflows/release.yml` calls the same reusable workflow
 locally (`uses: ./.github/workflows/component-release.yml`).

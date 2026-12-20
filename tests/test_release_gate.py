@@ -88,7 +88,9 @@ def make_stack(
         )
         write(
             root / ".github" / "workflows" / "component-release.yml",
-            "on:\n  workflow_call:\n" + tokens + "\n",
+            "on:\n  workflow_call:\n"
+            + tokens
+            + f"\ndefault: {rg.FIXED_STACK_REF}\n",
         )
 
 
@@ -128,7 +130,10 @@ def make_component(
         workflow = (
             "name: release\non:\n  push:\n    tags: [\"v*\"]\njobs:\n"
             "  release:\n    uses: zerosoul13/graphite-rs-stack/"
-            ".github/workflows/component-release.yml@main\n"
+            ".github/workflows/component-release.yml@"
+            f"{rg.FIXED_STACK_REF}\n"
+            "    with:\n"
+            f"      stack-ref: {rg.FIXED_STACK_REF}\n"
         )
     write(root / ".github" / "workflows" / "release.yml", workflow)
 
@@ -212,6 +217,36 @@ class ReleaseGateTests(unittest.TestCase):
             "carbon-relay-rs", "v0.1.3", self.component, self.stack, commit=SHA
         )
         self.assertFalse(self._check(checks, "release-workflow")[1])
+
+    def test_workflow_rejects_floating_main_ref(self) -> None:
+        workflow = (
+            "name: release\non:\n  push:\n    tags: [\"v*\"]\njobs:\n"
+            "  release:\n    uses: zerosoul13/graphite-rs-stack/"
+            ".github/workflows/component-release.yml@main\n"
+            "    with:\n"
+            f"      stack-ref: {rg.FIXED_STACK_REF}\n"
+        )
+        make_component(self.component, workflow=workflow)
+        checks = rg.verify_release(
+            "carbon-relay-rs", "v0.1.3", self.component, self.stack, commit=SHA
+        )
+        ok, detail = self._check(checks, "release-workflow")[1:]
+        self.assertFalse(ok)
+        self.assertIn("@main", detail)
+
+    def test_stack_workflow_rejects_main_stack_ref_default(self) -> None:
+        path = self.stack / ".github" / "workflows" / "component-release.yml"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(
+            text.replace(f"default: {rg.FIXED_STACK_REF}", "default: main"),
+            encoding="utf-8",
+        )
+        checks = rg.verify_release(
+            "graphite-rs-stack", "v0.1.0", self.stack, self.stack
+        )
+        ok, detail = self._check(checks, "release-workflow")[1:]
+        self.assertFalse(ok)
+        self.assertIn("stack-ref", detail)
 
     def test_release_notes_state_proven_surface_and_gaps(self) -> None:
         notes = rg.build_release_notes(
@@ -313,6 +348,13 @@ class ReleaseGateTests(unittest.TestCase):
         for component in ("carbon-relay-rs", "go-carbon-rs", "graphite-api-rs"):
             self.assertIn(component, workflow)
         self.assertIn("graphite-rs-stack", workflow)
+        self.assertIn(f"default: {rg.FIXED_STACK_REF}", workflow)
+        self.assertNotIn("default: main", workflow)
+        self.assertIn(rg.FIXED_STACK_REF, gate_doc)
+        cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
+        self.assertIn("members = []", cargo)
+        self.assertIn('exclude = ["crates/ingest", "crates/graphite-api"]', cargo)
+        self.assertIn("retired", (ROOT / "crates" / "README.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

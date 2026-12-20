@@ -1,6 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/ingest", "crates/graphite-api"]
+# Both in-repo crates are historical reference only (BRO-217/BRO-220):
+# deployed ingestion and query/render code comes from pinned component repos.
+members = []
+exclude = ["crates/ingest", "crates/graphite-api"]
 
 [workspace.package]
 version = "0.1.0"
