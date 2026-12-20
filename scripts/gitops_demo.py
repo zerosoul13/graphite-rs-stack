@@ -188,6 +188,37 @@ def app_matches_namespace(app: Dict[str, Any], namespace: str) -> bool:
     return destination == namespace
 
 
+def discover_namespace(
+    runner: ToolRunner,
+    kubectl: Sequence[str],
+    argocd_namespace: str,
+    *,
+    app_name: str = "graphite-stack",
+) -> str:
+    """Read the stack Application's destination namespace, fallback to default."""
+
+    try:
+        payload = kubectl_get_json(
+            runner,
+            kubectl,
+            resource="applications.argoproj.io",
+            namespace=argocd_namespace,
+        )
+    except GitOpsError:
+        return DEFAULT_NAMESPACE
+    apps = summarize_argocd(payload)
+    for app in apps:
+        if app.get("name") == app_name and app.get("destination_namespace"):
+            return str(app["destination_namespace"])
+    for app in apps:
+        if (
+            app.get("project") == "graphite"
+            and app.get("destination_namespace")
+        ):
+            return str(app["destination_namespace"])
+    return DEFAULT_NAMESPACE
+
+
 def summarize_workloads(payload: Any) -> List[Dict[str, Any]]:
     items = payload.get("items", []) if isinstance(payload, dict) else []
     workloads: List[Dict[str, Any]] = []
@@ -1190,7 +1221,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--kubectl", default="kubectl", help="kubectl command")
-    common.add_argument("--namespace", default=DEFAULT_NAMESPACE)
+    common.add_argument(
+        "--namespace",
+        default=None,
+        help="target namespace (default: discover from the graphite-stack ArgoCD Application)",
+    )
     common.add_argument("--argocd-namespace", default=DEFAULT_ARGOCD_NAMESPACE)
     common.add_argument("--service", required=True, help="container/service name")
     common.add_argument("--prometheus-url", default="http://127.0.0.1:9090")
@@ -1260,7 +1295,7 @@ def build_parser() -> argparse.ArgumentParser:
 def build_config(args: argparse.Namespace) -> Dict[str, Any]:
     return {
         "kubectl": parse_kubectl(getattr(args, "kubectl", "kubectl")),
-        "namespace": args.namespace,
+        "namespace": getattr(args, "namespace", None),
         "argocd_namespace": args.argocd_namespace,
         "service": args.service,
         "prometheus_url": args.prometheus_url,
@@ -1284,6 +1319,12 @@ def main(
     args = parser.parse_args(argv)
     runner = runner or ToolRunner()
     config = build_config(args)
+    if not config["namespace"]:
+        config["namespace"] = discover_namespace(
+            runner,
+            config["kubectl"],
+            config["argocd_namespace"],
+        )
 
     if args.command == "preflight":
         report = preflight_checks(

@@ -126,9 +126,10 @@ python3 scripts/gitops_demo.py preflight \
   --gitops-repo /path/to/graphite-rs-stack
 ```
 
-This verifies `kubectl`/`git`, the `brownfield-graphite` namespace, at least
-one ArgoCD Application targeting that namespace (default `--namespace
-brownfield-graphite`), and the local GitOps checkout.
+This verifies `kubectl`/`git`, the target namespace, at least one ArgoCD
+Application targeting it, and the local GitOps checkout. The namespace is
+discovered from the `graphite-stack` ArgoCD Application's destination
+(fallback `brownfield-graphite`); override it with `--namespace`.
 
 ### 2. Capture the baseline
 
@@ -184,7 +185,8 @@ python3 scripts/gitops_demo.py wait-loop \
 ```
 
 `wait-loop` polls the cluster until all of these hold (bounded by `--timeout`,
-default 900 s; poll interval `--interval`, default 10 s; namespace defaults to
+default 900 s; poll interval `--interval`, default 10 s; namespace is
+discovered from the `graphite-stack` Application, fallback
 `brownfield-graphite`):
 
 1. the service container's immutable image digest changed to a new value and
