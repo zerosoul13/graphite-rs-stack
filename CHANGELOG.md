@@ -142,7 +142,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   `images:` block on `main` (`scripts/gitops_images.py`), so ArgoCD can sync a
   new digest after a merge. Refreshed `GO_CARBON_RS_REF`, `CARBON_RELAY_REF`,
   and `GRAPHITE_API_REF` to the merged component mains `c386dab`, `da41fec`,
-  and `4b646ca` (CI-only component changes; no binary behaviour change).
+  and `4b646ca`, then to `eca3a0e`, `a0e32ae`, and `f0fc535` after the pinned
+  reusable-workflow update and release-prep commits (CI-only component
+  changes; no binary behaviour change).
   Compose stays the default and unchanged; no proof or capability status was
   upgraded.
 - CI gates the documented one-command quickstart: `rust-compose` runs
