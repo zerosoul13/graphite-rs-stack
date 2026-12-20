@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: graphite
+
+resources:
+  - ../../../deploy
+  - pvcs.yaml
+
+patches:
+  - path: patch-clickhouse.yaml
+  - path: patch-carbon-relay.yaml
+  - path: patch-graphite-web.yaml
+  - path: patch-prometheus.yaml
+  - path: patch-grafana.yaml

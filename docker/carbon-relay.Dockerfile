@@ -2,7 +2,7 @@
 # stack repository stays self-contained. Update CARBON_RELAY_REF when the
 # relay repository publishes a newer reviewed revision.
 FROM docker.io/library/rust:1.100.1-bookworm AS builder
-ARG CARBON_RELAY_REF=da41fec49997b3894a057f2eb556a40f5d6fa846
+ARG CARBON_RELAY_REF=a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd
 RUN apt-get -o APT::Sandbox::User=root update \
  && apt-get -o APT::Sandbox::User=root install -y --no-install-recommends ca-certificates git \
  && rm -rf /var/lib/apt/lists/*
@@ -14,7 +14,7 @@ RUN cargo build --locked --release --bin carbon-relay
 FROM docker.io/library/debian:bookworm-slim
 # Repeated default: keep in sync with the builder ARG above so the image
 # label always reports the exact cloned commit.
-ARG CARBON_RELAY_REF=da41fec49997b3894a057f2eb556a40f5d6fa846
+ARG CARBON_RELAY_REF=a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd
 LABEL org.opencontainers.image.source="https://github.com/zerosoul13/carbon-relay-rs" org.opencontainers.image.revision="${CARBON_RELAY_REF}"
 RUN apt-get -o APT::Sandbox::User=root update \
  && apt-get -o APT::Sandbox::User=root install -y --no-install-recommends ca-certificates curl \

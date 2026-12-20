@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Contract version | `0.5.0` (semantic revision of `0.4.0`; removes `/metrics/find` and `/metrics/expand` from §6 exclusions) |
+| Contract version | `0.1.0` (first released revision; consolidates pre-release change-control revisions `0.2.0`–`0.5.0` recorded under Status) |
 | Suite version | `0.1.0` |
 | Status | `0.1.0` approved by product owner on `2026-12-17`; `0.2.0` adds `DROP-STO-03`; `0.3.0` amends `DROP-API-02`, `DROP-FN-03`, and `DROP-FN-05` to pinned-oracle behavior per the 2026-12-18 product ruling under BRO-49; `0.4.0` amends `DROP-ING-02` to pinned-oracle behavior per the 2026-12-18 product ruling under BRO-57 (DEF-004); `0.5.0` removes the `/metrics/find` and `/metrics/expand` exclusion from §6 under BRO-236 after graphite-api-rs parity was re-pinned to canonical oracle v1.1.3 (`00a0e5b`) |
 | Last updated | 2026-12-20 |

@@ -1,0 +1,39 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - clickhouse.yaml
+  - ingest.yaml
+  - carbon-relay.yaml
+  - graphite-api.yaml
+  - graphite-web.yaml
+  - graphite-web-exporter.yaml
+  - prometheus.yaml
+  - grafana.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: clickhouse-init
+    files:
+      - config/clickhouse/init/001-schema.sql
+      - config/clickhouse/init/002-grafana-user.sh
+  - name: clickhouse-config
+    files:
+      - config/clickhouse/config.d/listen.xml
+      - config/clickhouse/config.d/prometheus.xml
+  - name: go-carbon-config
+    files:
+      - config/go-carbon/go-carbon.conf
+      - config/go-carbon/storage-aggregation.conf
+      - config/go-carbon/storage-schemas.conf
+  - name: carbon-relay-config
+    files:
+      - config/carbon-relay/relay.ini
+  - name: graphite-config
+    files:
+      - config/graphite/dashboard.conf
+      - config/graphite/graphTemplates.conf
+      - config/graphite/local_settings.py

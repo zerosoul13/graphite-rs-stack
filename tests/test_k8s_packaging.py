@@ -1,0 +1,619 @@
+"""Tests for the opt-in Kubernetes packaging and deployment driver (BRO-196)."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+K8S_SH = ROOT / "scripts" / "k8s.sh"
+K8S_PY = ROOT / "scripts" / "k8s.py"
+BASE_DIR = ROOT / "deploy" / "k8s" / "base"
+OVERLAY_DIR = ROOT / "k8s" / "overlays"
+
+SERVICES = (
+    "clickhouse",
+    "ingest",
+    "carbon-relay",
+    "graphite-api",
+    "graphite-web",
+    "graphite-web-exporter",
+    "prometheus",
+    "grafana",
+)
+
+WORKLOAD_FILES = {
+    "clickhouse": "clickhouse.yaml",
+    "ingest": "ingest.yaml",
+    "carbon-relay": "carbon-relay.yaml",
+    "graphite-api": "graphite-api.yaml",
+    "graphite-web": "graphite-web.yaml",
+    "graphite-web-exporter": "graphite-web-exporter.yaml",
+    "prometheus": "prometheus.yaml",
+    "grafana": "grafana.yaml",
+}
+
+
+def _load_k8s_module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("stack_k8s", K8S_PY)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _text(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+class KubernetesManifestTests(unittest.TestCase):
+    def test_base_contains_all_eight_services_and_generated_configmaps(self) -> None:
+        root_kustomization = _text(ROOT / "deploy" / "kustomization.yaml")
+        self.assertIn("namespace: graphite", root_kustomization)
+        self.assertIn("- k8s/base", root_kustomization)
+        self.assertIn("disableNameSuffixHash: true", root_kustomization)
+        kustomization = _text(BASE_DIR / "kustomization.yaml")
+        self.assertIn("disableNameSuffixHash: true", kustomization)
+        for name in WORKLOAD_FILES.values():
+            self.assertIn(f"- {name}", kustomization)
+        for name in SERVICES:
+            self.assertTrue((BASE_DIR / WORKLOAD_FILES[name]).is_file(), name)
+        for configmap in (
+            "clickhouse-init",
+            "clickhouse-config",
+            "go-carbon-config",
+            "carbon-relay-config",
+            "graphite-config",
+        ):
+            self.assertIn(f"name: {configmap}", kustomization)
+        for configmap in (
+            "prometheus-config",
+            "grafana-provisioning",
+            "grafana-dashboards",
+        ):
+            self.assertIn(f"name: {configmap}", root_kustomization)
+        for source in (
+            "clickhouse/init/001-schema.sql",
+            "clickhouse/init/002-grafana-user.sh",
+            "clickhouse/config.d/listen.xml",
+            "clickhouse/config.d/prometheus.xml",
+            "go-carbon/go-carbon.conf",
+            "go-carbon/storage-schemas.conf",
+            "go-carbon/storage-aggregation.conf",
+            "carbon-relay/relay.ini",
+            "graphite/local_settings.py",
+            "graphite/graphTemplates.conf",
+            "graphite/dashboard.conf",
+        ):
+            self.assertIn(f"- config/{source}", kustomization)
+        for source in (
+            "prometheus/prometheus.yml",
+            "prometheus/alerts.yml",
+            "grafana/provisioning/datasources/datasources.yml",
+            "grafana/provisioning/dashboards/dashboards.yml",
+            "grafana/dashboards/graphite-golden.json",
+            "grafana/dashboards/clickhouse-incoming.json",
+            "grafana/dashboards/stack-health.json",
+            "grafana/dashboards/system-health.json",
+        ):
+            self.assertIn(f"- {source}", root_kustomization)
+
+    def test_k8s_config_copies_match_canonical_deploy_configs(self) -> None:
+        canonical_root = ROOT / "deploy"
+        copies = (
+            "clickhouse/init/001-schema.sql",
+            "clickhouse/config.d/listen.xml",
+            "clickhouse/config.d/prometheus.xml",
+            "go-carbon/go-carbon.conf",
+            "go-carbon/storage-schemas.conf",
+            "go-carbon/storage-aggregation.conf",
+            "carbon-relay/relay.ini",
+            "graphite/local_settings.py",
+            "graphite/graphTemplates.conf",
+            "graphite/dashboard.conf",
+        )
+        for rel in copies:
+            self.assertEqual(
+                (canonical_root / rel).read_bytes(),
+                (BASE_DIR / "config" / rel).read_bytes(),
+                f"stale Kustomize config copy: {rel}",
+            )
+        k8s_init_script = _text(BASE_DIR / "config" / "clickhouse" / "init" / "002-grafana-user.sh")
+        self.assertIn("CLICKHOUSE_GRAFANA_PASSWORD:?", k8s_init_script)
+        self.assertIn("CLICKHOUSE_PASSWORD:?", k8s_init_script)
+        self.assertNotIn("grafana-demo", k8s_init_script)
+        self.assertNotIn("brownfield-demo", k8s_init_script)
+
+    def test_g5_service_discovery_names_and_exact_metrics_ports(self) -> None:
+        expected_ports = {
+            "ingest": "9100",
+            "carbon-relay": "9110",
+            "graphite-api": "9112",
+            "graphite-web-exporter": "9113",
+            "clickhouse": "9363",
+        }
+        for service, port in expected_ports.items():
+            text = _text(BASE_DIR / WORKLOAD_FILES[service])
+            self.assertIn("kind: Service", text, service)
+            self.assertIn("port: " + port, text, service)
+
+    def test_gitops_local_overlay_is_g3_g5_contract(self) -> None:
+        local = ROOT / "deploy" / "k8s" / "overlays" / "local" / "kustomization.yaml"
+        text = _text(local)
+        self.assertIn("namespace: graphite", text)
+        self.assertIn("- ../../base", text)
+        self.assertIn("- images.env", text)
+        for key in (
+            "INGEST_IMAGE",
+            "CARBON_RELAY_IMAGE",
+            "GRAPHITE_API_IMAGE",
+            "GRAPHITE_WEB_IMAGE",
+            "GRAPHITE_WEB_EXPORTER_IMAGE",
+        ):
+            self.assertIn(f"fieldPath: data.{key}", text)
+        self.assertNotIn("newTag:", text)
+        for name in ("prometheus", "grafana"):
+            self.assertIn(f"name: {name}", text)
+        self.assertIn("$patch: delete", text)
+
+    def test_services_workloads_probes_and_resources(self) -> None:
+        expected_probes = {
+            "clickhouse": ("/ping", "clickhouse-client"),
+            "ingest": ("/readyz", "/metrics"),
+            "carbon-relay": ("/readyz", "/health"),
+            "graphite-api": ("/readyz", "/metrics"),
+            "graphite-web": ("/metrics/find?format=json&query=*", "/version"),
+            "graphite-web-exporter": ("/version", "/healthz"),
+            "prometheus": ("/-/ready", "/-/healthy"),
+            "grafana": ("/api/health",),
+        }
+        for service in SERVICES:
+            text = _text(BASE_DIR / WORKLOAD_FILES[service])
+            self.assertIn("kind: Service", text, service)
+            if service == "clickhouse":
+                self.assertIn("kind: StatefulSet", text)
+                self.assertIn("serviceName: clickhouse", text)
+            else:
+                self.assertIn("kind: Deployment", text, service)
+            self.assertIn(f"name: {service}", text)
+            self.assertIn("readinessProbe:", text, service)
+            self.assertIn("livenessProbe:", text, service)
+            self.assertIn("startupProbe:", text, service)
+            self.assertIn("resources:", text, service)
+            self.assertIn("requests:", text, service)
+            for probe in expected_probes[service]:
+                self.assertIn(probe, text, f"{service} missing probe {probe}")
+            if service in ("clickhouse", "ingest", "graphite-api", "graphite-web", "grafana"):
+                self.assertIn("graphite-secrets", text, service)
+
+    def test_secret_is_not_committed_and_local_values_are_ignored(self) -> None:
+        self.assertIn("deploy/k8s/.local-secrets.env", _text(ROOT / ".gitignore"))
+        for directory in (ROOT / "deploy" / "k8s", OVERLAY_DIR):
+            for path in directory.rglob("*"):
+                if path.is_file() and path.suffix in {".yaml", ".yml"}:
+                    self.assertNotIn("kind: Secret", _text(path), str(path))
+                    self.assertNotIn("brownfield-demo", _text(path), str(path))
+        self.assertFalse((ROOT / "deploy" / "k8s" / ".local-secrets.env").exists())
+
+    def test_persist_overlay_adds_six_pvcs_and_patches_workloads(self) -> None:
+        persist = OVERLAY_DIR / "persist"
+        kustomization = _text(persist / "kustomization.yaml")
+        self.assertIn("- ../../../deploy", kustomization)
+        self.assertIn("- pvcs.yaml", kustomization)
+        pvcs = _text(persist / "pvcs.yaml")
+        for claim in (
+            "clickhouse-data",
+            "clickhouse-logs",
+            "carbon-relay-spool",
+            "graphite-web-data",
+            "prometheus-data",
+            "grafana-data",
+        ):
+            self.assertIn(f"name: {claim}", pvcs)
+            self.assertIn(f"kind: PersistentVolumeClaim", pvcs)
+        patches = "\n".join(
+            _text(path) for path in persist.glob("patch-*.yaml")
+        )
+        for claim in (
+            "clickhouse-data",
+            "clickhouse-logs",
+            "carbon-relay-spool",
+            "graphite-web-data",
+            "prometheus-data",
+            "grafana-data",
+        ):
+            self.assertIn(f"claimName: {claim}", patches)
+
+    def test_nodeport_overlay_exposes_required_ports(self) -> None:
+        nodeport = _text(OVERLAY_DIR / "nodeport" / "kustomization.yaml")
+        self.assertIn("- ../../../deploy", nodeport)
+        for port in (
+            "30300",
+            "30080",
+            "30000",
+            "30203",
+            "30213",
+            "30215",
+            "30204",
+            "30090",
+            "30123",
+        ):
+            self.assertIn(f"value: {port}", nodeport)
+        combined = _text(OVERLAY_DIR / "persist-nodeport" / "kustomization.yaml")
+        self.assertIn("- ../persist", combined)
+        self.assertIn("value: 30300", combined)
+        self.assertIn("value: 30204", combined)
+
+    def test_make_targets_are_opt_in_and_keep_demo_compose_default(self) -> None:
+        makefile = _text(ROOT / "Makefile")
+        self.assertIn("demo: up verify", makefile)
+        for target in (
+            "k8s-render",
+            "k8s-up",
+            "k8s-down",
+            "k8s-secrets",
+            "k8s-observability-secret",
+            "k8s-status",
+            "k8s-port-forward",
+        ):
+            self.assertIn(f"{target}:", makefile)
+        self.assertIn('./scripts/k8s.sh up $(K8S_ARGS)', makefile)
+        self.assertIn('./scripts/k8s.sh observability-secret', makefile)
+
+    def test_kustomize_renders_all_variants_when_available(self) -> None:
+        command: list[str] | None = None
+        custom = os.environ.get("KUSTOMIZE_BIN")
+        if custom:
+            command = [custom, "build"]
+        elif shutil.which("kustomize"):
+            command = ["kustomize", "build"]
+        elif shutil.which("kubectl"):
+            command = ["kubectl", "kustomize"]
+        if command is None:
+            self.skipTest("kustomize/kubectl not available")
+        local_overlay = ROOT / "deploy" / "k8s" / "overlays" / "local"
+        local_services = (
+            "clickhouse",
+            "ingest",
+            "carbon-relay",
+            "graphite-api",
+            "graphite-web",
+            "graphite-web-exporter",
+        )
+        variants = {
+            "base": (ROOT / "deploy", 25, SERVICES),
+            "persist": (OVERLAY_DIR / "persist", 31, SERVICES),
+            "nodeport": (OVERLAY_DIR / "nodeport", 25, SERVICES),
+            "persist-nodeport": (OVERLAY_DIR / "persist-nodeport", 31, SERVICES),
+            "local": (local_overlay, 19, local_services),
+        }
+        for label, (overlay, expected_resources, expected_services) in variants.items():
+            result = subprocess.run(
+                command + [str(overlay)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(0, result.returncode, f"{label}: {result.stderr}")
+            output = result.stdout
+            self.assertEqual(
+                expected_resources,
+                sum(1 for line in output.splitlines() if line.startswith("kind: ")),
+                f"{label} resource count",
+            )
+            self.assertNotIn("kind: Secret", output)
+            for service in expected_services:
+                self.assertIn(f"name: {service}\n", output, f"{label}: {service}")
+            if label == "local":
+                self.assertNotIn("name: prometheus\n", output)
+                self.assertNotIn("name: grafana\n", output)
+                self.assertNotIn("localhost/brownfield/", output)
+                self.assertIn("name: gitops-images\n", output)
+                env_values = dict(
+                    line.split("=", 1)
+                    for line in _text(local_overlay / "images.env").splitlines()
+                    if line.strip() and not line.startswith("#") and "=" in line
+                )
+                for key in (
+                    "INGEST_IMAGE",
+                    "CARBON_RELAY_IMAGE",
+                    "GRAPHITE_API_IMAGE",
+                    "GRAPHITE_WEB_IMAGE",
+                    "GRAPHITE_WEB_EXPORTER_IMAGE",
+                ):
+                    value = env_values[key]
+                    self.assertNotIn("sha256:" + "0" * 64, value, key)
+                    self.assertIn(value, output, key)
+            if label in ("persist", "persist-nodeport"):
+                self.assertEqual(6, output.count("kind: PersistentVolumeClaim"))
+                self.assertIn("claimName: clickhouse-data", output)
+                self.assertIn("claimName: prometheus-data", output)
+            if label in ("nodeport", "persist-nodeport"):
+                self.assertIn("type: NodePort", output)
+                self.assertIn("nodePort: 30204", output)
+                self.assertIn("nodePort: 30300", output)
+            else:
+                self.assertNotIn("type: NodePort", output)
+
+
+class _FakeKubectl:
+    def __init__(self, test_case: unittest.TestCase) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="k8s-driver-"))
+        test_case.addCleanup(shutil.rmtree, self.tmp, True)
+        self.log = self.tmp / "kubectl.jsonl"
+        self.stdin_log = self.tmp / "stdin.txt"
+        self.tool = self.tmp / "kubectl"
+        self.tool.write_text(
+            f"#!{sys.executable}\n"
+            "import json, os, sys\n"
+            "from pathlib import Path\n"
+            "args = sys.argv[1:]\n"
+            "entry = {'args': args, 'stdin': ''}\n"
+            "if '-f' in args and 'apply' in args and args[args.index('-f') + 1] == '-':\n"
+            "    entry['stdin'] = sys.stdin.read()\n"
+            "for arg in args:\n"
+            "    if arg.startswith('--from-env-file='):\n"
+            "        entry['env_file'] = Path(arg.split('=', 1)[1]).read_text()\n"
+            "with Path(os.environ['FAKE_KUBECTL_LOG']).open('a', encoding='utf-8') as handle:\n"
+            "    handle.write(json.dumps(entry) + '\\n')\n"
+            "if 'kustomize' in args:\n"
+            "    sys.stdout.write('apiVersion: v1\\nkind: List\\nitems: []\\n')\n"
+            "elif 'create' in args and 'secret' in args:\n"
+            "    sys.stdout.write("
+            "'apiVersion: v1\\nkind: Secret\\nmetadata:\\n  name: graphite-secrets\\n')\n",
+            encoding="utf-8",
+        )
+        self.tool.chmod(0o755)
+
+    def entries(self) -> list[dict[str, object]]:
+        if not self.log.is_file():
+            return []
+        return [
+            json.loads(line)
+            for line in self.log.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+
+
+class KubernetesDriverTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.fake = _FakeKubectl(self)
+        self.secrets_file = self.fake.tmp / "secrets.env"
+
+    def _env(self, **extra: str) -> dict[str, str]:
+        env = {
+            "HOME": str(self.fake.tmp),
+            "PATH": os.environ.get("PATH", ""),
+            "KUBECTL": str(self.fake.tool),
+            "K8S_SECRETS_FILE": str(self.secrets_file),
+            "FAKE_KUBECTL_LOG": str(self.fake.log),
+        }
+        for key in (
+            "CLICKHOUSE_USER",
+            "CLICKHOUSE_PASSWORD",
+            "CLICKHOUSE_GRAFANA_USER",
+            "CLICKHOUSE_GRAFANA_PASSWORD",
+            "GRAFANA_ADMIN_USER",
+            "GRAFANA_ADMIN_PASSWORD",
+            "GRAPHITE_SECRET_KEY",
+        ):
+            env[key] = ""
+        env.update(extra)
+        return env
+
+    def _run(self, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
+        merged = self._env(**env)
+        for key in list(merged):
+            if merged[key] == "":
+                merged.pop(key)
+        return subprocess.run(
+            [str(K8S_SH), *args],
+            cwd=ROOT,
+            env=merged,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_secrets_generate_random_private_values_without_printing(self) -> None:
+        result = self._run("secrets")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertTrue(self.secrets_file.is_file())
+        mode = stat.S_IMODE(self.secrets_file.stat().st_mode)
+        self.assertEqual(0o600, mode)
+        text = self.secrets_file.read_text(encoding="utf-8")
+        module = _load_k8s_module()
+        expected_keys = set(module.SECRET_KEYS)
+        values = dict(
+            line.split("=", 1)
+            for line in text.splitlines()
+            if line.strip() and not line.startswith("#")
+        )
+        self.assertEqual(expected_keys, set(values))
+        self.assertEqual("brownfield", values["CLICKHOUSE_USER"])
+        self.assertEqual("grafana", values["CLICKHOUSE_GRAFANA_USER"])
+        self.assertEqual("admin", values["GRAFANA_ADMIN_USER"])
+        for key in (
+            "CLICKHOUSE_PASSWORD",
+            "CLICKHOUSE_GRAFANA_PASSWORD",
+            "GRAFANA_ADMIN_PASSWORD",
+            "GRAPHITE_SECRET_KEY",
+        ):
+            self.assertGreaterEqual(len(values[key]), 32)
+            self.assertNotIn("demo", values[key])
+            self.assertNotIn(values[key], result.stdout)
+        self.assertEqual([], self.fake.entries())
+
+    def test_secrets_honor_local_environment_overrides_and_reject_bad_user(self) -> None:
+        result = self._run(
+            "secrets",
+            GRAFANA_ADMIN_PASSWORD="local-password-value",
+            CLICKHOUSE_PASSWORD="local-clickhouse-password",
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        values = _load_k8s_module().read_env_file(self.secrets_file)
+        self.assertEqual("local-password-value", values["GRAFANA_ADMIN_PASSWORD"])
+        self.assertEqual("local-clickhouse-password", values["CLICKHOUSE_PASSWORD"])
+        self.assertNotIn("local-password-value", result.stdout)
+        self.assertNotIn("local-clickhouse-password", result.stdout)
+
+        bad_user = self._run("secrets", CLICKHOUSE_USER="bad user")
+        self.assertEqual(1, bad_user.returncode)
+        self.assertIn("CLICKHOUSE_USER", bad_user.stderr)
+
+    def test_render_selects_overlay_without_mutating_cluster(self) -> None:
+        for flags, expected in (
+            ((), ROOT / "deploy"),
+            (("--persist",), OVERLAY_DIR / "persist"),
+            (("--nodeport",), OVERLAY_DIR / "nodeport"),
+            (("--persist", "--nodeport"), OVERLAY_DIR / "persist-nodeport"),
+        ):
+            if self.fake.log.exists():
+                self.fake.log.unlink()
+            result = self._run("render", *flags)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn("kind: List", result.stdout)
+            entries = self.fake.entries()
+            self.assertEqual(1, len(entries))
+            args = entries[0]["args"]
+            self.assertEqual("kustomize", args[0])
+            self.assertEqual(str(expected), args[1])
+
+    def test_up_creates_namespace_secret_and_applies_then_waits(self) -> None:
+        result = self._run("up", "--persist", "--timeout", "7s")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("Applying namespace", result.stdout)
+        self.assertIn("Kubernetes stack applied.", result.stdout)
+        self.assertNotIn("token_hex", result.stdout)
+        entries = self.fake.entries()
+        commands = [entry["args"] for entry in entries]
+        self.assertEqual(
+            ["apply", "-f", str(ROOT / "deploy/k8s/base/namespace.yaml")],
+            commands[0],
+        )
+        self.assertEqual(
+            [
+                "-n",
+                "graphite",
+                "create",
+                "secret",
+                "generic",
+                "graphite-secrets",
+                f"--from-env-file={self.secrets_file}",
+                "--dry-run=client",
+                "-o",
+                "yaml",
+            ],
+            commands[1],
+        )
+        self.assertEqual(["apply", "-f", "-"], commands[2])
+        self.assertIn("kind: Secret", entries[2]["stdin"])
+        self.assertEqual(
+            ["apply", "-k", str(OVERLAY_DIR / "persist")],
+            commands[3],
+        )
+        rollouts = commands[4:]
+        self.assertEqual(8, len(rollouts))
+        self.assertEqual(
+            "statefulset/clickhouse",
+            rollouts[0][rollouts[0].index("status") + 1],
+        )
+        self.assertIn("deployment/grafana", [row[row.index("status") + 1] for row in rollouts])
+        self.assertTrue(all("--timeout=7s" in row for row in rollouts))
+        self.assertEqual(0o600, stat.S_IMODE(self.secrets_file.stat().st_mode))
+
+    def test_up_no_wait_skips_rollout_status(self) -> None:
+        result = self._run("up", "--nodeport", "--no-wait")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("<node-ip>:30300", result.stdout)
+        self.assertIn("<node-ip>:30204", result.stdout)
+        entries = self.fake.entries()
+        self.assertEqual(
+            ["apply", "-k", str(OVERLAY_DIR / "nodeport")],
+            entries[3]["args"],
+        )
+        self.assertEqual(4, len(entries))
+
+    def test_down_deletes_selected_kustomize_overlay(self) -> None:
+        result = self._run("down", "--persist", "--nodeport")
+        self.assertEqual(0, result.returncode, result.stderr)
+        entries = self.fake.entries()
+        self.assertEqual(
+            [
+                "delete",
+                "-k",
+                str(OVERLAY_DIR / "persist-nodeport"),
+                "--ignore-not-found",
+                "--wait=false",
+            ],
+            entries[0]["args"],
+        )
+
+    def test_observability_secret_mirrors_grafana_password_without_printing(self) -> None:
+        result = self._run(
+            "observability-secret",
+            CLICKHOUSE_GRAFANA_PASSWORD="local-grafana-password",
+            MONITORING_NAMESPACE="monitoring",
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("clickhouse-grafana", result.stdout)
+        self.assertNotIn("local-grafana-password", result.stdout)
+        entries = self.fake.entries()
+        commands = [entry["args"] for entry in entries]
+        self.assertEqual(
+            [
+                "-n",
+                "monitoring",
+                "create",
+                "secret",
+                "generic",
+                "clickhouse-grafana",
+                commands[0][6],
+                "--dry-run=client",
+                "-o",
+                "yaml",
+            ],
+            commands[0],
+        )
+        self.assertTrue(str(commands[0][6]).startswith("--from-env-file="))
+        self.assertEqual(
+            "password=local-grafana-password\n",
+            entries[0]["env_file"],
+        )
+        self.assertEqual(["apply", "-f", "-"], commands[1])
+        self.assertIn("kind: Secret", entries[1]["stdin"])
+        self.assertFalse(Path(str(commands[0][6]).split("=", 1)[1]).exists())
+
+    def test_status_and_missing_kubectl_errors(self) -> None:
+        status = self._run("status")
+        self.assertEqual(0, status.returncode, status.stderr)
+        self.assertEqual(
+            [
+                "-n",
+                "graphite",
+                "get",
+                "pods,services,persistentvolumeclaims",
+                "-o",
+                "wide",
+            ],
+            self.fake.entries()[0]["args"],
+        )
+        missing = self._run("render", KUBECTL=str(self.fake.tmp / "no-such-kubectl"))
+        self.assertEqual(1, missing.returncode)
+        self.assertIn("could not run", missing.stderr)
+        self.assertIn("KUBECTL", missing.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
