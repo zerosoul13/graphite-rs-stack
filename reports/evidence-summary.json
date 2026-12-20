@@ -116,7 +116,7 @@
     "graphite-api-rs": {
       "banner": "Partial slice",
       "banner_date": "2026-12-20",
-      "behavior_fingerprint": "e55b80f5a5c719fd5d05f2e0ba831c22d183b6b0d358f776a81815a03aa8718c",
+      "behavior_fingerprint": "29cabf73334f1527981882f88936dc51a05efdeae0a6455d74144aeff777dd0b",
       "clause_table": {
         "clause_count": 24,
         "clauses": [
@@ -169,9 +169,9 @@
       "lean_theorem_count": 78,
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
-      "pinned_code_commit": "fb6a8463c226a5b96fd2b426fae3833f0836b67e",
-      "readme_ref": "fb6a8463c226a5b96fd2b426fae3833f0836b67e",
-      "readme_sha256": "0d282caab18723274819d7360d34ec9d3b02fdb8a207c0eacdb549aed9f83312",
+      "pinned_code_commit": "f494596b7db832002caf4a42b52fe054658b4c64",
+      "readme_ref": "f494596b7db832002caf4a42b52fe054658b4c64",
+      "readme_sha256": "70f3ca57f55cfbb72a5e95f59fda09619b9ccbab702f400405823f34c614cd3a",
       "repo": "zerosoul13/graphite-api-rs",
       "row_count": 29,
       "row_counts": {
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "f25b04740289cc0af9cb6ab85d4e76f637bacf6dc3e6c48f756d64b237c0c371",
+    "behavior": "53b80b3c805176fdd6e4a77277cbabf6448d1c435b52d317c79e9d9fa0de3c23",
     "lean": "46308862542bb8988ba3035a4592f64e9c7eb42b656b1338525cdda221307c26",
-    "reports": "aa02c68c904dc80c5e74c864db7f52230b3605e5d9b57e6b7be70df44c9aa8df"
+    "reports": "bbbac545d14746b438d5e1a95bcfd46c0f87f290162f9de87ce32509be415cee"
   },
-  "generated_at": "2026-12-20T18:23:59Z",
+  "generated_at": "2026-12-20T19:50:13Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -584,7 +584,7 @@
     "graphite-api-rs": {
       "arg": "GRAPHITE_API_REF",
       "dockerfile": "docker/graphite-api.Dockerfile",
-      "value": "fb6a8463c226a5b96fd2b426fae3833f0836b67e"
+      "value": "f494596b7db832002caf4a42b52fe054658b4c64"
     }
   },
   "reports": [
@@ -596,7 +596,7 @@
       "id": "api-graphite-web",
       "kind": "golden",
       "path": "reports/local/bro4-local-graphite-web.json",
-      "sha256": "08c3d30c4fd7e99ddb79855b476a408de7f8e0e34f840d1ce7eda7343a834302",
+      "sha256": "36f2846d373b5e3e77e9a95113c947e9742c18bca42a1eab75f77cf1ba8160bb",
       "signals": {},
       "summary": null,
       "target_oracles": {}
