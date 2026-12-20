@@ -152,15 +152,16 @@ class KubernetesManifestTests(unittest.TestCase):
         text = _text(local)
         self.assertIn("namespace: graphite", text)
         self.assertIn("- ../../base", text)
-        for repo in (
-            "ghcr.io/zerosoul13/go-carbon-rs",
-            "ghcr.io/zerosoul13/carbon-relay-rs",
-            "ghcr.io/zerosoul13/graphite-api-rs",
-            "ghcr.io/zerosoul13/graphite-web",
-            "ghcr.io/zerosoul13/graphite-web-exporter",
-            "ghcr.io/zerosoul13/grafana",
+        self.assertIn("- images.env", text)
+        for key in (
+            "INGEST_IMAGE",
+            "CARBON_RELAY_IMAGE",
+            "GRAPHITE_API_IMAGE",
+            "GRAPHITE_WEB_IMAGE",
+            "GRAPHITE_WEB_EXPORTER_IMAGE",
         ):
-            self.assertIn(f"newName: {repo}", text)
+            self.assertIn(f"fieldPath: data.{key}", text)
+        self.assertNotIn("newTag:", text)
         for name in ("prometheus", "grafana"):
             self.assertIn(f"name: {name}", text)
         self.assertIn("$patch: delete", text)
@@ -294,7 +295,7 @@ class KubernetesManifestTests(unittest.TestCase):
             "persist": (OVERLAY_DIR / "persist", 31, SERVICES),
             "nodeport": (OVERLAY_DIR / "nodeport", 25, SERVICES),
             "persist-nodeport": (OVERLAY_DIR / "persist-nodeport", 31, SERVICES),
-            "local": (local_overlay, 18, local_services),
+            "local": (local_overlay, 19, local_services),
         }
         for label, (overlay, expected_resources, expected_services) in variants.items():
             result = subprocess.run(
@@ -318,14 +319,22 @@ class KubernetesManifestTests(unittest.TestCase):
                 self.assertNotIn("name: prometheus\n", output)
                 self.assertNotIn("name: grafana\n", output)
                 self.assertNotIn("localhost/brownfield/", output)
-                for repo in (
-                    "ghcr.io/zerosoul13/go-carbon-rs:main",
-                    "ghcr.io/zerosoul13/carbon-relay-rs:main",
-                    "ghcr.io/zerosoul13/graphite-api-rs:main",
-                    "ghcr.io/zerosoul13/graphite-web:main",
-                    "ghcr.io/zerosoul13/graphite-web-exporter:main",
+                self.assertIn("name: gitops-images\n", output)
+                env_values = dict(
+                    line.split("=", 1)
+                    for line in _text(local_overlay / "images.env").splitlines()
+                    if line.strip() and not line.startswith("#") and "=" in line
+                )
+                for key in (
+                    "INGEST_IMAGE",
+                    "CARBON_RELAY_IMAGE",
+                    "GRAPHITE_API_IMAGE",
+                    "GRAPHITE_WEB_IMAGE",
+                    "GRAPHITE_WEB_EXPORTER_IMAGE",
                 ):
-                    self.assertIn(repo, output)
+                    value = env_values[key]
+                    self.assertNotIn("sha256:" + "0" * 64, value, key)
+                    self.assertIn(value, output, key)
             if label in ("persist", "persist-nodeport"):
                 self.assertEqual(6, output.count("kind: PersistentVolumeClaim"))
                 self.assertIn("claimName: clickhouse-data", output)

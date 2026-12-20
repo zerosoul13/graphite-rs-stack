@@ -6,6 +6,14 @@ namespace: graphite
 resources:
   - ../../base
 
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: gitops-images
+    envs:
+      - images.env
+
 patches:
   - target:
       kind: Deployment
@@ -44,22 +52,54 @@ patches:
       metadata:
         name: grafana
 
-images:
-  - name: localhost/brownfield/go-carbon-rs
-    newName: ghcr.io/zerosoul13/go-carbon-rs
-    newTag: main
-  - name: localhost/brownfield/carbon-relay
-    newName: ghcr.io/zerosoul13/carbon-relay-rs
-    newTag: main
-  - name: localhost/brownfield/graphite-api
-    newName: ghcr.io/zerosoul13/graphite-api-rs
-    newTag: main
-  - name: localhost/brownfield/graphite-web
-    newName: ghcr.io/zerosoul13/graphite-web
-    newTag: main
-  - name: localhost/brownfield/graphite-web-exporter
-    newName: ghcr.io/zerosoul13/graphite-web-exporter
-    newTag: main
-  - name: localhost/brownfield/grafana
-    newName: ghcr.io/zerosoul13/grafana
-    newTag: main
+replacements:
+  - source:
+      kind: ConfigMap
+      name: gitops-images
+      fieldPath: data.INGEST_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: ingest
+        fieldPaths:
+          - spec.template.spec.containers.[name=ingest].image
+  - source:
+      kind: ConfigMap
+      name: gitops-images
+      fieldPath: data.CARBON_RELAY_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: carbon-relay
+        fieldPaths:
+          - spec.template.spec.containers.[name=carbon-relay].image
+  - source:
+      kind: ConfigMap
+      name: gitops-images
+      fieldPath: data.GRAPHITE_API_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: graphite-api
+        fieldPaths:
+          - spec.template.spec.containers.[name=graphite-api].image
+  - source:
+      kind: ConfigMap
+      name: gitops-images
+      fieldPath: data.GRAPHITE_WEB_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: graphite-web
+        fieldPaths:
+          - spec.template.spec.containers.[name=graphite-web].image
+  - source:
+      kind: ConfigMap
+      name: gitops-images
+      fieldPath: data.GRAPHITE_WEB_EXPORTER_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: graphite-web-exporter
+        fieldPaths:
+          - spec.template.spec.containers.[name=graphite-web-exporter].image

@@ -21,7 +21,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   local-only Secrets generated into the gitignored
   `deploy/k8s/.local-secrets.env` (mode 0600) and applied as
   `graphite-secrets`. `deploy/k8s/overlays/local` is the Argo CD/GitOps overlay:
-  it maps local images to G3 `ghcr.io/zerosoul13/*` digest entries and omits
+  it reads G3's `images.env` digest ledger through ConfigMap `gitops-images`
+  and kustomize `replacements` for the stack Deployment images, and omits
   stack-local Prometheus/Grafana so the G5 platform layer is the single k8s
   observability layer; `make k8s-observability-secret` mirrors the read-only
   ClickHouse `grafana` password into `monitoring/clickhouse-grafana` without

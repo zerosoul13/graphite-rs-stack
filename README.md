@@ -531,9 +531,9 @@ Secrets are generated into the gitignored `deploy/k8s/.local-secrets.env`
 (mode `0600`) and applied as `graphite-secrets` in namespace `graphite`; no
 plaintext Secret is committed. ConfigMaps are generated from the existing
 `deploy/` files so the Compose and Kubernetes paths share one source of truth.
-`deploy/k8s/overlays/local` is the Argo CD/GitOps overlay with G3 GHCR image
-entries and no stack-local Prometheus/Grafana (platform observability owns that
-layer). See [docs/k8s.md](docs/k8s.md) for prerequisites (including loading the
+`deploy/k8s/overlays/local` is the Argo CD/GitOps overlay: it consumes G3's
+`images.env` GHCR digest ledger and runs no stack-local Prometheus/Grafana
+(platform observability owns that layer). See [docs/k8s.md](docs/k8s.md) for prerequisites (including loading the
 local `localhost/brownfield/*:local` images into the cluster), access ports,
 G5 `monitoring/clickhouse-grafana` secret setup, and smoke checks. Grafana
 Alloy and Alertmanager are not part of the eight-service Kubernetes package.

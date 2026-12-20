@@ -166,10 +166,10 @@ the stack dashboards.
 - pre-created Secret `graphite-secrets` (Argo CD does not create it)
 - no stack-local Prometheus, Grafana, or Alloy workloads (G5 platform owns the
   single k8s observability layer)
-- `images:` entries mapping each `localhost/brownfield/*` image to its
-  `ghcr.io/zerosoul13/*` repository; G3's `scripts/gitops_images.py` updates
-  the entries with immutable digests after publishing (the seeded `newTag: main`
-  is replaced by a `digest:` field)
+- `images.env` (G3 digest ledger) is loaded into ConfigMap `gitops-images`,
+  and kustomize `replacements` set each stack Deployment image from its latest
+  `ghcr.io/zerosoul13/*@sha256:...` value; G3's existing CI digest commits to
+  `deploy/k8s/overlays/local/images.env` therefore roll pods on Argo CD sync
 - G5 platform Grafana endpoints assume the `graphite` namespace:
   `http://graphite-web-exporter.graphite.svc.cluster.local:8000` and
   `clickhouse.graphite.svc.cluster.local:8123` (user `grafana`, password from
