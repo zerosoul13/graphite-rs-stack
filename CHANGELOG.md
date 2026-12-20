@@ -141,8 +141,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   digest to `deploy/k8s/overlays/local/images.env` and the G4 kustomize
   `images:` block on `main` (`scripts/gitops_images.py`), so ArgoCD can sync a
   new digest after a merge. Refreshed `GO_CARBON_RS_REF`, `CARBON_RELAY_REF`,
-  and `GRAPHITE_API_REF` to the merged component mains `c386dab`, `da41fec`,
-  and `4b646ca` (CI-only component changes; no binary behaviour change).
+  and `GRAPHITE_API_REF` to `eca3a0e` and `f0fc5352` (the go-carbon-rs and
+  graphite-api-rs v0.1.0 releases) plus carbon-relay-rs main `a0e32ae`
+  (release changelog and CI-only workflow pins; no binary behaviour change).
   Compose stays the default and unchanged; no proof or capability status was
   upgraded.
 - CI gates the documented one-command quickstart: `rust-compose` runs

@@ -4,7 +4,7 @@
   "component": "graphite-api-rs",
   "commit": "fb6a8463c226a5b96fd2b426fae3833f0836b67e",
   "pin_refresh": {
-    "current_pin": "4b646ca55150459287f4de63e526b01648c511cc",
+    "current_pin": "f0fc5352cd4d909ab5126725dce00d392063bbe9",
     "status": "not-rerun",
     "note": "Historical golden re-run at graphite-api-rs fb6a846 (CI run 50661868518); not re-run for 4b646ca (BRO-195 adds CI image publishing and GitOps digest propagation only; no graphite-api-rs binary change). Results below remain the fb6a846 evidence."
   },

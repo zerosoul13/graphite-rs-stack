@@ -35,8 +35,8 @@
       "lean_theorem_count": 0,
       "name": "carbon-relay-rs",
       "oracle": "carbon-relay-ng",
-      "pinned_code_commit": "da41fec49997b3894a057f2eb556a40f5d6fa846",
-      "readme_ref": "da41fec49997b3894a057f2eb556a40f5d6fa846",
+      "pinned_code_commit": "a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd",
+      "readme_ref": "a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd",
       "readme_sha256": "730a9394e6bd42d275e21c4b5c97f61d50642658ca9e16bae2379aef2a397d6f",
       "repo": "zerosoul13/carbon-relay-rs",
       "row_count": 36,
@@ -100,8 +100,8 @@
       "lean_theorem_count": 130,
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
-      "pinned_code_commit": "c386dabc85f9f20c68de5e27f99165b6cdd3bd41",
-      "readme_ref": "c386dabc85f9f20c68de5e27f99165b6cdd3bd41",
+      "pinned_code_commit": "eca3a0e77ff9812a7f02ee7cf7aade2f55bb8990",
+      "readme_ref": "eca3a0e77ff9812a7f02ee7cf7aade2f55bb8990",
       "readme_sha256": "495e1b687fe3b232e4ea8985bcfe4258fdf1c2aff078b213dd07fe3473e3de2d",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 16,
@@ -169,8 +169,8 @@
       "lean_theorem_count": 78,
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
-      "pinned_code_commit": "4b646ca55150459287f4de63e526b01648c511cc",
-      "readme_ref": "4b646ca55150459287f4de63e526b01648c511cc",
+      "pinned_code_commit": "f0fc5352cd4d909ab5126725dce00d392063bbe9",
+      "readme_ref": "f0fc5352cd4d909ab5126725dce00d392063bbe9",
       "readme_sha256": "70f3ca57f55cfbb72a5e95f59fda09619b9ccbab702f400405823f34c614cd3a",
       "repo": "zerosoul13/graphite-api-rs",
       "row_count": 29,
@@ -574,17 +574,17 @@
     "carbon-relay-rs": {
       "arg": "CARBON_RELAY_REF",
       "dockerfile": "docker/carbon-relay.Dockerfile",
-      "value": "da41fec49997b3894a057f2eb556a40f5d6fa846"
+      "value": "a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd"
     },
     "go-carbon-rs": {
       "arg": "GO_CARBON_RS_REF",
       "dockerfile": "docker/go-carbon-rs.Dockerfile",
-      "value": "c386dabc85f9f20c68de5e27f99165b6cdd3bd41"
+      "value": "eca3a0e77ff9812a7f02ee7cf7aade2f55bb8990"
     },
     "graphite-api-rs": {
       "arg": "GRAPHITE_API_REF",
       "dockerfile": "docker/graphite-api.Dockerfile",
-      "value": "4b646ca55150459287f4de63e526b01648c511cc"
+      "value": "f0fc5352cd4d909ab5126725dce00d392063bbe9"
     }
   },
   "reports": [
