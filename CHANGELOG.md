@@ -74,6 +74,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Refreshed `CARBON_RELAY_REF` to `carbon-relay-rs` main `ee4428a` and
+  `GO_CARBON_RS_REF` to `go-carbon-rs` main `15ffb0e` (BRO-244). Updated
+  `docs/proof-wall.json`, README pin references, and regenerated
+  `reports/evidence-summary.json`. The relay bump includes the BRO-214
+  value-level timer/histogram parity work and the BRO-244 proof-banner date
+  correction; go-carbon-rs picks up BRO-216 CI/container-smoke changes. No
+  stored conformance/parity report changed, and no proof or capability status
+  was upgraded.
 - Refreshed `GO_CARBON_RS_REF` to `go-carbon-rs` main `f04446d` (BRO-204 /
   DEF-017): `write-strategy = "max"` and `"sorted"` now select the next cache
   flush from an incrementally maintained ordered index instead of scanning the
