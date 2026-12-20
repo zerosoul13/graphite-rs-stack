@@ -158,6 +158,15 @@ Tracked divergences (affected README/proof-status rows remain **Partial**):
 and covered by the conformance config signals; multi-archive rollups remain
 covered by the go-carbon-rs parity harness.
 
+## Kubernetes / GitOps (opt-in)
+
+Compose (`make up` / `make demo`) remains the default deployment. An optional
+Kubernetes + Argo CD path for the local Talos demo cluster is documented in
+[docs/gitops.md](docs/gitops.md); its Application contract is
+`deploy` on `main` into namespace `brownfield-graphite`, managed by
+the root app-of-apps in
+`zerosoul13/talos-observability-stack` (`infrastructure/gitops/`).
+
 ## Cutover kit
 
 Before switching an existing `go-carbon` / `graphite-api` / `carbon-relay-ng`
