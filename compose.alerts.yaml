@@ -1,0 +1,58 @@
+# Alerting overlay for the Brownfield Graphite stack (BRO-235).
+#
+#   DEFECT_TRIAGE_GITHUB_TOKEN=... DEFECT_TRIAGE_REPO=owner/repo \
+#     docker compose -f compose.yaml -f compose.alerts.yaml up -d
+#
+# Adds Prometheus Alertmanager and the Alertmanager -> GitHub defect-triage
+# webhook. Without DEFECT_TRIAGE_GITHUB_TOKEN, defect-triage records defects in
+# ./reports/defects instead of opening GitHub issues.
+services:
+  alertmanager:
+    image: docker.io/prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./deploy/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro,Z
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:9093/-/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  defect-triage:
+    image: docker.io/library/python:3.13.18-slim
+    restart: unless-stopped
+    depends_on:
+      - alertmanager
+    ports:
+      - "127.0.0.1:9119:9119"
+    environment:
+      GITHUB_TOKEN: ${DEFECT_TRIAGE_GITHUB_TOKEN:-}
+      DEFECT_REPO: ${DEFECT_TRIAGE_REPO:-}
+      DEFECT_SINK_DIR: /app/reports/defects
+    volumes:
+      - ./scripts:/app/scripts:ro,Z
+      - ./reports:/app/reports
+    working_dir: /app
+    command:
+      - python3
+      - /app/scripts/alert_triage.py
+      - serve
+      - --listen
+      - "0.0.0.0:9119"
+      - --sink-dir
+      - /app/reports/defects
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9119/healthz', timeout=2)"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s

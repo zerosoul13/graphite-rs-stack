@@ -1,7 +1,7 @@
 COMPOSE ?=
 COMPOSE_FILES ?= -f compose.yaml
 
-.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke clickhouse-dashboard-smoke ingest-smoke render-regression relay-config-regression readiness-check metric-smoke proofs audit-config cutover-test showcase showcase-down showcase-test legacy-conformance oracle-pins component-pins drift-report proof-check proof-refresh proof-test proof-lean
+.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke clickhouse-dashboard-smoke ingest-smoke render-regression relay-config-regression readiness-check metric-smoke proofs audit-config cutover-test showcase showcase-down showcase-test legacy-conformance oracle-pins component-pins drift-report proof-check proof-refresh proof-test proof-lean regression-write-path regression-broad-query regression-report alerts-up alerts-down alert-tests
 
 up:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="$(COMPOSE_FILES)" ./scripts/up.sh
@@ -111,4 +111,23 @@ proof-test:
 
 proof-lean:
 	python3 scripts/proof_freshness.py --lean-only --require-lean-build
+
+# BRO-235 always-on regression and alert-driven defect triage.
+regression-write-path:
+	python3 scripts/regression_write_path.py --wait-seconds 30 --report reports/regression/write-path.json
+
+regression-broad-query:
+	python3 scripts/regression_broad_query.py --report reports/regression/broad-query.json
+
+regression-report:
+	python3 scripts/always_on_regression.py collect --reports-dir reports/regression --out-dir reports/regression
+
+alerts-up:
+	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="-f compose.yaml -f compose.alerts.yaml" ./scripts/up.sh
+
+alerts-down:
+	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="-f compose.yaml -f compose.alerts.yaml" ./scripts/down.sh
+
+alert-tests:
+	python3 -m unittest tests.test_alert_triage tests.test_always_on_regression tests.test_regression_probes -v
 

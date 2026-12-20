@@ -1,0 +1,16 @@
+# Alertmanager routing for the Brownfield Graphite alert rules (BRO-235).
+# Every golden-signal alert is delivered to the defect-triage webhook, which
+# reads the rule labels (severity, route, component) and files a defect.
+route:
+  receiver: defect-triage
+  group_by: ["alertname", "severity", "component"]
+  group_wait: 5s
+  group_interval: 30s
+  repeat_interval: 4h
+
+receivers:
+  - name: defect-triage
+    webhook_configs:
+      - url: "http://defect-triage:9119/webhook"
+        send_resolved: false
+        max_alerts: 0

@@ -190,6 +190,7 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ${PROMETHEUS_CONFIG:-./deploy/prometheus/prometheus.yml}:/etc/prometheus/prometheus.yml:ro,Z
+      - ./deploy/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro,Z
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:9090/-/ready"]
       interval: 5s

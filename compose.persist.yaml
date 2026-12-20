@@ -24,6 +24,7 @@ services:
   prometheus:
     volumes:
       - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+      - ./deploy/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro,Z
       - prometheus-data:/prometheus
 
   grafana:

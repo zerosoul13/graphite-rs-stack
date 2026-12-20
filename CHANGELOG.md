@@ -9,6 +9,23 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Added
 
+- Always-on regression and automated defect triage (BRO-235):
+  `.github/workflows/always-on-regression.yml` runs daily (06:37 UTC) and on
+  dispatch: Compose up, golden-signal conformance, a write-path probe over
+  plaintext TCP 2003 and pickle TCP 2004 with zero relay/ingest rejections,
+  a broad-wildcard query budget probe, and signal-for-signal parity against
+  the pinned reference oracle. It emits one red/green artifact
+  (`always-on-regression`: `regression.json` + `regression.md`), auto-files a
+  deduplicated GitHub defect on red with severity/routing labels
+  (`scripts/always_on_regression.py`, `scripts/defect_filing.py`), and supports
+  explicit fault injection (`inject_failure` input or `qa:demo-red` PR label).
+  Golden-signal Prometheus alert rules (`deploy/prometheus/alerts.yml`:
+  queue_full, ingest rejections, render query p95, relay rejections) with
+  `promtool` unit tests, an opt-in Alertmanager + defect-triage webhook overlay
+  (`compose.alerts.yaml`, `scripts/alert_triage.py`), and a live selftest
+  (`scripts/alert_pipeline_selftest.py`). S1/S2 alerts and regression failures
+  route straight to a fix task (`route:fix-task`, `status:todo`); S3/S4 route
+  to triage. See `docs/always-on-regression.md`.
 - Grafana Alloy + live system-health overview in the base demo stack (BRO-189):
   `compose.yaml` now runs pinned `docker.io/grafana/alloy:v1.23.0` alongside
   Prometheus for `make up` / `make demo` / `make persist-up`, with
