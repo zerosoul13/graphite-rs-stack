@@ -65,7 +65,7 @@ jobs:
           : > artifacts/digests.txt
           services="${REQUESTED_SERVICES:-all}"
           if [ "$services" = "all" ]; then
-            services="graphite-web graphite-web-exporter grafana"
+            services="graphite-web,graphite-web-exporter,grafana"
           fi
           IFS=',' read -r -a service_list <<< "$services"
           for raw_service in "${service_list[@]}"; do
