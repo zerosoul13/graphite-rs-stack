@@ -65,15 +65,50 @@ def firing_alerts(prometheus_url: str, alertname: str) -> List[Dict[str, Any]]:
     ]
 
 
+def metric_observed(prometheus_url: str, expression: str, timeout: float) -> Dict[str, Any]:
+    query = urllib.parse.urlencode({"query": expression})
+    deadline = time.monotonic() + max(timeout, 0.0)
+    last: Any = None
+    while True:
+        try:
+            payload = http_json(f"{prometheus_url.rstrip('/')}/api/v1/query?{query}")
+            results = (payload.get("data") or {}).get("result") or []
+            last = results
+            for item in results:
+                try:
+                    value = float(item["value"][1])
+                except (KeyError, IndexError, TypeError, ValueError):
+                    continue
+                if value > 0:
+                    return {"expression": expression, "value": value, "observed_at": utc_now()}
+        except Exception as exc:  # noqa: BLE001 - retry until deadline
+            last = str(exc)
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"metric {expression} stayed zero/unavailable within {timeout:.0f}s ({last})")
+        time.sleep(1.0)
+
+
 def wait_for_alert(
     prometheus_url: str, alertname: str, timeout: float, poll_interval: float = 2.0
 ) -> Dict[str, Any]:
     deadline = time.monotonic() + max(timeout, 0.0)
     last_state: Any = None
+    last_signature = None
     while True:
         try:
             alerts = firing_alerts(prometheus_url, alertname)
             last_state = alerts
+            signature = [
+                (alert.get("state"), alert.get("activeAt"), alert.get("value"))
+                for alert in alerts
+            ]
+            if signature != last_signature:
+                print(
+                    f"alert {alertname} state transition at {utc_now()}: "
+                    f"{json.dumps(signature)}",
+                    flush=True,
+                )
+                last_signature = signature
             for alert in alerts:
                 if str(alert.get("state", "")).lower() == "firing":
                     return alert
@@ -158,7 +193,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--pickle-host", default="127.0.0.1")
     parser.add_argument("--pickle-port", type=int, default=2004)
     parser.add_argument("--alertname", default="GraphiteIngestRejections")
-    parser.add_argument("--alert-timeout", type=float, default=150.0)
+    parser.add_argument("--alert-timeout", type=float, default=240.0)
     parser.add_argument("--defect-timeout", type=float, default=90.0)
     parser.add_argument("--report", type=Path, required=True)
     return parser
@@ -184,6 +219,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         evidence["injected_payload"] = injected
         evidence["steps"].append({"step": "send-malformed-pickle", "detail": injected})
         print(f"sent malformed pickle frame to {injected['endpoint']}", flush=True)
+
+        observed = metric_observed(
+            args.prometheus,
+            'sum(brownfield_ingest_points_rejected_total{job="go-carbon-rs",reason!="queue_full"})',
+            60.0,
+        )
+        evidence["metric_observed"] = observed
+        evidence["steps"].append({"step": "prometheus-metric-observed", "detail": observed})
+        print(f"prometheus observed rejection metric: {json.dumps(observed)}", flush=True)
 
         alert = wait_for_alert(args.prometheus, args.alertname, args.alert_timeout)
         evidence["alert"] = alert

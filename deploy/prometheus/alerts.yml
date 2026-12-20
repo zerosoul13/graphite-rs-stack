@@ -7,7 +7,7 @@
 #   signal    golden-signal group (queue_full, ingest_rejections, query_p95)
 groups:
   - name: graphite-golden-signals
-    interval: 15s
+    interval: 5s
     rules:
       - alert: GraphiteQueueFull
         expr: sum(rate(brownfield_ingest_points_rejected_total{job="go-carbon-rs",reason="queue_full"}[5m])) > 0

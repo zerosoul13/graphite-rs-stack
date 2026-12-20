@@ -326,6 +326,8 @@ jobs:
           docker compose -f compose.yaml -f compose.alerts.yaml ps -a > reports/alert-demo/diagnostics/compose-ps.txt 2>&1 || true
           docker compose -f compose.yaml -f compose.alerts.yaml logs --no-color --timestamps --tail=2000 > reports/alert-demo/diagnostics/container-logs.txt 2>&1 || true
           curl -fsS "http://127.0.0.1:9090/api/v1/alerts" > reports/alert-demo/diagnostics/prometheus-alerts.json 2>&1 || true
+          curl -fsS "http://127.0.0.1:9090/api/v1/targets?state=active" > reports/alert-demo/diagnostics/prometheus-targets.json 2>&1 || true
+          curl -fsS "http://127.0.0.1:9090/api/v1/rules?type=alert" > reports/alert-demo/diagnostics/prometheus-rules.json 2>&1 || true
           curl -fsS "http://127.0.0.1:9093/api/v2/alerts" > reports/alert-demo/diagnostics/alertmanager-alerts.json 2>&1 || true
       - name: Stop stack with alerting overlay
         if: always()
