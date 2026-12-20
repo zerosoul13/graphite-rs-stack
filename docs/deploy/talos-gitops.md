@@ -34,7 +34,7 @@ use the teardown steps in `talos-observability-stack/docs/GITOPS.md`.
 | Pinned ArgoCD, root app-of-apps, AppProjects, sync waves, auto-sync proof | G2 (BRO-194) | `talos-observability-stack/infrastructure/gitops/`, `scripts/bootstrap-argocd.sh`, `scripts/verify-gitops.sh`, `scripts/prove-gitops-sync.sh` |
 | Image build/push CI and digest propagation to Git | G3 (BRO-195) | `graphite-rs-stack` publish workflow + digest values file `deploy/k8s/overlays/local/images.env` on `main`, with `scripts/gitops_images.py` able to update a Kustomize `images:` block in `deploy/k8s/overlays/local/kustomization.yaml`; use `--digest-file` below to match the file that actually changes |
 | Kubernetes manifests for the stack services | G4 (BRO-196) | `graphite-rs-stack/deploy/k8s/base/` + root `deploy/kustomization.yaml` (standalone 8 services) and opt-in GitOps overlay `deploy/k8s/overlays/local` (six stack workloads; stack-local Prometheus/Grafana removed per G5), synced by the `graphite-stack` Application into namespace `graphite` |
-| Alloy operator discovery/scrape and cluster Grafana dashboards | G5 (BRO-197) | `talos-observability-stack` + dashboards in `graphite-rs-stack`; Prometheus only |
+| Alloy operator discovery/scrape and cluster Grafana dashboards | G5 (BRO-197) | `talos-observability-stack/docs/STACK-OBSERVABILITY.md` (PR #2) + `graphite-rs-stack/deploy/grafana/dashboards/`; Alloy scrapes `graphite` services `ingest:9100`, `carbon-relay:9110`, `graphite-api:9112`, `graphite-web-exporter:9113`, `clickhouse:9363`; platform Grafana provisions `graphite-golden`, `stack-health`, `clickhouse-incoming`, `system-health`; Prometheus only |
 | End-to-end demo, runbook, rollback verification | G6 (BRO-198) | this document, `scripts/gitops_demo.py`, `tests/test_gitops_demo.py` |
 
 The GitOps contract between `talos-observability-stack` and this repository is
@@ -46,7 +46,7 @@ fixed by the `graphite` AppProject / `graphite-stack` Application:
 | Repository / revision | `https://github.com/zerosoul13/graphite-rs-stack.git` @ `main` |
 | Path | `deploy/k8s/overlays/local` (Kustomize overlay over `deploy/k8s/base`) |
 | Destination | namespace `graphite` (`CreateNamespace=true`) |
-| Secret prerequisite | pre-create `graphite-secrets` in `graphite` (ArgoCD does not create it); also mirror `monitoring/clickhouse-grafana` secret for the platform Grafana ClickHouse panels |
+| Secret prerequisite | pre-create `graphite-secrets` in `graphite` (ArgoCD does not create it); the platform Grafana ClickHouse Incoming Data dashboard also expects optional Secret `clickhouse-grafana` (`password`) in `monitoring` |
 | Sync policy | automated sync, `prune: true`, `selfHeal: true` (wave `1`) |
 
 The platform observability Application (`platform-observability`, project
@@ -55,6 +55,43 @@ The platform observability Application (`platform-observability`, project
 teardown commands are in `talos-observability-stack/docs/GITOPS.md`; the
 cross-repo status note is in [`docs/gitops.md`](../gitops.md) (added with
 G2/BRO-194).
+
+### Observability in Kubernetes mode (G5)
+
+G5's Alloy wiring and dashboard contract is documented in
+`talos-observability-stack/docs/STACK-OBSERVABILITY.md` (G5 PR #2, stacked on
+the G1 bootstrap PR #1). In Kubernetes mode:
+
+- the Alloy operator scrapes the `graphite` namespace Services by name/port
+  (`ingest:9100`, `carbon-relay:9110`, `graphite-api:9112`,
+  `graphite-web-exporter:9113`, `clickhouse:9363`) into cluster Prometheus
+  with the contract job labels;
+- platform Grafana provisions `graphite-golden`, `stack-health`,
+  `clickhouse-incoming`, and `system-health`;
+- the ClickHouse Incoming Data dashboard reads the optional Secret
+  `clickhouse-grafana` key `password` in namespace `monitoring`. Without it
+  Grafana still starts and provisions the dashboards, but ClickHouse panels
+  cannot authenticate:
+
+  ```bash
+  kubectl -n monitoring create secret generic clickhouse-grafana \
+    --from-literal=password="$CLICKHOUSE_GRAFANA_PASSWORD"
+  ```
+
+Host-run G5 acceptance commands, from `talos-observability-stack` after the
+stack is synced (live evidence has not been run in the agent sandbox):
+
+```bash
+make verify-stack-observability
+make evidence-stack-observability   # writes reports/k8s-stack-observability-evidence.json
+```
+
+`make verify-stack-observability` checks the Alloy scrape config, Prometheus
+`up`/contract series, Grafana health and the four provisioned dashboard UIDs,
+and that no stack-local Prometheus/Grafana/Alloy pods exist in `graphite`.
+`make evidence-stack-observability` drives load and captures the dashboard
+evidence JSON. Treat the wiring as live-proven only after that host evidence
+exists.
 
 ## Prerequisites
 
@@ -141,7 +178,9 @@ python3 scripts/gitops_demo.py capture \
   --digest-file deploy/k8s/overlays/local/images.env \
   --prometheus-url http://127.0.0.1:9090 \
   --grafana-url http://127.0.0.1:3000 \
+  --grafana-dashboard graphite-golden \
   --grafana-dashboard stack-health \
+  --grafana-dashboard clickhouse-incoming \
   --grafana-dashboard system-health \
   --output reports/gitops/before.json
 ```
@@ -155,7 +194,9 @@ Before/after evidence records:
   immutable `imageID` digest;
 - the latest commit touching the GitOps digest file;
 - Prometheus `up` query results (plus any `--prometheus-query` you add);
-- Grafana dashboard presence for the configured dashboard UIDs.
+- Grafana dashboard presence for the configured dashboard UIDs (defaults:
+  `graphite-golden`, `stack-health`, `clickhouse-incoming`, `system-health`,
+  matching G5's provisioned platform dashboards).
 
 ### 3. Push the change and let CI publish the new digest
 
@@ -268,11 +309,14 @@ manually.
 ### What "visible in Grafana" means here
 
 The script proves Grafana visibility structurally: Grafana's API reports the
-provisioned stack dashboards (default UIDs `stack-health`, `system-health`) and
-Prometheus answers the configured queries (default `up`) after the rollout. For
-a live demo, also capture the dashboard URL/screenshot and the Prometheus
-target/container metrics for the new pod, and attach them to the evidence
-record. If G5 adds a more specific rollout metric, pass it with
+G5-provisioned dashboards (default UIDs `graphite-golden`, `stack-health`,
+`clickhouse-incoming`, `system-health`; see
+`talos-observability-stack/docs/STACK-OBSERVABILITY.md`) and Prometheus answers
+the configured queries (default `up`) after the rollout. For a live demo, also
+capture the dashboard URL/screenshot and the Prometheus per-job/container
+metrics for the new pod, and attach them to the evidence record together with
+G5's `make verify-stack-observability` and `make evidence-stack-observability`
+output. If G5 adds a more specific rollout metric, pass it with
 `--prometheus-query '<PromQL>'`.
 
 ## Re-verifying `make demo` (Compose) unchanged
@@ -319,6 +363,9 @@ host-specific evidence) alongside:
 - `loop.md` / `loop.json` (`status: passed`);
 - `rollback.md` / `rollback.json` (`status: passed`);
 - Grafana dashboard screenshot/URL and Prometheus query output;
+- G5 host acceptance output: `make verify-stack-observability` and
+  `reports/k8s-stack-observability-evidence.json` from
+  `make evidence-stack-observability` in `talos-observability-stack`;
 - the `make demo` Compose log / CI run URL.
 
 ## Troubleshooting
@@ -342,8 +389,12 @@ host-specific evidence) alongside:
   check `make gitops-verify` in `talos-observability-stack`.
 - **`wait-loop` fails on observability checks:** confirm both port-forwards are
   running and Grafana uses the default `admin`/`admin` credentials (override
-  with `--grafana-user` / `--grafana-password`), and that the dashboard UIDs
-  match the provisioned ones (`--grafana-dashboard`).
+  with `--grafana-user` / `--grafana-password`); run
+  `make verify-stack-observability` in `talos-observability-stack`; confirm the
+  dashboard UIDs match G5's provisioned set (`graphite-golden`, `stack-health`,
+  `clickhouse-incoming`, `system-health`), create Secret
+  `monitoring/clickhouse-grafana` if the ClickHouse dashboard should
+  authenticate, and override UIDs with `--grafana-dashboard` when needed.
 - **Rollback cannot find a commit:** pass `--digest-file` matching the file G3
   actually updates, or pass `--commit <sha>` explicitly. Do not run `run` from a
   dirty checkout — `git revert` refuses to touch unrelated changes.
@@ -358,6 +409,9 @@ host-specific evidence) alongside:
   Compose deployment remains the default and is unchanged.
 - The scripts and unit tests in this change are hermetically verified; the live
   host/cluster push-to-sync and rollback runs must be executed on a host with
-  Docker + `talosctl` + `kubectl` and their exact output attached. Do not
-  report them as demonstrated until that host evidence exists.
+  Docker + `talosctl` + `kubectl` and their exact output attached. The G5
+  observability acceptance commands (`make verify-stack-observability`,
+  `make evidence-stack-observability`) are likewise host-run only and have not
+  been executed in the agent sandbox. Do not report either as demonstrated
+  until that host evidence exists.
 - No drop-in or proof-capability statuses change under this workstream.

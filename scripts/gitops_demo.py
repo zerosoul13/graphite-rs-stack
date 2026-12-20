@@ -38,7 +38,12 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tupl
 
 DEFAULT_NAMESPACE = "graphite"
 DEFAULT_ARGOCD_NAMESPACE = "argocd"
-DEFAULT_GRAFANA_DASHBOARDS = ("stack-health", "system-health")
+DEFAULT_GRAFANA_DASHBOARDS = (
+    "graphite-golden",
+    "stack-health",
+    "clickhouse-incoming",
+    "system-health",
+)
 DEFAULT_PROMETHEUS_QUERIES = ("up",)
 DEFAULT_GRAFANA_USER = "admin"
 DEFAULT_GRAFANA_PASSWORD = "admin"

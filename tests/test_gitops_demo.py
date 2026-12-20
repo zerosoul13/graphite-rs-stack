@@ -264,9 +264,21 @@ def _observability_server():
             assert headers.get("authorization", "").startswith("Basic ")
             return 200, [
                 {
+                    "uid": "graphite-golden",
+                    "title": "Graphite Golden Signals",
+                    "url": "/d/graphite-golden/graphite-golden",
+                    "folderTitle": "Brownfield",
+                },
+                {
                     "uid": "stack-health",
                     "title": "Brownfield Stack Health",
                     "url": "/d/stack-health/stack-health",
+                    "folderTitle": "Brownfield",
+                },
+                {
+                    "uid": "clickhouse-incoming",
+                    "title": "ClickHouse Incoming Data",
+                    "url": "/d/clickhouse-incoming/clickhouse-incoming",
                     "folderTitle": "Brownfield",
                 },
                 {
@@ -333,7 +345,9 @@ def _snapshot(
         snapshot["grafana"] = {
             "url": "http://127.0.0.1:3000",
             "dashboards": {
+                "graphite-golden": {"title": "Graphite Golden Signals"},
                 "stack-health": {"title": "Brownfield Stack Health"},
+                "clickhouse-incoming": {"title": "ClickHouse Incoming Data"},
                 "system-health": {"title": "Brownfield System Health Overview"},
             },
             "errors": [],
@@ -526,9 +540,14 @@ class GitOpsDemoTests(unittest.TestCase):
             [DIGEST_B],
         )
         self.assertEqual(snapshot["prometheus"]["queries"]["up"]["series_count"], 1)
+        self.assertIn("graphite-golden", snapshot["grafana"]["dashboards"])
         self.assertIn("stack-health", snapshot["grafana"]["dashboards"])
+        self.assertIn("clickhouse-incoming", snapshot["grafana"]["dashboards"])
         self.assertIn("system-health", snapshot["grafana"]["dashboards"])
         self.assertFalse(snapshot["grafana"]["dashboards"]["stack-health"].get("missing"))
+        self.assertFalse(
+            snapshot["grafana"]["dashboards"]["clickhouse-incoming"].get("missing")
+        )
 
     def test_capture_snapshot_records_missing_grafana_dashboard(self) -> None:
         module = _load_module("gitops_demo")
