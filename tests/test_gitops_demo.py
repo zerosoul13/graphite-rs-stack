@@ -95,7 +95,7 @@ def _apps_payload(
     revision: str,
     sync: str = "Synced",
     health: str = "Healthy",
-    namespace: str = "graphite",
+    namespace: str = "brownfield-graphite",
 ) -> Dict[str, Any]:
     return {
         "apiVersion": "argoproj.io/v1alpha1",
@@ -297,7 +297,7 @@ def _snapshot(
         "schema": 1,
         "kind": "gitops-snapshot",
         "captured_at": "2026-12-20T20:10:00Z",
-        "namespace": "graphite",
+        "namespace": "brownfield-graphite",
         "argocd_namespace": "argocd",
         "argocd": module.summarize_argocd(
             _apps_payload(revision=revision, sync=sync, health=health)
@@ -511,7 +511,7 @@ class GitOpsDemoTests(unittest.TestCase):
             snapshot = module.capture_snapshot(
                 runner=runner,
                 kubectl=["kubectl"],
-                namespace="graphite",
+                namespace="brownfield-graphite",
                 argocd_namespace="argocd",
                 prometheus_url=url,
                 grafana_url=url,
@@ -520,7 +520,7 @@ class GitOpsDemoTests(unittest.TestCase):
         self.assertIn("applications.argoproj.io", seen[0])
         self.assertIn("argocd", seen[0])
         self.assertIn("pods", seen[1])
-        self.assertIn("graphite", seen[1])
+        self.assertIn("brownfield-graphite", seen[1])
         self.assertEqual(
             module.service_digests(snapshot["containers"], "graphite-api"),
             [DIGEST_B],
@@ -556,7 +556,7 @@ class GitOpsDemoTests(unittest.TestCase):
 
         def handler(argv: List[str]):
             if "namespace" in argv and "applications.argoproj.io" not in argv:
-                return {"metadata": {"name": "graphite"}}
+                return {"metadata": {"name": argv[3] if len(argv) > 3 else "brownfield-graphite"}}
             if "applications.argoproj.io" in argv:
                 return _apps_payload(revision="abc1234")
             raise AssertionError(f"unexpected kubectl command: {argv}")
@@ -565,7 +565,7 @@ class GitOpsDemoTests(unittest.TestCase):
         report = module.preflight_checks(
             runner=runner,
             kubectl=["kubectl"],
-            namespace="graphite",
+            namespace="brownfield-graphite",
             argocd_namespace="argocd",
             gitops_repo=None,
             which=lambda name: f"/usr/bin/{name}",
@@ -578,13 +578,13 @@ class GitOpsDemoTests(unittest.TestCase):
         def handler(argv: List[str]):
             if "applications.argoproj.io" in argv:
                 return {"items": []}
-            return {"metadata": {"name": "graphite"}}
+            return {"metadata": {"name": argv[3] if len(argv) > 3 else "brownfield-graphite"}}
 
         runner = FakeRunner(kubectl_handler=handler)
         report = module.preflight_checks(
             runner=runner,
             kubectl=["kubectl"],
-            namespace="graphite",
+            namespace="brownfield-graphite",
             argocd_namespace="argocd",
             gitops_repo=None,
             which=lambda name: f"/usr/bin/{name}",
@@ -770,6 +770,7 @@ class GitOpsDemoTests(unittest.TestCase):
             "Prometheus",
             "no Mimir",
             "gitops_demo.py",
+            "brownfield-graphite",
         ):
             self.assertIn(needle, docs)
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
