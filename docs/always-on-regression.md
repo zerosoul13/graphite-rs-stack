@@ -112,7 +112,7 @@ record the injected payloads in their evidence. A green run files nothing.
 ## Prometheus alert rules and auto-filed defects
 
 Rules: [`deploy/prometheus/alerts.yml`](../deploy/prometheus/alerts.yml),
-evaluated by Prometheus every 15s (`rule_files: /etc/prometheus/alerts.yml`,
+evaluated by Prometheus every 5s (`rule_files: /etc/prometheus/alerts.yml`,
 mounted by `compose.yaml`).
 
 | Alert | Golden signal | Expression (summary) | Severity | Routing |
