@@ -9,7 +9,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
-- Refreshed `GRAPHITE_API_REF` to `graphite-api-rs` main `879a149` (BRO-212):
+- Refreshed `GRAPHITE_API_REF` to `graphite-api-rs` main `fb6a846` (BRO-212;
+  code fix `879a149` plus docs-only proof-date re-verification):
   broad-wildcard `/render` queries now push a superset regex predicate into
   ClickHouse (`match(metric, {f0:String})`) instead of sending one `param_mN`
   per matched series, chunk exact-name fetches at 400 params, and use a
