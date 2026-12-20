@@ -32,7 +32,7 @@ use the teardown steps in `talos-observability-stack/docs/GITOPS.md`.
 | --- | --- | --- |
 | Talos cluster, pinned platform images, idempotent bootstrap | G1 (BRO-193) | `talos-observability-stack` (`make bootstrap`, `make verify`) |
 | Pinned ArgoCD, root app-of-apps, AppProjects, sync waves, auto-sync proof | G2 (BRO-194) | `talos-observability-stack/infrastructure/gitops/`, `scripts/bootstrap-argocd.sh`, `scripts/verify-gitops.sh`, `scripts/prove-gitops-sync.sh` |
-| Image build/push CI and digest propagation to Git | G3 (BRO-195) | `graphite-rs-stack` publish workflow + digest values file `deploy/k8s/overlays/local/images.env` on `main`, with `scripts/gitops_images.py` able to update a Kustomize `images:` block in `deploy/k8s/overlays/local/kustomization.yaml`; use `--digest-file` below to match the file that actually changes |
+| Image build/push CI and digest propagation to Git | G3 (BRO-195) | `graphite-rs-stack` publish workflow + digest values file `deploy/k8s/overlays/local/images.env` on `main`; G4's overlay consumes it through ConfigMap `gitops-images` + Kustomize replacements (`docs/gitops-image-publishing.md`) |
 | Kubernetes manifests for the stack services | G4 (BRO-196) | `graphite-rs-stack/deploy/k8s/base/` + root `deploy/kustomization.yaml` (standalone 8 services) and opt-in GitOps overlay `deploy/k8s/overlays/local` (six stack workloads; stack-local Prometheus/Grafana removed per G5), synced by the `graphite-stack` Application into namespace `graphite` |
 | Alloy operator discovery/scrape and cluster Grafana dashboards | G5 (BRO-197) | `talos-observability-stack/docs/STACK-OBSERVABILITY.md` (PR #2) + `graphite-rs-stack/deploy/grafana/dashboards/`; Alloy scrapes `graphite` services `ingest:9100`, `carbon-relay:9110`, `graphite-api:9112`, `graphite-web-exporter:9113`, `clickhouse:9363`; platform Grafana provisions `graphite-golden`, `stack-health`, `clickhouse-incoming`, `system-health`; Prometheus only |
 | End-to-end demo, runbook, rollback verification | G6 (BRO-198) | this document, `scripts/gitops_demo.py`, `tests/test_gitops_demo.py` |
@@ -52,9 +52,10 @@ fixed by the `graphite` AppProject / `graphite-stack` Application:
 The platform observability Application (`platform-observability`, project
 `platform`) is wave `0` and syncs `infrastructure/observability` into
 `monitoring`. The full ArgoCD layout, sync-wave order, AppProject rules, and
-teardown commands are in `talos-observability-stack/docs/GITOPS.md`; the
-cross-repo status note is in [`docs/gitops.md`](../gitops.md) (added with
-G2/BRO-194).
+teardown commands are in `talos-observability-stack/docs/GITOPS.md`; the G2
+cross-repo status note is `docs/gitops.md` (BRO-194, PR #160). See
+[`docs/k8s.md`](../k8s.md) for the standalone Kubernetes packaging, overlay
+paths, and local secrets flow.
 
 ### Observability in Kubernetes mode (G5)
 
@@ -76,6 +77,8 @@ the G1 bootstrap PR #1). In Kubernetes mode:
   ```bash
   kubectl -n monitoring create secret generic clickhouse-grafana \
     --from-literal=password="$CLICKHOUSE_GRAFANA_PASSWORD"
+  # or, from the graphite-rs-stack checkout (reads local values, prints nothing):
+  # make k8s-observability-secret
   ```
 
 Host-run G5 acceptance commands, from `talos-observability-stack` after the
@@ -107,15 +110,32 @@ On the host that will run the local demo:
   the script to push the rollback commit.
 
 > **Bootstrap order matters:** run the default `make bootstrap` first so the
-> Grafana Alloy operator and its `Alloy` CRDs exist; then install ArgoCD. The
-> Graphite `graphite-stack` Application only becomes Healthy after G4's
-> `deploy/k8s/overlays/local` path exists on `main`, the `graphite-secrets`
-> Secret exists in namespace `graphite`, and G3's digest updates are applied to
-> the overlay's Kustomize `images:` block.
+> Grafana Alloy operator and its `Alloy` CRDs exist; then pre-create the
+> Graphite namespace/Secret; then install ArgoCD. G4's
+> `deploy/k8s/overlays/local` path is already on `main`; the `graphite-stack`
+> Application becomes Healthy once the `graphite-secrets` Secret exists in
+> namespace `graphite` (ArgoCD does not create it) and the images are pullable.
+> G3 digest commits update `deploy/k8s/overlays/local/images.env`, which the
+> overlay consumes through ConfigMap `gitops-images` + Kustomize replacements.
 
 ## Bootstrap
 
-From a clean checkout of `zerosoul13/talos-observability-stack`:
+Prerequisite secrets are created from a `graphite-rs-stack` checkout (ArgoCD
+does not create `graphite-secrets`; it is never committed or printed). This
+matches the flow in [`docs/k8s.md`](../k8s.md):
+
+```bash
+cd graphite-rs-stack
+./scripts/k8s.sh secrets            # writes deploy/k8s/.local-secrets.env (0600)
+kubectl create namespace graphite --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n graphite create secret generic graphite-secrets \
+  --from-env-file=deploy/k8s/.local-secrets.env \
+  --dry-run=client -o yaml | kubectl apply -f -
+# Optional: confirm the GitOps overlay renders locally before ArgoCD syncs it
+kubectl kustomize deploy/k8s/overlays/local | grep -E 'name: gitops-images|image:'
+```
+
+Then, from a clean checkout of `zerosoul13/talos-observability-stack`:
 
 ```bash
 make bootstrap            # Talos cluster + Prometheus/Loki/Grafana + Alloy
@@ -370,17 +390,17 @@ host-specific evidence) alongside:
 
 ## Troubleshooting
 
-- **`graphite-stack` is OutOfSync with a missing path:** G4's root
-  `deploy/kustomization.yaml` is not on `main` yet, or the digest commit has
-  not been pushed. Check `kubectl -n argocd get application graphite-stack -o yaml`
-  and the repository path.
+- **`graphite-stack` is OutOfSync with missing resources:** confirm the
+  `graphite-stack` Application points at path `deploy/k8s/overlays/local` on
+  `main` (G2 contract) and that the digest commit was pushed. Check
+  `kubectl -n argocd get application graphite-stack -o yaml`.
 - **ArgoCD is Synced to a new revision but pods did not roll:** the digest
-  commit changed `images.env` but the Kustomize overlay ArgoCD renders does not
-  consume that value (G4's `deploy/k8s/overlays/local/kustomization.yaml`
-  `images:` block must be updated with immutable `digest:` values by G3, not
-  only the `images.env` ledger). Confirm
-  `kubectl -n graphite get deployment graphite-api -o jsonpath='{.spec.template.spec.containers[0].image}'`
-  changes. Check the G3/G4 contract before demoing the rolling update.
+  commit should have changed `deploy/k8s/overlays/local/images.env`, which the
+  overlay maps into each Deployment via ConfigMap `gitops-images` and Kustomize
+  replacements. Confirm the rendered image changed with
+  `kubectl kustomize deploy/k8s/overlays/local | grep image:` and
+  `kubectl -n graphite get deployment graphite-api -o jsonpath='{.spec.template.spec.containers[0].image}'`.
+  Check the G3/G4 contract before demoing the rolling update.
 - **Pods are `ImagePullBackOff`:** GHCR images are public under `zerosoul13`;
   confirm the digest in the GitOps values file matches the published package
   and that the local cluster can reach `ghcr.io`.

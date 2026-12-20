@@ -612,6 +612,79 @@ class GitOpsDemoTests(unittest.TestCase):
         checks = {check["id"]: check for check in report["checks"]}
         self.assertEqual(checks["argocd-apps"]["status"], "failed")
 
+    def test_preflight_checks_gitops_repo_overlay_and_digest_contract(self) -> None:
+        module = _load_module("gitops_demo")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            repo = Path(temp_dir)
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
+            subprocess.run(
+                ["git", "config", "user.email", "demo@example.com"],
+                cwd=repo,
+                check=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "Demo"], cwd=repo, check=True
+            )
+            overlay = repo / "deploy" / "k8s" / "overlays" / "local"
+            overlay.mkdir(parents=True)
+            (overlay / "kustomization.yaml").write_text(
+                "namespace: graphite\nresources: []\n", encoding="utf-8"
+            )
+            digest_file = overlay / "images.env"
+            digest_file.write_text(
+                "GRAPHITE_API_IMAGE=ghcr.io/zerosoul13/graphite-api-rs@"
+                + DIGEST_A
+                + "\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(
+                ["git", "commit", "-q", "-m", "chore: initial digests"],
+                cwd=repo,
+                check=True,
+            )
+
+            def handler(argv: List[str]):
+                if "applications.argoproj.io" in argv:
+                    return _apps_payload(revision="abc1234")
+                return {
+                    "metadata": {"name": argv[3] if len(argv) > 3 else "graphite"}
+                }
+
+            runner = FakeRunner(
+                kubectl_handler=handler, real_runner=module.ToolRunner()
+            )
+            report = module.preflight_checks(
+                runner=runner,
+                kubectl=["kubectl"],
+                namespace="graphite",
+                argocd_namespace="argocd",
+                gitops_repo=str(repo),
+                digest_file=module.DEFAULT_DIGEST_FILE,
+                which=lambda name: f"/usr/bin/{name}",
+            )
+            self.assertEqual(report["status"], "passed", report)
+            checks = {check["id"]: check for check in report["checks"]}
+            self.assertEqual(checks["gitops-contract"]["status"], "passed")
+
+            digest_file.unlink()
+            missing_report = module.preflight_checks(
+                runner=runner,
+                kubectl=["kubectl"],
+                namespace="graphite",
+                argocd_namespace="argocd",
+                gitops_repo=str(repo),
+                digest_file=module.DEFAULT_DIGEST_FILE,
+                which=lambda name: f"/usr/bin/{name}",
+            )
+            self.assertEqual(missing_report["status"], "failed")
+            missing_checks = {
+                check["id"]: check for check in missing_report["checks"]
+            }
+            self.assertEqual(
+                missing_checks["gitops-contract"]["status"], "failed"
+            )
+
     def test_rollback_plan_uses_latest_digest_commit_and_detects_dirty_tree(self) -> None:
         module = _load_module("gitops_demo")
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -789,9 +862,46 @@ class GitOpsDemoTests(unittest.TestCase):
             "Prometheus",
             "no Mimir",
             "gitops_demo.py",
+            "images.env",
+            "gitops-images",
+            "graphite-secrets",
+            "k8s.md",
             "graphite",
         ):
             self.assertIn(needle, docs)
+        digest_path = ROOT / module.DEFAULT_DIGEST_FILE
+        self.assertTrue(digest_path.is_file(), digest_path)
+        entries: Dict[str, str] = {}
+        for line in digest_path.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            key, _, value = stripped.partition("=")
+            entries[key] = value
+        for key in (
+            "INGEST_IMAGE",
+            "CARBON_RELAY_IMAGE",
+            "GRAPHITE_API_IMAGE",
+            "GRAPHITE_WEB_IMAGE",
+            "GRAPHITE_WEB_EXPORTER_IMAGE",
+            "GRAFANA_IMAGE",
+        ):
+            self.assertIn(key, entries)
+            self.assertRegex(
+                entries[key],
+                r"^ghcr\.io/zerosoul13/[a-z0-9-]+@sha256:[0-9a-f]{64}$",
+            )
+        overlay_path = ROOT / module.DEFAULT_OVERLAY_DIR / "kustomization.yaml"
+        self.assertTrue(overlay_path.is_file(), overlay_path)
+        overlay = overlay_path.read_text(encoding="utf-8")
+        self.assertIn("namespace: graphite", overlay)
+        self.assertIn("name: gitops-images", overlay)
+        self.assertIn("images.env", overlay)
+        namespace = (
+            ROOT / "deploy" / "k8s" / "base" / "namespace.yaml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("name: graphite", namespace)
+        self.assertEqual(module.DEFAULT_NAMESPACE, "graphite")
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         self.assertIn("\ndemo: up verify\n", "\n" + makefile)
         self.assertIn("COMPOSE_FILES ?= -f compose.yaml", makefile)

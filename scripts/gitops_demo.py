@@ -48,6 +48,7 @@ DEFAULT_PROMETHEUS_QUERIES = ("up",)
 DEFAULT_GRAFANA_USER = "admin"
 DEFAULT_GRAFANA_PASSWORD = "admin"
 DEFAULT_DIGEST_FILE = "deploy/k8s/overlays/local/images.env"
+DEFAULT_OVERLAY_DIR = "deploy/k8s/overlays/local"
 EVIDENCE_SCHEMA = 1
 POD_DIGEST_PATTERN = re.compile(r"sha256:[0-9a-f]{64}")
 SHA_PATTERN = re.compile(r"^[0-9a-f]{7,40}$")
@@ -890,6 +891,7 @@ def preflight_checks(
     namespace: str,
     argocd_namespace: str,
     gitops_repo: Optional[str],
+    digest_file: Optional[str] = None,
     which: Callable[[str], Optional[str]] = shutil.which,
 ) -> Dict[str, Any]:
     checks: List[Dict[str, Any]] = []
@@ -958,6 +960,38 @@ def preflight_checks(
                     f"HEAD={git_state.get('head')}"
                     if ok else
                     "; ".join(git_state.get("errors") or ["missing HEAD"])
+                ),
+            }
+        )
+        contract_ok = ok
+        contract_errors: List[str] = []
+        if not ok and not git_state.get("head"):
+            contract_errors.extend(git_state.get("errors") or ["missing HEAD"])
+        overlay_path = Path(gitops_repo) / DEFAULT_OVERLAY_DIR / "kustomization.yaml"
+        if not overlay_path.is_file():
+            contract_ok = False
+            contract_errors.append(
+                f"missing overlay {DEFAULT_OVERLAY_DIR}/kustomization.yaml"
+            )
+        if digest_file:
+            digest_path = Path(gitops_repo) / digest_file
+            if not digest_path.is_file():
+                contract_ok = False
+                contract_errors.append(f"missing digest file {digest_file}")
+            elif not any(
+                line.strip() and not line.lstrip().startswith("#")
+                for line in digest_path.read_text(encoding="utf-8").splitlines()
+            ):
+                contract_ok = False
+                contract_errors.append(f"empty digest file {digest_file}")
+        checks.append(
+            {
+                "id": "gitops-contract",
+                "status": "passed" if contract_ok else "failed",
+                "detail": (
+                    f"overlay={DEFAULT_OVERLAY_DIR} digest_file={digest_file or 'n/a'}"
+                    if contract_ok else
+                    "; ".join(contract_errors)
                 ),
             }
         )
@@ -1338,6 +1372,7 @@ def main(
             namespace=config["namespace"],
             argocd_namespace=config["argocd_namespace"],
             gitops_repo=config["gitops_repo"],
+            digest_file=config["digest_file"],
         )
         if args.output:
             write_report(report, Path(args.output))
@@ -1507,6 +1542,7 @@ def main(
                 namespace=config["namespace"],
                 argocd_namespace=config["argocd_namespace"],
                 gitops_repo=config["gitops_repo"],
+                digest_file=config["digest_file"],
             )
             write_report(
                 preflight, evidence_dir / f"preflight-{stamp}.json"
