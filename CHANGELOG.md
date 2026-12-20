@@ -131,6 +131,20 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Image build/push CI and GitOps digest propagation (BRO-195):
+  `publish-images.yml` builds and pushes the stack-owned `graphite-web`,
+  `graphite-web-exporter`, and custom Grafana images on relevant `main` pushes,
+  `v*` tags, and dispatch; component repositories publish `go-carbon-rs`
+  (`ingest`), `carbon-relay-rs` (`carbon-relay`), and `graphite-api-rs`
+  (`graphite-api`) images on `main`/tags via the pinned reusable
+  `publish-component-image.yml`. Each publish commits the immutable image
+  digest to `deploy/k8s/overlays/local/images.env` and the G4 kustomize
+  `images:` block on `main` (`scripts/gitops_images.py`), so ArgoCD can sync a
+  new digest after a merge. Refreshed `GO_CARBON_RS_REF`, `CARBON_RELAY_REF`,
+  and `GRAPHITE_API_REF` to the merged component mains `c386dab`, `da41fec`,
+  and `4b646ca` (CI-only component changes; no binary behaviour change).
+  Compose stays the default and unchanged; no proof or capability status was
+  upgraded.
 - CI gates the documented one-command quickstart: `rust-compose` runs
   `make demo COMPOSE="docker compose"` from a clean checkout, asserts the selected
   Compose provider line, the six `PASS` sections, and `Verification passed.` via

@@ -35,9 +35,12 @@ GRAPHITE_WEB_EXPORTER_IMAGE=ghcr.io/zerosoul13/graphite-web-exporter@sha256:<dig
 GRAFANA_IMAGE=ghcr.io/zerosoul13/grafana@sha256:<digest>
 ```
 
-`scripts/gitops_images.py` is the only writer. It supports the `.env` ledger
-and a kustomize `images:` block in `deploy/k8s/overlays/local/kustomization.yaml`
-if G4 pins digests there instead.
+`scripts/gitops_images.py` is the only writer. On every digest update it writes
+the `.env` ledger and, when the G4 overlay file exists, the kustomize `images:`
+block in `deploy/k8s/overlays/local/kustomization.yaml` (`name` stays the
+Compose image name, `newName` is `ghcr.io/zerosoul13/<image>`, `newTag` is
+replaced with `digest: sha256:...`). That keeps the ArgoCD-rendered Deployments
+on the new immutable digest while preserving the readable ledger G6 reads.
 
 ## Pipeline behavior
 
@@ -45,8 +48,9 @@ if G4 pins digests there instead.
   `graphite-rs-stack`): on a relevant push to `main`, a `v*` tag, or manual
   dispatch, builds `graphite-web`, `graphite-web-exporter`, and the custom
   Grafana image, pushes `:<tag-or-main>` plus an immutable `:sha-<commit>` tag,
-  and commits the resulting digests to `images.env` on `main`. The digest commit
-  carries `[skip ci]` and only touches `images.env`.
+  and commits the resulting digests to `images.env` plus the kustomize
+  `images:` block in `kustomization.yaml` on `main`. The digest commit carries
+  `[skip ci]` and only touches those two values files.
 - **Component images**: each component repository's `.github/workflows/publish-image.yml`
   calls the pinned reusable workflow
   `.github/workflows/publish-component-image.yml@<stack-sha>` on every push to
