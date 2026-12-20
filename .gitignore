@@ -9,3 +9,4 @@ proofs/lean/.lake/
 proofs/aeneas-lean/
 reports/ci/
 .adversarial/
+deploy/k8s/.local-secrets.env

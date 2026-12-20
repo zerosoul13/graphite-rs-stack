@@ -1,0 +1,55 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: brownfield-graphite
+
+resources:
+  - k8s/base/namespace.yaml
+  - k8s/base/clickhouse.yaml
+  - k8s/base/ingest.yaml
+  - k8s/base/carbon-relay.yaml
+  - k8s/base/graphite-api.yaml
+  - k8s/base/graphite-web.yaml
+  - k8s/base/graphite-web-exporter.yaml
+  - k8s/base/prometheus.yaml
+  - k8s/base/grafana.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: clickhouse-init
+    files:
+      - clickhouse/init/001-schema.sql
+      - clickhouse/init/002-grafana-user.sh
+  - name: clickhouse-config
+    files:
+      - clickhouse/config.d/listen.xml
+      - clickhouse/config.d/prometheus.xml
+  - name: go-carbon-config
+    files:
+      - go-carbon/go-carbon.conf
+      - go-carbon/storage-aggregation.conf
+      - go-carbon/storage-schemas.conf
+  - name: carbon-relay-config
+    files:
+      - carbon-relay/relay.ini
+  - name: graphite-config
+    files:
+      - graphite/dashboard.conf
+      - graphite/graphTemplates.conf
+      - graphite/local_settings.py
+  - name: prometheus-config
+    files:
+      - prometheus/alerts.yml
+      - prometheus/prometheus.yml
+  - name: grafana-provisioning
+    files:
+      - grafana/provisioning/dashboards/dashboards.yml
+      - grafana/provisioning/datasources/datasources.yml
+  - name: grafana-dashboards
+    files:
+      - grafana/dashboards/clickhouse-incoming.json
+      - grafana/dashboards/graphite-golden.json
+      - grafana/dashboards/stack-health.json
+      - grafana/dashboards/system-health.json
