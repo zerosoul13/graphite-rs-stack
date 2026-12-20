@@ -112,7 +112,6 @@ class KubernetesManifestTests(unittest.TestCase):
         canonical_root = ROOT / "deploy"
         copies = (
             "clickhouse/init/001-schema.sql",
-            "clickhouse/init/002-grafana-user.sh",
             "clickhouse/config.d/listen.xml",
             "clickhouse/config.d/prometheus.xml",
             "go-carbon/go-carbon.conf",
@@ -129,6 +128,11 @@ class KubernetesManifestTests(unittest.TestCase):
                 (BASE_DIR / "config" / rel).read_bytes(),
                 f"stale Kustomize config copy: {rel}",
             )
+        k8s_init_script = _text(BASE_DIR / "config" / "clickhouse" / "init" / "002-grafana-user.sh")
+        self.assertIn("CLICKHOUSE_GRAFANA_PASSWORD:?", k8s_init_script)
+        self.assertIn("CLICKHOUSE_PASSWORD:?", k8s_init_script)
+        self.assertNotIn("grafana-demo", k8s_init_script)
+        self.assertNotIn("brownfield-demo", k8s_init_script)
 
     def test_g5_service_discovery_names_and_exact_metrics_ports(self) -> None:
         expected_ports = {

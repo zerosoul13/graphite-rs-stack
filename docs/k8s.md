@@ -15,10 +15,13 @@ packaging is an opt-in deployment option for all eight stack services:
 The manifests live in `deploy/k8s/base/`, included by the root
 `deploy/kustomization.yaml`. The root generates the Prometheus/Grafana
 ConfigMaps directly from the existing `deploy/` files; the base kustomization
-generates the stack ConfigMaps from byte-identical copies under
-`deploy/k8s/base/config/` (Kustomize restricts generator file paths to the
-kustomization root, and `tests/test_k8s_packaging.py` fails if a copy drifts
-from its canonical `deploy/` file). The namespace is `graphite` (matching
+generates the stack ConfigMaps from copies under `deploy/k8s/base/config/`
+(Kustomize restricts generator file paths to the kustomization root, and
+`tests/test_k8s_packaging.py` fails if a copy drifts from its canonical
+`deploy/` file; the k8s `002-grafana-user.sh` copy is intentionally the one
+exception — it requires `CLICKHOUSE_PASSWORD` and
+`CLICKHOUSE_GRAFANA_PASSWORD` from `graphite-secrets` and has no demo fallback).
+The namespace is `graphite` (matching
 the G2 Argo CD Application, G3 digest values, and G5 platform observability
 contract). Optional persistence and NodePort overlays live in `k8s/overlays/`.
 
