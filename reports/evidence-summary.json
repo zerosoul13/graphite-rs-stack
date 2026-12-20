@@ -188,7 +188,7 @@
     "lean": "46308862542bb8988ba3035a4592f64e9c7eb42b656b1338525cdda221307c26",
     "reports": "364647d76b39e8626964f86ec724b28ac5f56fa6f3860ab842fd928eddd0c981"
   },
-  "generated_at": "2026-12-20T21:01:30Z",
+  "generated_at": "2026-12-20T21:03:58Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,

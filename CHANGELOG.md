@@ -138,9 +138,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   (`ingest`), `carbon-relay-rs` (`carbon-relay`), and `graphite-api-rs`
   (`graphite-api`) images on `main`/tags via the pinned reusable
   `publish-component-image.yml`. Each publish commits the immutable image
-  digest to `deploy/k8s/overlays/local/images.env` and the G4 kustomize
-  `images:` block on `main` (`scripts/gitops_images.py`), so ArgoCD can sync a
-  new digest after a merge. Refreshed `GO_CARBON_RS_REF`, `CARBON_RELAY_REF`,
+  digest to `deploy/k8s/overlays/local/images.env` on `main` (and, when a
+  kustomize overlay defines an `images:` block, its digest entries too;
+  `scripts/gitops_images.py`), so ArgoCD can sync a new digest after a merge. Refreshed `GO_CARBON_RS_REF`, `CARBON_RELAY_REF`,
   and `GRAPHITE_API_REF` to the merged component mains `c386dab`, `da41fec`,
   and `4b646ca`, then to `eca3a0e`, `a0e32ae`, and `f0fc535` after the pinned
   reusable-workflow update and release-prep commits (CI-only component

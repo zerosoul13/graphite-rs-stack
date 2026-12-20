@@ -36,11 +36,13 @@ GRAFANA_IMAGE=ghcr.io/zerosoul13/grafana@sha256:<digest>
 ```
 
 `scripts/gitops_images.py` is the only writer. On every digest update it writes
-the `.env` ledger and, when the G4 overlay file exists, the kustomize `images:`
-block in `deploy/k8s/overlays/local/kustomization.yaml` (`name` stays the
+the `.env` ledger. The G4 overlay consumes it through a `gitops-images`
+ConfigMap (`envs: [images.env]`) plus Kustomize replacements into each
+Deployment's container image. If a kustomize overlay instead pins images with
+an `images:` block, the same script updates those entries (`name` stays the
 Compose image name, `newName` is `ghcr.io/zerosoul13/<image>`, `newTag` is
-replaced with `digest: sha256:...`). That keeps the ArgoCD-rendered Deployments
-on the new immutable digest while preserving the readable ledger G6 reads.
+replaced with `digest: sha256:...`); it leaves overlays without an `images:`
+block untouched.
 
 ## Pipeline behavior
 
