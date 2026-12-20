@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-19T13:32:07Z",
-  "date": "2026-12-19",
-  "run_url": "https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50492509748",
-  "run_id": "50492509748",
-  "commit": "5a8b81ae6e2bb93394b0c60f1c3fc7a34cb84821",
-  "overall": "pass",
+  "generated_at": "2026-12-20T13:41:40Z",
+  "date": "2026-12-20",
+  "run_url": "https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50631528789",
+  "run_id": "50631528789",
+  "commit": "288f5bb121dcafa59b10f9b1547309d2bcfe6be9",
+  "overall": "regression",
   "regression": false,
-  "pin_mismatch": false,
+  "pin_mismatch": true,
   "upstream_drift": false,
-  "needs_attention": false,
-  "issue_title": "[drift-watch] Nightly drift watch passed on 2026-12-19",
+  "needs_attention": true,
+  "issue_title": "[drift-watch] Nightly regression on 2026-12-20: component-pins",
   "checks": [
     {
       "id": "reference-graphite",
@@ -145,21 +145,21 @@
         "commit": "e1c18bebf9f7c59ee2d092e34e6d8d3252fc4478"
       },
       "log_excerpt": [
-        "test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.77s",
+        "test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.91s",
         "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
         "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s",
-        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.91s",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 199.77s",
-        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.54s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.03s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 199.68s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.75s",
         "test witness_connection_thread_scaling_differs ... ok",
         "test witness_outage_burst_intake_differs ... ok",
-        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.67s",
-        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.29s",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.36s",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.33s",
-        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.24s",
-        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.01s",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.74s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.30s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.69s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.39s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.29s",
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.11s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
       ]
     },
@@ -232,14 +232,23 @@
       "kind": "component-pins",
       "label": "Component pin freshness (reviewed component mains)",
       "report_file": "component-pins.json",
-      "status": "passed",
-      "error": null,
+      "status": "failed",
+      "error": "carbon-relay-rs: stale pin: docker/carbon-relay.Dockerfile:CARBON_RELAY_REF=6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b is 3 commit(s) behind reviewed main (d4f1bf9cf33e599a177b3062fc5e4524d5ef9c2f); update the pin to d4f1bf9cf33e599a177b3062fc5e4524d5ef9c2f and refresh the proof wall; go-carbon-rs: stale pin: docker/go-carbon-rs.Dockerfile:GO_CARBON_RS_REF=f04446db42badd8ca1b1602763907fd29e3c05a7 is 3 commit(s) behind reviewed main (15ffb0eee43cff757da46c61ef0bfd30292b1cf2); update the pin to 15ffb0eee43cff757da46c61ef0bfd30292b1cf2 and refresh the proof wall",
       "summary": {
-        "status": "ok",
-        "errors": 0,
+        "status": "failed",
+        "errors": 2,
         "checks": 3
       },
-      "diffs": []
+      "diffs": [
+        {
+          "kind": "pin",
+          "message": "carbon-relay-rs: stale pin: docker/carbon-relay.Dockerfile:CARBON_RELAY_REF=6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b is 3 commit(s) behind reviewed main (d4f1bf9cf33e599a177b3062fc5e4524d5ef9c2f); update the pin to d4f1bf9cf33e599a177b3062fc5e4524d5ef9c2f and refresh the proof wall"
+        },
+        {
+          "kind": "pin",
+          "message": "go-carbon-rs: stale pin: docker/go-carbon-rs.Dockerfile:GO_CARBON_RS_REF=f04446db42badd8ca1b1602763907fd29e3c05a7 is 3 commit(s) behind reviewed main (15ffb0eee43cff757da46c61ef0bfd30292b1cf2); update the pin to 15ffb0eee43cff757da46c61ef0bfd30292b1cf2 and refresh the proof wall"
+        }
+      ]
     },
     {
       "id": "adversarial",

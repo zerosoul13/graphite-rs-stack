@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-20T13:30:55Z",
+  "policy": "/home/runner/work/graphite-rs-stack/graphite-rs-stack/component-pins.json",
+  "status": "failed",
+  "errors": [
+    "carbon-relay-rs: stale pin: docker/carbon-relay.Dockerfile:CARBON_RELAY_REF=6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b is 3 commit(s) behind reviewed main (d4f1bf9cf33e599a177b3062fc5e4524d5ef9c2f); update the pin to d4f1bf9cf33e599a177b3062fc5e4524d5ef9c2f and refresh the proof wall",
+    "go-carbon-rs: stale pin: docker/go-carbon-rs.Dockerfile:GO_CARBON_RS_REF=f04446db42badd8ca1b1602763907fd29e3c05a7 is 3 commit(s) behind reviewed main (15ffb0eee43cff757da46c61ef0bfd30292b1cf2); update the pin to 15ffb0eee43cff757da46c61ef0bfd30292b1cf2 and refresh the proof wall"
+  ],
+  "checks": [
+    {
+      "component": "carbon-relay-rs",
+      "repo": "zerosoul13/carbon-relay-rs",
+      "dockerfile": "docker/carbon-relay.Dockerfile",
+      "arg": "CARBON_RELAY_REF",
+      "reviewed_ref": "main",
+      "pin": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b",
+      "reviewed_commit": "d4f1bf9cf33e599a177b3062fc5e4524d5ef9c2f",
+      "commits_behind": 3,
+      "status": "stale",
+      "detail": "stale pin: docker/carbon-relay.Dockerfile:CARBON_RELAY_REF=6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b is 3 commit(s) behind reviewed main (d4f1bf9cf33e599a177b3062fc5e4524d5ef9c2f); update the pin to d4f1bf9cf33e599a177b3062fc5e4524d5ef9c2f and refresh the proof wall"
+    },
+    {
+      "component": "go-carbon-rs",
+      "repo": "zerosoul13/go-carbon-rs",
+      "dockerfile": "docker/go-carbon-rs.Dockerfile",
+      "arg": "GO_CARBON_RS_REF",
+      "reviewed_ref": "main",
+      "pin": "f04446db42badd8ca1b1602763907fd29e3c05a7",
+      "reviewed_commit": "15ffb0eee43cff757da46c61ef0bfd30292b1cf2",
+      "commits_behind": 3,
+      "status": "stale",
+      "detail": "stale pin: docker/go-carbon-rs.Dockerfile:GO_CARBON_RS_REF=f04446db42badd8ca1b1602763907fd29e3c05a7 is 3 commit(s) behind reviewed main (15ffb0eee43cff757da46c61ef0bfd30292b1cf2); update the pin to 15ffb0eee43cff757da46c61ef0bfd30292b1cf2 and refresh the proof wall"
+    },
+    {
+      "component": "graphite-api-rs",
+      "repo": "zerosoul13/graphite-api-rs",
+      "dockerfile": "docker/graphite-api.Dockerfile",
+      "arg": "GRAPHITE_API_REF",
+      "reviewed_ref": "main",
+      "pin": "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd",
+      "reviewed_commit": "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd",
+      "commits_behind": 0,
+      "status": "fresh",
+      "detail": "docker/graphite-api.Dockerfile: GRAPHITE_API_REF=1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd matches reviewed main (1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd)"
+    }
+  ]
+}

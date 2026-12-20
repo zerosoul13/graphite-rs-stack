@@ -1,0 +1,1 @@
+[drift-watch] Nightly regression on 2026-12-20: component-pins

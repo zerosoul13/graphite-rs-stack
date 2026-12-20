@@ -1,0 +1,231 @@
+   Compiling libc v0.2.191
+   Compiling snap v1.1.2
+   Compiling find-msvc-tools v0.1.18
+   Compiling shlex v2.0.1
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling dunce v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling pkg-config v0.3.34
+   Compiling version_check v0.9.5
+   Compiling serde_core v1.0.230
+   Compiling syn v3.0.10
+   Compiling generic-array v0.14.7
+   Compiling serde v1.0.230
+   Compiling zeroize v1.9.2
+   Compiling aws-lc-rs v1.20.0
+   Compiling parity v0.0.0 (/home/runner/work/graphite-rs-stack/graphite-rs-stack/carbon-relay-rs/crates/parity)
+   Compiling jobserver v0.1.36
+   Compiling cc v1.14.0
+   Compiling typenum v1.20.1
+   Compiling cmake v0.1.58
+   Compiling serde_derive v1.0.230
+   Compiling aws-lc-sys v0.48.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling crc32fast v1.5.6
+   Compiling cfg-if v1.0.5
+   Compiling httparse v1.10.1
+   Compiling hashbrown v0.17.2
+   Compiling crossbeam-utils v0.8.23
+   Compiling adler2 v2.0.1
+   Compiling rustls v0.23.49
+   Compiling untrusted v0.9.0
+   Compiling equivalent v1.0.3
+   Compiling log v0.4.35
+   Compiling bytes v1.12.2
+   Compiling simd-adler32 v0.3.10
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.4
+   Compiling http v1.6.0
+   Compiling aho-corasick v1.1.5
+   Compiling miniz_oxide v0.9.1
+   Compiling toml_datetime v0.6.11
+   Compiling serde_spanned v0.6.9
+   Compiling indexmap v2.15.0
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling errno v0.3.15
+   Compiling signal-hook v0.3.18
+   Compiling toml_write v0.1.2
+   Compiling base64 v0.23.1
+   Compiling once_cell v1.21.4
+   Compiling subtle v2.6.1
+   Compiling regex-syntax v0.8.12
+   Compiling winnow v0.7.15
+   Compiling ureq-proto v0.7.2
+   Compiling signal-hook-registry v1.4.9
+   Compiling digest v0.10.7
+   Compiling flate2 v1.1.11
+   Compiling toml_edit v0.22.27
+   Compiling regex-automata v0.4.19
+   Compiling webpki-roots v1.0.12
+   Compiling percent-encoding v2.3.2
+   Compiling utf8-zero v0.8.1
+   Compiling toml v0.8.23
+   Compiling regex v1.13.2
+   Compiling crossbeam-channel v0.5.17
+   Compiling md-5 v0.10.6
+   Compiling rustls-webpki v0.103.17
+   Compiling ureq v3.6.0
+   Compiling carbon-relay v0.1.2 (/home/runner/work/graphite-rs-stack/graphite-rs-stack/carbon-relay-rs/crates/relay)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 38.05s
+     Running unittests src/main.rs (target/debug/deps/carbon_relay-f55133f4a5624f2e)
+
+running 41 tests
+test config::tests::destination_with_instance_and_options ... ok
+test config::tests::keys_are_case_insensitive ... ok
+test config::tests::only_known_variables_expand ... ok
+test config::tests::out_of_scope_features_stop_startup ... ok
+test config::tests::spool_is_off_unless_asked_for ... ok
+test config::tests::zero_is_accepted_where_upstream_accepts_it ... ok
+test destination::tests::stop_delivers_every_point_already_handed_over ... ok
+test destination::tests::stop_returns_even_when_the_peer_stops_reading ... ok
+test disk::tests::keeps_order_across_segments_and_removes_them ... ok
+test disk::tests::refuses_an_undrained_go_spool ... ok
+test disk::tests::resumes_from_the_synced_position ... ok
+test disk::tests::survives_a_restart_without_sync_and_skips_a_torn_record ... ok
+test duration::tests::go_syntax ... ok
+test go_sort::tests::orders_equal_keys_exactly_as_go_does ... ok
+test grafananet::tests::invalid_metrics_are_refused ... ok
+test grafananet::tests::urls_hang_off_the_base_address ... ok
+test imperatives::tests::everything_else_is_refused ... ok
+test imperatives::tests::grafana_net ... ok
+test imperatives::tests::upstream_examples ... ok
+test matcher::tests::all_conditions_must_hold ... ok
+test matcher::tests::regex_prefix_is_derived_as_upstream_does ... ok
+test pickle::tests::frames_are_byte_identical_to_upstream ... ok
+test pickle::tests::hostile_nesting_is_refused_not_crashed ... ok
+test pickle::tests::junk_never_panics ... ok
+test prom::tests::callback_gauges_are_read_at_scrape_time ... ok
+test prom::tests::counters_render_labels_and_escape_values ... ok
+test prom::tests::histograms_render_cumulative_buckets_and_sum ... ok
+test prom::tests::readiness_reports_all_failing_checks ... ok
+test schemas::tests::a_default_rule_is_required ... ok
+test schemas::tests::priority_then_file_order ... ok
+test stats::tests::count_series_matches_the_oracle_transform ... ok
+test stats::tests::empty_histogram_reports_zero_statistics ... ok
+test stats::tests::gauge_and_counter_expand_to_upstream_names ... ok
+test stats::tests::histogram_statistics_use_go_metrics_formulas ... ok
+test stats::tests::tick_ewma_matches_go_metrics_alpha ... ok
+test stats::tests::timer_emits_histogram_stats_and_rates ... ok
+test stats::tests::timer_rates_use_elapsed_time_between_injected_snapshots ... ok
+test validate::tests::medium_requires_clean_ascii_and_three_fields ... ok
+test validate::tests::metrics20_names_need_unit_and_mtype ... ok
+test validate::tests::numbers_parse_exactly_as_go_does ... ok
+test validate::tests::timestamps_convert_as_go_does ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.91s
+
+     Running tests/prometheus.rs (target/debug/deps/prometheus-3eb545e82e488d0a)
+
+running 1 test
+test metrics_endpoint_reports_pipeline_counters ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/readiness.rs (target/debug/deps/readiness-beba77ad51968633)
+
+running 1 test
+test readyz_fails_while_destination_is_down_and_recovers_on_reconnect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running unittests src/lib.rs (target/debug/deps/parity-c53edeb8c2cc426e)
+
+running 2 tests
+test tests::missing_subject_panics_with_setup_help ... ok
+test tests::oracle_subject_is_rejected ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/backpressure.rs (target/debug/deps/backpressure-055059c3fce6400c)
+
+running 1 test
+test every_point_a_slow_backend_misses_is_counted_as_go_counts_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.03s
+
+     Running tests/criteria.rs (target/debug/deps/criteria-1ec550f969981412)
+
+running 3 tests
+test hashing_places_every_series_as_go_does ... ok
+test input_framing_matches ... ok
+test regexes_match_as_go_does ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 199.68s
+
+     Running tests/differential.rs (target/debug/deps/differential-a40f3f067a827d9b)
+
+running 2 tests
+test every_validation_setting_accepts_and_forwards_the_same_lines ... ok
+test udp_input ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.75s
+
+     Running tests/drop_in_contract.rs (target/debug/deps/drop_in_contract-a1df384ba07642ed)
+
+running 6 tests
+test thread_count_fails_when_proc_is_unreadable ... ok
+test witness_connection_thread_scaling_differs ... ok
+test witness_out_of_scope_config_fails_closed_in_rust ... ok
+test witness_outage_burst_intake_differs ... ok
+test witness_pid_file_and_admin_http_are_missing_in_rust ... ok
+test witness_undrained_go_spool_is_refused_by_rust ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.74s
+
+     Running tests/grafananet.rs (target/debug/deps/grafananet-0ad961abc0583d57)
+
+running 2 tests
+test init_command_configures_the_same_route ... ok
+test posts_the_same_metrics_and_config ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.30s
+
+     Running tests/instrumentation.rs (target/debug/deps/instrumentation-971a22701b273a0d)
+
+running 4 tests
+test counters_match ... ok
+test metric_series_names_match ... ok
+test runtime_series_match ... ok
+test timer_histogram_values_match ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.69s
+
+     Running tests/outage.rs (target/debug/deps/outage-9fe1277a9ae2780f)
+
+running 3 tests
+test relay_kill_during_an_outage_loses_nothing ... ok
+test sink_outage_loses_nothing ... ok
+test termination_right_after_a_burst_loses_nothing ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.39s
+
+     Running tests/pickle.rs (target/debug/deps/pickle-42f399c1f797ef30)
+
+running 2 tests
+test pickle_destination ... ok
+test pickle_input ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.29s
+
+     Running tests/routing.rs (target/debug/deps/routing-b1825ab0b633bec0)
+
+running 8 tests
+test capitalised_matcher_keys ... ok
+test consistent_hashing ... ok
+test consistent_hashing_v2 ... ok
+test detects_a_different_ring ... ok
+test init_commands ... ok
+test keys_match_regardless_of_case ... ok
+test send_all_match ... ok
+test send_first_match ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.11s
+
+   Doc-tests parity
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
