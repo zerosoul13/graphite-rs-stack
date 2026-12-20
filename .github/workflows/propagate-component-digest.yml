@@ -1,0 +1,115 @@
+name: propagate component digest
+
+# Reusable workflow called after a component repository's "release" workflow
+# completes successfully. It reads the published tag image digest and commits
+# it to the graphite-rs-stack GitOps values file on main.
+
+on:
+  workflow_call:
+    inputs:
+      component:
+        description: Component repository name (go-carbon-rs, carbon-relay-rs, graphite-api-rs)
+        required: true
+        type: string
+      service:
+        description: GitOps service key (ingest, carbon-relay, graphite-api)
+        required: true
+        type: string
+      image:
+        description: GHCR image repository (without tag), e.g. ghcr.io/zerosoul13/go-carbon-rs
+        required: true
+        type: string
+    secrets:
+      GITOPS_DEPLOY_KEY:
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  propagate:
+    name: Propagate ${{ inputs.component }} tag digest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Resolve released tag
+        id: tag
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          git ls-remote --tags "https://github.com/${{ github.repository }}.git" 'refs/tags/v*' > /tmp/tags.txt
+          tag="$(awk -v sha="$HEAD_SHA" '{ ref=$2; sub("\\^\\{\\}$", "", ref); if ($1==sha) seen[ref]=1 } END { for (r in seen) print r }' /tmp/tags.txt | sed 's#refs/tags/##' | sort -V | tail -n1)"
+          case "$HEAD_BRANCH" in
+            v*) if [ -z "$tag" ]; then tag="$HEAD_BRANCH"; fi ;;
+          esac
+          if [ -z "$tag" ]; then
+            echo "no v* release tag found for commit ${HEAD_SHA}" >&2
+            exit 1
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Read published tag image digest
+        id: digest
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          IMAGE: ${{ inputs.image }}
+        run: |
+          set -euo pipefail
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker pull --quiet "${IMAGE}:${TAG}"
+          digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${IMAGE}:${TAG}" | sed -n "s#^${IMAGE}@\(sha256:[0-9a-f]\{64\}\)\$#\1#p" | head -n1)"
+          if [ -z "$digest" ]; then
+            echo "could not read published digest for ${IMAGE}:${TAG}" >&2
+            exit 1
+          fi
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          echo "- \`${{ inputs.component }} ${TAG}\`: \`${IMAGE}@${digest}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit digest to graphite-rs-stack GitOps values
+        env:
+          GITOPS_DEPLOY_KEY: ${{ secrets.GITOPS_DEPLOY_KEY }}
+          SERVICE: ${{ inputs.service }}
+          DIGEST: ${{ steps.digest.outputs.digest }}
+          COMPONENT: ${{ inputs.component }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GITOPS_DEPLOY_KEY:-}" ]; then
+            echo "GITOPS_DEPLOY_KEY secret is not configured" >&2
+            exit 1
+          fi
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$GITOPS_DEPLOY_KEY" > "$HOME/.ssh/gitops_deploy_key"
+          chmod 600 "$HOME/.ssh/gitops_deploy_key"
+          ssh-keyscan -t ed25519 github.com > "$HOME/.ssh/known_hosts" 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/gitops_deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+          git clone --quiet --branch main git@github.com:zerosoul13/graphite-rs-stack.git gitops-stack
+          cd gitops-stack
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch --quiet origin main
+            git reset --hard --quiet origin/main
+            python3 scripts/gitops_images.py set \
+              --file deploy/k8s/overlays/local/images.env \
+              --service "$SERVICE" \
+              --digest "$DIGEST"
+            if git diff --quiet -- deploy/k8s/overlays/local/images.env; then
+              echo "GitOps values already current for ${SERVICE}; no commit needed."
+              exit 0
+            fi
+            git add deploy/k8s/overlays/local/images.env
+            git commit --quiet -m "chore(gitops): update ${SERVICE} image digest (${COMPONENT} ${TAG}) [skip ci]"
+            if git push --quiet origin HEAD:main; then
+              echo "Pushed ${SERVICE} digest for ${TAG} to graphite-rs-stack main (attempt ${attempt})."
+              exit 0
+            fi
+            echo "push rejected (attempt ${attempt}); retrying" >&2
+            sleep $((attempt * 5))
+          done
+          echo "failed to push ${SERVICE} digest after retries" >&2
+          exit 1
