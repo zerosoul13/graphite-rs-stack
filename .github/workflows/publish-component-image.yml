@@ -97,7 +97,8 @@ jobs:
               --file deploy/k8s/overlays/local/images.env \
               --service "$SERVICE" \
               --digest "$DIGEST"
-            if [ -f deploy/k8s/overlays/local/kustomization.yaml ]; then
+            if [ -f deploy/k8s/overlays/local/kustomization.yaml ] \
+              && grep -q '^images:' deploy/k8s/overlays/local/kustomization.yaml; then
               python3 scripts/gitops_images.py set \
                 --file deploy/k8s/overlays/local/kustomization.yaml \
                 --service "$SERVICE" \

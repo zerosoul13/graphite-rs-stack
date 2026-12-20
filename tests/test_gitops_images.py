@@ -145,6 +145,7 @@ class GitopsImagesTests(unittest.TestCase):
         self.assertIn('tags: ["v*"]', workflow)
         self.assertIn("deploy/k8s/overlays/local/images.env", workflow)
         self.assertIn("deploy/k8s/overlays/local/kustomization.yaml", workflow)
+        self.assertIn("grep -q '^images:'", workflow)
         self.assertIn("scripts/gitops_images.py", workflow)
         for service in ("graphite-web", "graphite-web-exporter", "grafana"):
             self.assertIn(service, workflow)
