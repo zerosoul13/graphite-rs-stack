@@ -8,7 +8,8 @@
   "component_pin_timestamps": {
     "carbon-relay-rs": {
       "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa": "2026-12-18T19:31:23Z",
-      "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b": "2026-12-19T08:17:37Z"
+      "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b": "2026-12-19T08:17:37Z",
+      "ee4428a8761efad6335d303d5e920cb2496a48af": "2026-12-20T17:51:55Z"
     },
     "go-carbon-rs": {
       "e2d86c4391203e3794ff306dc266f0bb88dceaf9": "2026-12-18T19:20:25Z",
@@ -18,7 +19,8 @@
       "397b7c191428f2b258622c3bc82841e3c4038c07": "2026-12-19T07:19:00Z",
       "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c": "2026-12-19T08:23:56Z",
       "954a5566c816158dffc2016a6712aa21a40d9a12": "2026-12-19T09:11:57Z",
-      "f04446db42badd8ca1b1602763907fd29e3c05a7": "2026-12-19T23:05:09Z"
+      "f04446db42badd8ca1b1602763907fd29e3c05a7": "2026-12-19T23:05:09Z",
+      "15ffb0eee43cff757da46c61ef0bfd30292b1cf2": "2026-12-20T06:16:04Z"
     },
     "graphite-api-rs": {
       "6d6d829b330051f73b4758966e71ad6b199f9474": "2026-12-17T21:23:56Z",
@@ -170,11 +172,11 @@
       "id": "relay",
       "name": "carbon-relay-rs",
       "repo": "zerosoul13/carbon-relay-rs",
-      "readme_ref": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b",
+      "readme_ref": "ee4428a8761efad6335d303d5e920cb2496a48af",
       "code_pin": {
         "dockerfile": "docker/carbon-relay.Dockerfile",
         "arg": "CARBON_RELAY_REF",
-        "value": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b"
+        "value": "ee4428a8761efad6335d303d5e920cb2496a48af"
       },
       "oracle": "carbon-relay-ng",
       "oracle_display": "carbon-relay-ng",
@@ -216,11 +218,11 @@
       "id": "cache",
       "name": "go-carbon-rs",
       "repo": "zerosoul13/go-carbon-rs",
-      "readme_ref": "f04446db42badd8ca1b1602763907fd29e3c05a7",
+      "readme_ref": "15ffb0eee43cff757da46c61ef0bfd30292b1cf2",
       "code_pin": {
         "dockerfile": "docker/go-carbon-rs.Dockerfile",
         "arg": "GO_CARBON_RS_REF",
-        "value": "f04446db42badd8ca1b1602763907fd29e3c05a7"
+        "value": "15ffb0eee43cff757da46c61ef0bfd30292b1cf2"
       },
       "oracle": "go-carbon",
       "oracle_display": "go-carbon",
