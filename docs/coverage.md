@@ -130,8 +130,10 @@ records how their current code compares so the BRO-3/BRO-4 swap-in is explicit:
   `9100` (`scripts/metric_smoke.py` checks required series/histogram bounds and
   live counter movement).
 - The scrape job `go-carbon-rs` targets `ingest:9100`. The pinned port commit
-  preserves these exact metric names/labels; `crates/ingest` is retired from
-  Compose and retained only for historical reference.
+  preserves these exact metric names/labels; `crates/ingest` and
+  `crates/graphite-api` are retired from Compose, excluded from the root Cargo
+  workspace, and retained only for historical reference (see
+  `crates/README.md`).
 
 ### graphite-api-rs (BRO-4 seam)
 
@@ -328,10 +330,10 @@ Run in the stack repository unless noted:
 
 | Command | Result |
 | --- | --- |
-| `cargo fmt --all -- --check` | Passed |
-| `cargo clippy --workspace --all-targets -- -D warnings` | Passed |
-| `cargo test --workspace` | Passed: 12 graphite-api tests, 4 ingest tests |
-| `cargo build --release --bins` | Passed: `brownfield-ingest`, `brownfield-graphite-api` |
+| `cargo fmt --all -- --check` (historical crates, pre-retirement) | Passed; crates are now retired and excluded from the workspace (not validation gates) |
+| `cargo clippy --workspace --all-targets -- -D warnings` (historical crates, pre-retirement) | Passed; crates are now retired and excluded from the workspace (not validation gates) |
+| `cargo test --workspace` (historical crates, pre-retirement) | Historical run passed (12 graphite-api + 6 ingest tests); crates are now retired, excluded from the workspace, and not validation gates |
+| `cargo build --release --bins` (historical crates, pre-retirement) | Historical binaries `brownfield-ingest`, `brownfield-graphite-api`; not deployed or gated |
 | `cd deploy/graphite-web-exporter && python3 -m unittest -v test_exporter.py` | Passed: 7/7 |
 | `/tmp/tools/prometheus/promtool check config deploy/prometheus/prometheus.yml` | `SUCCESS: ... is valid prometheus config file syntax` |
 | `python3 -m py_compile scripts/*.py deploy/graphite-web-exporter/*.py` | Passed |
@@ -599,7 +601,7 @@ re-run at `7935366`), ClickHouse
 | `python3 scripts/metric_smoke.py --url http://127.0.0.1:9100/metrics --send 127.0.0.1:2003` (`go-carbon-rs`) | Passed: 7/7 checks |
 | `python3 -m conformance run --target <local combined target> --no-lifecycle --report reports/local/go-carbon-rs.json` (this repo, profile `graphite-web`, all six capabilities) | `16 passed, 0 failed, 0 errored, 0 skipped (16 total)`, exit `0` |
 | `lake build` in `proofs/lean` | Build completed successfully (9 jobs) |
-| `cargo test --workspace --offline` (this repo) | Passed: 12 graphite-api + 4 ingest tests |
+| `cargo test --workspace --offline` (this repo; historical crates, pre-retirement) | Historical run passed; `crates/ingest` and `crates/graphite-api` are now retired, excluded from the Cargo workspace, and not validation gates |
 | `python3 -m unittest discover -s tests -v` (this repo) | Passed: 39 tests |
 | `python3 -m conformance list --target targets/graphite-rs-stack.json` | All 16 starter signals applicable |
 
