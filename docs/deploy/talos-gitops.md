@@ -132,7 +132,7 @@ Application targeting namespace `graphite`, and the local GitOps checkout.
 python3 scripts/gitops_demo.py capture \
   --service graphite-api \
   --gitops-repo /path/to/graphite-rs-stack \
-  --digest-file deploy/k8s/images.env \
+  --digest-file deploy/k8s/overlays/local/images.env \
   --prometheus-url http://127.0.0.1:9090 \
   --grafana-url http://127.0.0.1:3000 \
   --grafana-dashboard stack-health \
@@ -175,7 +175,7 @@ python3 scripts/gitops_demo.py wait-loop \
   --service graphite-api \
   --baseline reports/gitops/before.json \
   --gitops-repo /path/to/graphite-rs-stack \
-  --digest-file deploy/k8s/images.env \
+  --digest-file deploy/k8s/overlays/local/images.env \
   --output reports/gitops/loop.json
 ```
 
@@ -203,14 +203,14 @@ Git and the cluster.
 python3 scripts/gitops_demo.py rollback \
   --service graphite-api \
   --gitops-repo /path/to/graphite-rs-stack \
-  --digest-file deploy/k8s/images.env \
+  --digest-file deploy/k8s/overlays/local/images.env \
   --plan-only
 
 # Execute the revert locally and push it to main:
 python3 scripts/gitops_demo.py rollback \
   --service graphite-api \
   --gitops-repo /path/to/graphite-rs-stack \
-  --digest-file deploy/k8s/images.env \
+  --digest-file deploy/k8s/overlays/local/images.env \
   --execute --push \
   --output reports/gitops/rollback-plan.json
 
@@ -220,7 +220,7 @@ python3 scripts/gitops_demo.py wait-rollback \
   --baseline reports/gitops/before.json \
   --after-change reports/gitops/loop.after.json \
   --gitops-repo /path/to/graphite-rs-stack \
-  --digest-file deploy/k8s/images.env \
+  --digest-file deploy/k8s/overlays/local/images.env \
   --output reports/gitops/rollback.json
 ```
 
@@ -243,7 +243,7 @@ wait-rollback, with all evidence under `--evidence-dir`:
 python3 scripts/gitops_demo.py run \
   --service graphite-api \
   --gitops-repo /path/to/graphite-rs-stack \
-  --digest-file deploy/k8s/images.env \
+  --digest-file deploy/k8s/overlays/local/images.env \
   --change-command '<shell command that pushes the change and returns>' \
   --push-rollback \
   --evidence-dir reports/gitops
