@@ -348,7 +348,7 @@ make down COMPOSE="podman compose" COMPOSE_FILES="-f compose.yaml"
 
 ## Golden-signal suite and drop-in contract
 
-The current contract v0.3.0 (aligned-grid revision of v0.1.0) lives in `docs/contract/drop-in.md`, with the exact starter function results in `docs/contract/functions.md`. The executable suite in `conformance/` and `signals/` is the shared oracle for the Rust ports, CI, and Lean proofs.
+The current contract v0.1.0 lives in `docs/contract/drop-in.md`, with the exact starter function results in `docs/contract/functions.md`. The executable suite in `conformance/` and `signals/` is the shared oracle for the Rust ports, CI, and Lean proofs.
 
 ```bash
 # Run all unit tests for the runner, adapters, smokes, and target validation
