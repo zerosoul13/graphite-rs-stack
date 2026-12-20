@@ -7,31 +7,55 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ## [Unreleased]
 
-### Changed
-
-- Refreshed `GRAPHITE_API_REF` to `graphite-api-rs` main `fb6a846` (BRO-212;
-  code fix `879a149` plus docs-only proof-date re-verification):
-  broad-wildcard `/render` queries now push a superset regex predicate into
-  ClickHouse (`match(metric, {f0:String})`) instead of sending one `param_mN`
-  per matched series, chunk exact-name fetches at 400 params, and use a
-  compiled matcher plus set-based dedup for catalog expansion. At the local
-  352,000-series reproduction `mayeloco.agent.*.metrics.1*` now returns all
-  39,072 series in 0.64–0.69 s cold / 0.20–0.22 s warm (previously HTTP 503
-  after 2.69 s trying to send 39k URL params). `docs/proof-wall.json` and
-  README pin references updated; no proof or capability claim was upgraded.
-- Release gate refs are pinned (BRO-217): `component-release.yml` now defaults
-  `stack-ref` to the fixed audited stack commit
-  `288f5bb121dcafa59b10f9b1547309d2bcfe6be9` instead of `main`, and component
-  callers must pin the reusable workflow to the same fixed ref and pass
-  `stack-ref` explicitly (`docs/release-gate.md`, enforced by
-  `scripts/release_gate.py`).
-- Retired the stack's historical in-repo Rust crates from validation (BRO-217):
-  `Cargo.toml` now has `members = []` and excludes `crates/ingest` and
-  `crates/graphite-api`; the crates remain as standalone historical reference
-  marked in `crates/README.md`, and `make test`/`make fmt` no longer claim
-  workspace validation. No capability or proof claim was upgraded.
+## [0.1.0] - 2026-12-20
 
 ### Added
+
+- BRO-14 proof-gap closure: `docs/adr/0002-lean-implementation-refinement-proof-bar.md`
+  records the five-status proof bar, the definition of Lean implementation
+  refinement, clause-level scope, change control, and the accepted wording
+  sign-off; `docs/plan/lean-implementation-refinement.md` defines the
+  model-to-code relation, trusted computing base, phased plan, and cost
+  estimates.
+- Per-clause proof-status tables (`docs/proof-status.md`) in carbon-relay-rs,
+  go-carbon-rs, and graphite-api-rs, validated by
+  `scripts/proof_freshness.py`: exact schema, complete clause coverage from
+  `docs/proof-wall.json`, status vocabulary, evidence resolution, and
+  `refinement-manifest.json` enforcement (theorem name + Rust source hashes)
+  for any row labelled **Proven drop-in**.
+- `proofs/lean/refinement-manifest.json` is the required record for future
+  implementation-refinement proofs; no clause is **Proven drop-in** yet.
+- Contract change control (`docs/contract/drop-in.md` §8–§9) now states that
+  model-level proofs are not implementation refinement, **Proven drop-in**
+  requires the refinement manifest and gate checks, and contract/evidence
+  changes must update the component clause table and README matrix together.
+- Single enforced release gate for every component and stack-contract tag:
+  `scripts/release_gate.py` validates tag/version/CHANGELOG/stack-pin
+  consistency, renders release notes with proven surface and known gaps, and
+  emits a CycloneDX 1.5 SBOM.
+- Shared reusable release workflow `.github/workflows/component-release.yml`
+  and stack tag workflow `.github/workflows/release.yml`; component tags call
+  the same workflow and publish only after every proof-bar gate passes.
+- Release-gate documentation (`docs/release-gate.md`) covering the checklist,
+  version/pin procedure, local reproduction, artifacts/SBOM and rollback.
+- Keep a Changelog for the stack repository.
+- Containerized end-to-end CI job (`rust-compose` in
+  `.github/workflows/conformance.yml`): builds the Compose stack, waits for
+  health, seeds fixtures, runs `scripts/verify.sh`, the golden-signal
+  conformance suite against `targets/graphite-rs-stack.json`, and
+  `make metric-smoke`, then tears down; publishes reports, container logs, and
+  conformance diffs on failure. Green main run: https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541.
+- Rootless Podman regression CI job (`.github/workflows/rootless-podman.yml`):
+  installs Podman 4.3.1, podman-compose 1.0.6, and netavark/aardvark-dns for
+  container DNS in a Debian bookworm environment as a non-root user with a
+  subordinate ID map (overlay + fuse-overlayfs when `/dev/fuse` is available),
+  runs `make up` (which now builds every local image explicitly), `make
+  verify`, a direct ClickHouse seeded-row and Graphite render proof, and `make
+  metric-smoke`, then tears down and uploads logs/reports. Unit tests in
+  `tests/test_up_build_gating.py` cover failed-build gating and missing-image
+  checks. `scripts/preflight.py` warns when rootless Podman uses the CNI
+  network backend, which lacks Compose service-name DNS without a DNS plugin.
+
 
 - Always-on regression and automated defect triage (BRO-235):
   `.github/workflows/always-on-regression.yml` runs daily (06:37 UTC) and on
@@ -96,7 +120,32 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   ClickHouse datasource health and dashboard panels. Both CI stack jobs run the smoke
   target; README and `docs/showcase.md` document the dashboard, wins, and caveats.
 
+
+- Approved drop-in compatibility contract v0.1.0 and golden-signal conformance
+  suite (`conformance/`, `signals/`) with pinned reference Graphite oracle.
+- ClickHouse-backed Compose stack with native `go-carbon-rs` ingest and
+  `graphite-api-rs` query/render APIs, graphite-web exporter, Prometheus and
+  Grafana dashboards; 16/16 starter golden signals pass locally.
+- Lean 4 contract-model proofs (`proofs/lean`) and shared Prometheus metrics
+  contract (`docs/metrics-contract.md`).
+
 ### Changed
+
+- CI gates the documented one-command quickstart: `rust-compose` runs
+  `make demo COMPOSE="docker compose"` from a clean checkout, asserts the selected
+  Compose provider line, the six `PASS` sections, and `Verification passed.` via
+  `scripts/check_demo_log.py`, and tears down with `make down`. The job records
+  runner Compose providers in `reports/ci/compose-providers.txt`; hosted
+  `ubuntu-24.04` runners have Podman 4.9.3 but no working rootless Podman service,
+  so Docker Compose is the explicit proxy while the Podman path stays manual.
+- Completed the monitoring coverage audit for the BRO-3/BRO-4 swap-in and
+  recorded real-port verification in `docs/coverage.md`.
+- `deploy/carbon-relay/relay.ini` sets `validate_order = false` so out-of-order
+  and duplicate timestamps reach `go-carbon-rs` for last-write-wins handling.
+- `scripts/verify.py` primes Prometheus histogram counters with two workload
+  waves before checking Grafana panels; `make metric-smoke` writes
+  `reports/metric-smoke.json`.
+
 
 - Refreshed `CARBON_RELAY_REF` to `carbon-relay-rs` main `ee4428a` and
   `GO_CARBON_RS_REF` to `go-carbon-rs` main `15ffb0e` (BRO-244). Updated
@@ -242,7 +291,53 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   applicable) and the full adversarial artifact (api 127/157 pass, stack 12/12
   pass; all 29 BRO-49 dispositions cleared).
 
+
+- Refreshed `GRAPHITE_API_REF` to `graphite-api-rs` main `fb6a846` (BRO-212;
+  code fix `879a149` plus docs-only proof-date re-verification):
+  broad-wildcard `/render` queries now push a superset regex predicate into
+  ClickHouse (`match(metric, {f0:String})`) instead of sending one `param_mN`
+  per matched series, chunk exact-name fetches at 400 params, and use a
+  compiled matcher plus set-based dedup for catalog expansion. At the local
+  352,000-series reproduction `mayeloco.agent.*.metrics.1*` now returns all
+  39,072 series in 0.64–0.69 s cold / 0.20–0.22 s warm (previously HTTP 503
+  after 2.69 s trying to send 39k URL params). `docs/proof-wall.json` and
+  README pin references updated; no proof or capability claim was upgraded.
+- Release gate refs are pinned (BRO-217): `component-release.yml` now defaults
+  `stack-ref` to the fixed audited stack commit
+  `288f5bb121dcafa59b10f9b1547309d2bcfe6be9` instead of `main`, and component
+  callers must pin the reusable workflow to the same fixed ref and pass
+  `stack-ref` explicitly (`docs/release-gate.md`, enforced by
+  `scripts/release_gate.py`).
+- Retired the stack's historical in-repo Rust crates from validation (BRO-217):
+  `Cargo.toml` now has `members = []` and excludes `crates/ingest` and
+  `crates/graphite-api`; the crates remain as standalone historical reference
+  marked in `crates/README.md`, and `make test`/`make fmt` no longer claim
+  workspace validation. No capability or proof claim was upgraded.
+
+
 ### Fixed
+
+- `make up` no longer lets `podman-compose` 1.0.6 swallow local image build
+  failures: `scripts/up.sh` (and `make build`) now invoke
+  `scripts/build_local_images.py` to build each Compose-built image explicitly
+  with the matching container engine, stop at the first failure with the
+  service/image name, exit status, last 80 lines of build output, and full log
+  path (`.run/build-<service>.log`), and verify every expected
+  `localhost/brownfield/*:local` tag exists before running Compose `up -d
+  --no-build`. Failed builds now abort before any `podman run` instead of
+  surfacing as a `Trying to pull localhost/...` registry error.
+- Podman builds no longer fail on unqualified base-image short names: all
+  Compose and Dockerfile images use explicit `docker.io/` references. `apt-get`
+  calls pass `-o APT::Sandbox::User=root` so rootless/nested Podman builds do
+  not fail on `setgroups`/`setegid` when apt drops to `_apt`.
+- Locally built Compose images now use `localhost/brownfield/...` tags, so
+  Podman 4.x does not try to resolve them as registry short names at container
+  start. `scripts/preflight.py` checks rootless Podman subordinate UID/GID
+  mappings before `make up` and exits with host fix instructions when non-root
+  containers would fail with `crun: setgroups: Invalid argument`.
+- `docker/graphite-web.Dockerfile` creates `/opt/graphite` before unpacking the
+  fixed `graphite-web` release.
+
 
 - Carbon-relay stale config-parity pin (BRO-56 / DEF-003): the stack relay
   pin `4330fa6` includes the BRO-48 `f56f220` destination option config-parity
@@ -328,101 +423,3 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   Podman CI job (HTTP checks), alongside explicit `make ingest-smoke` steps.
  (feat: contract v0.3.0 aligned render grid, empty windows, summarize span (BRO-49))
 
-### Added
-
-- BRO-14 proof-gap closure: `docs/adr/0002-lean-implementation-refinement-proof-bar.md`
-  records the five-status proof bar, the definition of Lean implementation
-  refinement, clause-level scope, change control, and the accepted wording
-  sign-off; `docs/plan/lean-implementation-refinement.md` defines the
-  model-to-code relation, trusted computing base, phased plan, and cost
-  estimates.
-- Per-clause proof-status tables (`docs/proof-status.md`) in carbon-relay-rs,
-  go-carbon-rs, and graphite-api-rs, validated by
-  `scripts/proof_freshness.py`: exact schema, complete clause coverage from
-  `docs/proof-wall.json`, status vocabulary, evidence resolution, and
-  `refinement-manifest.json` enforcement (theorem name + Rust source hashes)
-  for any row labelled **Proven drop-in**.
-- `proofs/lean/refinement-manifest.json` is the required record for future
-  implementation-refinement proofs; no clause is **Proven drop-in** yet.
-- Contract change control (`docs/contract/drop-in.md` §8–§9) now states that
-  model-level proofs are not implementation refinement, **Proven drop-in**
-  requires the refinement manifest and gate checks, and contract/evidence
-  changes must update the component clause table and README matrix together.
-- Single enforced release gate for every component and stack-contract tag:
-  `scripts/release_gate.py` validates tag/version/CHANGELOG/stack-pin
-  consistency, renders release notes with proven surface and known gaps, and
-  emits a CycloneDX 1.5 SBOM.
-- Shared reusable release workflow `.github/workflows/component-release.yml`
-  and stack tag workflow `.github/workflows/release.yml`; component tags call
-  the same workflow and publish only after every proof-bar gate passes.
-- Release-gate documentation (`docs/release-gate.md`) covering the checklist,
-  version/pin procedure, local reproduction, artifacts/SBOM and rollback.
-- Keep a Changelog for the stack repository.
-- Containerized end-to-end CI job (`rust-compose` in
-  `.github/workflows/conformance.yml`): builds the Compose stack, waits for
-  health, seeds fixtures, runs `scripts/verify.sh`, the golden-signal
-  conformance suite against `targets/graphite-rs-stack.json`, and
-  `make metric-smoke`, then tears down; publishes reports, container logs, and
-  conformance diffs on failure. Green main run: https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541.
-- Rootless Podman regression CI job (`.github/workflows/rootless-podman.yml`):
-  installs Podman 4.3.1, podman-compose 1.0.6, and netavark/aardvark-dns for
-  container DNS in a Debian bookworm environment as a non-root user with a
-  subordinate ID map (overlay + fuse-overlayfs when `/dev/fuse` is available),
-  runs `make up` (which now builds every local image explicitly), `make
-  verify`, a direct ClickHouse seeded-row and Graphite render proof, and `make
-  metric-smoke`, then tears down and uploads logs/reports. Unit tests in
-  `tests/test_up_build_gating.py` cover failed-build gating and missing-image
-  checks. `scripts/preflight.py` warns when rootless Podman uses the CNI
-  network backend, which lacks Compose service-name DNS without a DNS plugin.
-
-### Changed
-
-- CI gates the documented one-command quickstart: `rust-compose` runs
-  `make demo COMPOSE="docker compose"` from a clean checkout, asserts the selected
-  Compose provider line, the six `PASS` sections, and `Verification passed.` via
-  `scripts/check_demo_log.py`, and tears down with `make down`. The job records
-  runner Compose providers in `reports/ci/compose-providers.txt`; hosted
-  `ubuntu-24.04` runners have Podman 4.9.3 but no working rootless Podman service,
-  so Docker Compose is the explicit proxy while the Podman path stays manual.
-- Completed the monitoring coverage audit for the BRO-3/BRO-4 swap-in and
-  recorded real-port verification in `docs/coverage.md`.
-- `deploy/carbon-relay/relay.ini` sets `validate_order = false` so out-of-order
-  and duplicate timestamps reach `go-carbon-rs` for last-write-wins handling.
-- `scripts/verify.py` primes Prometheus histogram counters with two workload
-  waves before checking Grafana panels; `make metric-smoke` writes
-  `reports/metric-smoke.json`.
-
-### Fixed
-
-- `make up` no longer lets `podman-compose` 1.0.6 swallow local image build
-  failures: `scripts/up.sh` (and `make build`) now invoke
-  `scripts/build_local_images.py` to build each Compose-built image explicitly
-  with the matching container engine, stop at the first failure with the
-  service/image name, exit status, last 80 lines of build output, and full log
-  path (`.run/build-<service>.log`), and verify every expected
-  `localhost/brownfield/*:local` tag exists before running Compose `up -d
-  --no-build`. Failed builds now abort before any `podman run` instead of
-  surfacing as a `Trying to pull localhost/...` registry error.
-- Podman builds no longer fail on unqualified base-image short names: all
-  Compose and Dockerfile images use explicit `docker.io/` references. `apt-get`
-  calls pass `-o APT::Sandbox::User=root` so rootless/nested Podman builds do
-  not fail on `setgroups`/`setegid` when apt drops to `_apt`.
-- Locally built Compose images now use `localhost/brownfield/...` tags, so
-  Podman 4.x does not try to resolve them as registry short names at container
-  start. `scripts/preflight.py` checks rootless Podman subordinate UID/GID
-  mappings before `make up` and exits with host fix instructions when non-root
-  containers would fail with `crun: setgroups: Invalid argument`.
-- `docker/graphite-web.Dockerfile` creates `/opt/graphite` before unpacking the
-  fixed `graphite-web` release.
-
-## [0.1.0] - 2026-12-17
-
-### Added
-
-- Approved drop-in compatibility contract v0.1.0 and golden-signal conformance
-  suite (`conformance/`, `signals/`) with pinned reference Graphite oracle.
-- ClickHouse-backed Compose stack with native `go-carbon-rs` ingest and
-  `graphite-api-rs` query/render APIs, graphite-web exporter, Prometheus and
-  Grafana dashboards; 16/16 starter golden signals pass locally.
-- Lean 4 contract-model proofs (`proofs/lean`) and shared Prometheus metrics
-  contract (`docs/metrics-contract.md`).
