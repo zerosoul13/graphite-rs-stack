@@ -17,8 +17,10 @@ from typing import Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 DEPLOY_DIR = ROOT / "deploy"
-NAMESPACE = "brownfield-graphite"
+NAMESPACE = "graphite"
 SECRET_NAME = "graphite-secrets"
+MONITORING_NAMESPACE = "monitoring"
+OBSERVABILITY_SECRET_NAME = "clickhouse-grafana"
 DEFAULT_SECRETS_FILE = DEPLOY_DIR / "k8s" / ".local-secrets.env"
 ROLLOUT_TIMEOUT = "300s"
 
@@ -258,6 +260,48 @@ def apply_secret() -> None:
     )
 
 
+def monitoring_namespace() -> str:
+    configured = os.environ.get("MONITORING_NAMESPACE", MONITORING_NAMESPACE).strip()
+    return configured or MONITORING_NAMESPACE
+
+
+def apply_observability_secret() -> None:
+    _path, values = ensure_local_secrets()
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix="clickhouse-grafana-", suffix=".env"
+    )
+    os.close(descriptor)
+    temporary = Path(temporary_name)
+    try:
+        os.chmod(temporary, 0o600)
+        temporary.write_text(
+            f"password={values['CLICKHOUSE_GRAFANA_PASSWORD']}\n",
+            encoding="utf-8",
+        )
+        create = run_command(
+            kubectl_cmd()
+            + [
+                "-n",
+                monitoring_namespace(),
+                "create",
+                "secret",
+                "generic",
+                OBSERVABILITY_SECRET_NAME,
+                f"--from-env-file={temporary}",
+                "--dry-run=client",
+                "-o",
+                "yaml",
+            ],
+            capture=True,
+        )
+    finally:
+        temporary.unlink(missing_ok=True)
+    run_command(
+        kubectl_cmd() + ["apply", "-f", "-"],
+        input_text=create.stdout,
+    )
+
+
 def render_manifests(persist: bool, nodeport: bool, *, capture: bool = False) -> str:
     overlay = overlay_for(persist, nodeport)
     result = run_command(
@@ -290,6 +334,15 @@ def command_secrets(_args: argparse.Namespace) -> int:
     except ValueError:
         shown = path
     print(f"local secret values ready: {shown} (mode 0600; values not printed)")
+    return 0
+
+
+def command_observability_secret(_args: argparse.Namespace) -> int:
+    apply_observability_secret()
+    print(
+        f"applied secret {OBSERVABILITY_SECRET_NAME} in namespace "
+        f"{monitoring_namespace()} (value not printed)"
+    )
     return 0
 
 
@@ -421,6 +474,9 @@ def build_parser() -> argparse.ArgumentParser:
             sub.set_defaults(func=command_down)
 
     subparsers.add_parser("secrets").set_defaults(func=command_secrets)
+    subparsers.add_parser("observability-secret").set_defaults(
+        func=command_observability_secret
+    )
     subparsers.add_parser("status").set_defaults(func=command_status)
     subparsers.add_parser("port-forward").set_defaults(func=command_port_forward)
     return parser

@@ -58,11 +58,14 @@ def _text(path: Path) -> str:
 
 class KubernetesManifestTests(unittest.TestCase):
     def test_base_contains_all_eight_services_and_generated_configmaps(self) -> None:
-        kustomization = _text(ROOT / "deploy" / "kustomization.yaml")
-        self.assertIn("namespace: brownfield-graphite", kustomization)
+        root_kustomization = _text(ROOT / "deploy" / "kustomization.yaml")
+        self.assertIn("namespace: graphite", root_kustomization)
+        self.assertIn("- k8s/base", root_kustomization)
+        self.assertIn("disableNameSuffixHash: true", root_kustomization)
+        kustomization = _text(BASE_DIR / "kustomization.yaml")
         self.assertIn("disableNameSuffixHash: true", kustomization)
         for name in WORKLOAD_FILES.values():
-            self.assertIn(f"k8s/base/{name}", kustomization)
+            self.assertIn(f"- {name}", kustomization)
         for name in SERVICES:
             self.assertTrue((BASE_DIR / WORKLOAD_FILES[name]).is_file(), name)
         for configmap in (
@@ -71,11 +74,14 @@ class KubernetesManifestTests(unittest.TestCase):
             "go-carbon-config",
             "carbon-relay-config",
             "graphite-config",
+        ):
+            self.assertIn(f"name: {configmap}", kustomization)
+        for configmap in (
             "prometheus-config",
             "grafana-provisioning",
             "grafana-dashboards",
         ):
-            self.assertIn(f"name: {configmap}", kustomization)
+            self.assertIn(f"name: {configmap}", root_kustomization)
         for source in (
             "clickhouse/init/001-schema.sql",
             "clickhouse/init/002-grafana-user.sh",
@@ -88,6 +94,9 @@ class KubernetesManifestTests(unittest.TestCase):
             "graphite/local_settings.py",
             "graphite/graphTemplates.conf",
             "graphite/dashboard.conf",
+        ):
+            self.assertIn(f"- config/{source}", kustomization)
+        for source in (
             "prometheus/prometheus.yml",
             "prometheus/alerts.yml",
             "grafana/provisioning/datasources/datasources.yml",
@@ -97,7 +106,60 @@ class KubernetesManifestTests(unittest.TestCase):
             "grafana/dashboards/stack-health.json",
             "grafana/dashboards/system-health.json",
         ):
-            self.assertIn(f"- {source}", kustomization)
+            self.assertIn(f"- {source}", root_kustomization)
+
+    def test_k8s_config_copies_match_canonical_deploy_configs(self) -> None:
+        canonical_root = ROOT / "deploy"
+        copies = (
+            "clickhouse/init/001-schema.sql",
+            "clickhouse/init/002-grafana-user.sh",
+            "clickhouse/config.d/listen.xml",
+            "clickhouse/config.d/prometheus.xml",
+            "go-carbon/go-carbon.conf",
+            "go-carbon/storage-schemas.conf",
+            "go-carbon/storage-aggregation.conf",
+            "carbon-relay/relay.ini",
+            "graphite/local_settings.py",
+            "graphite/graphTemplates.conf",
+            "graphite/dashboard.conf",
+        )
+        for rel in copies:
+            self.assertEqual(
+                (canonical_root / rel).read_bytes(),
+                (BASE_DIR / "config" / rel).read_bytes(),
+                f"stale Kustomize config copy: {rel}",
+            )
+
+    def test_g5_service_discovery_names_and_exact_metrics_ports(self) -> None:
+        expected_ports = {
+            "ingest": "9100",
+            "carbon-relay": "9110",
+            "graphite-api": "9112",
+            "graphite-web-exporter": "9113",
+            "clickhouse": "9363",
+        }
+        for service, port in expected_ports.items():
+            text = _text(BASE_DIR / WORKLOAD_FILES[service])
+            self.assertIn("kind: Service", text, service)
+            self.assertIn("port: " + port, text, service)
+
+    def test_gitops_local_overlay_is_g3_g5_contract(self) -> None:
+        local = ROOT / "deploy" / "k8s" / "overlays" / "local" / "kustomization.yaml"
+        text = _text(local)
+        self.assertIn("namespace: graphite", text)
+        self.assertIn("- ../../base", text)
+        for repo in (
+            "ghcr.io/zerosoul13/go-carbon-rs",
+            "ghcr.io/zerosoul13/carbon-relay-rs",
+            "ghcr.io/zerosoul13/graphite-api-rs",
+            "ghcr.io/zerosoul13/graphite-web",
+            "ghcr.io/zerosoul13/graphite-web-exporter",
+            "ghcr.io/zerosoul13/grafana",
+        ):
+            self.assertIn(f"newName: {repo}", text)
+        for name in ("prometheus", "grafana"):
+            self.assertIn(f"name: {name}", text)
+        self.assertIn("$patch: delete", text)
 
     def test_services_workloads_probes_and_resources(self) -> None:
         expected_probes = {
@@ -133,7 +195,7 @@ class KubernetesManifestTests(unittest.TestCase):
         self.assertIn("deploy/k8s/.local-secrets.env", _text(ROOT / ".gitignore"))
         for directory in (ROOT / "deploy" / "k8s", OVERLAY_DIR):
             for path in directory.rglob("*"):
-                if path.is_file():
+                if path.is_file() and path.suffix in {".yaml", ".yml"}:
                     self.assertNotIn("kind: Secret", _text(path), str(path))
                     self.assertNotIn("brownfield-demo", _text(path), str(path))
         self.assertFalse((ROOT / "deploy" / "k8s" / ".local-secrets.env").exists())
@@ -195,11 +257,13 @@ class KubernetesManifestTests(unittest.TestCase):
             "k8s-up",
             "k8s-down",
             "k8s-secrets",
+            "k8s-observability-secret",
             "k8s-status",
             "k8s-port-forward",
         ):
             self.assertIn(f"{target}:", makefile)
         self.assertIn('./scripts/k8s.sh up $(K8S_ARGS)', makefile)
+        self.assertIn('./scripts/k8s.sh observability-secret', makefile)
 
     def test_kustomize_renders_all_variants_when_available(self) -> None:
         command: list[str] | None = None
@@ -212,13 +276,23 @@ class KubernetesManifestTests(unittest.TestCase):
             command = ["kubectl", "kustomize"]
         if command is None:
             self.skipTest("kustomize/kubectl not available")
+        local_overlay = ROOT / "deploy" / "k8s" / "overlays" / "local"
+        local_services = (
+            "clickhouse",
+            "ingest",
+            "carbon-relay",
+            "graphite-api",
+            "graphite-web",
+            "graphite-web-exporter",
+        )
         variants = {
-            "base": (ROOT / "deploy", 25),
-            "persist": (OVERLAY_DIR / "persist", 31),
-            "nodeport": (OVERLAY_DIR / "nodeport", 25),
-            "persist-nodeport": (OVERLAY_DIR / "persist-nodeport", 31),
+            "base": (ROOT / "deploy", 25, SERVICES),
+            "persist": (OVERLAY_DIR / "persist", 31, SERVICES),
+            "nodeport": (OVERLAY_DIR / "nodeport", 25, SERVICES),
+            "persist-nodeport": (OVERLAY_DIR / "persist-nodeport", 31, SERVICES),
+            "local": (local_overlay, 18, local_services),
         }
-        for label, (overlay, expected_resources) in variants.items():
+        for label, (overlay, expected_resources, expected_services) in variants.items():
             result = subprocess.run(
                 command + [str(overlay)],
                 cwd=ROOT,
@@ -234,8 +308,20 @@ class KubernetesManifestTests(unittest.TestCase):
                 f"{label} resource count",
             )
             self.assertNotIn("kind: Secret", output)
-            for service in SERVICES:
+            for service in expected_services:
                 self.assertIn(f"name: {service}\n", output, f"{label}: {service}")
+            if label == "local":
+                self.assertNotIn("name: prometheus\n", output)
+                self.assertNotIn("name: grafana\n", output)
+                self.assertNotIn("localhost/brownfield/", output)
+                for repo in (
+                    "ghcr.io/zerosoul13/go-carbon-rs:main",
+                    "ghcr.io/zerosoul13/carbon-relay-rs:main",
+                    "ghcr.io/zerosoul13/graphite-api-rs:main",
+                    "ghcr.io/zerosoul13/graphite-web:main",
+                    "ghcr.io/zerosoul13/graphite-web-exporter:main",
+                ):
+                    self.assertIn(repo, output)
             if label in ("persist", "persist-nodeport"):
                 self.assertEqual(6, output.count("kind: PersistentVolumeClaim"))
                 self.assertIn("claimName: clickhouse-data", output)
@@ -263,6 +349,9 @@ class _FakeKubectl:
             "entry = {'args': args, 'stdin': ''}\n"
             "if '-f' in args and 'apply' in args and args[args.index('-f') + 1] == '-':\n"
             "    entry['stdin'] = sys.stdin.read()\n"
+            "for arg in args:\n"
+            "    if arg.startswith('--from-env-file='):\n"
+            "        entry['env_file'] = Path(arg.split('=', 1)[1]).read_text()\n"
             "with Path(os.environ['FAKE_KUBECTL_LOG']).open('a', encoding='utf-8') as handle:\n"
             "    handle.write(json.dumps(entry) + '\\n')\n"
             "if 'kustomize' in args:\n"
@@ -403,7 +492,7 @@ class KubernetesDriverTests(unittest.TestCase):
         self.assertEqual(
             [
                 "-n",
-                "brownfield-graphite",
+                "graphite",
                 "create",
                 "secret",
                 "generic",
@@ -458,13 +547,48 @@ class KubernetesDriverTests(unittest.TestCase):
             entries[0]["args"],
         )
 
+    def test_observability_secret_mirrors_grafana_password_without_printing(self) -> None:
+        result = self._run(
+            "observability-secret",
+            CLICKHOUSE_GRAFANA_PASSWORD="local-grafana-password",
+            MONITORING_NAMESPACE="monitoring",
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("clickhouse-grafana", result.stdout)
+        self.assertNotIn("local-grafana-password", result.stdout)
+        entries = self.fake.entries()
+        commands = [entry["args"] for entry in entries]
+        self.assertEqual(
+            [
+                "-n",
+                "monitoring",
+                "create",
+                "secret",
+                "generic",
+                "clickhouse-grafana",
+                commands[0][6],
+                "--dry-run=client",
+                "-o",
+                "yaml",
+            ],
+            commands[0],
+        )
+        self.assertTrue(str(commands[0][6]).startswith("--from-env-file="))
+        self.assertEqual(
+            "password=local-grafana-password\n",
+            entries[0]["env_file"],
+        )
+        self.assertEqual(["apply", "-f", "-"], commands[1])
+        self.assertIn("kind: Secret", entries[1]["stdin"])
+        self.assertFalse(Path(str(commands[0][6]).split("=", 1)[1]).exists())
+
     def test_status_and_missing_kubectl_errors(self) -> None:
         status = self._run("status")
         self.assertEqual(0, status.returncode, status.stderr)
         self.assertEqual(
             [
                 "-n",
-                "brownfield-graphite",
+                "graphite",
                 "get",
                 "pods,services,persistentvolumeclaims",
                 "-o",

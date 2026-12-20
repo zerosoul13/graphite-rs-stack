@@ -1,0 +1,65 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: graphite
+
+resources:
+  - ../../base
+
+patches:
+  - target:
+      kind: Deployment
+      name: prometheus
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: prometheus
+  - target:
+      kind: Service
+      name: prometheus
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: prometheus
+  - target:
+      kind: Deployment
+      name: grafana
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: grafana
+  - target:
+      kind: Service
+      name: grafana
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: grafana
+
+images:
+  - name: localhost/brownfield/go-carbon-rs
+    newName: ghcr.io/zerosoul13/go-carbon-rs
+    newTag: main
+  - name: localhost/brownfield/carbon-relay
+    newName: ghcr.io/zerosoul13/carbon-relay-rs
+    newTag: main
+  - name: localhost/brownfield/graphite-api
+    newName: ghcr.io/zerosoul13/graphite-api-rs
+    newTag: main
+  - name: localhost/brownfield/graphite-web
+    newName: ghcr.io/zerosoul13/graphite-web
+    newTag: main
+  - name: localhost/brownfield/graphite-web-exporter
+    newName: ghcr.io/zerosoul13/graphite-web-exporter
+    newTag: main
+  - name: localhost/brownfield/grafana
+    newName: ghcr.io/zerosoul13/grafana
+    newTag: main

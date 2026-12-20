@@ -507,6 +507,8 @@ Secrets:
 
 ```bash
 make k8s-render                         # print rendered manifests, no cluster calls
+make k8s-secrets                        # create/check local secret values (mode 0600)
+make k8s-observability-secret           # mirror ClickHouse grafana password to monitoring/clickhouse-grafana
 make k8s-up                             # apply, wait for rollout
 make k8s-up K8S_ARGS="--persist"        # optional PVC overlay
 make k8s-up K8S_ARGS="--nodeport"       # optional NodePort services
@@ -516,13 +518,15 @@ make k8s-down
 ```
 
 Secrets are generated into the gitignored `deploy/k8s/.local-secrets.env`
-(mode `0600`) and applied as `graphite-secrets`; no plaintext Secret is
-committed. ConfigMaps are generated from the existing `deploy/` files so the
-Compose and Kubernetes paths share one source of truth. See
-[docs/k8s.md](docs/k8s.md) for prerequisites (including loading the local
-`localhost/brownfield/*:local` images into the cluster), access ports, and
-smoke checks. Grafana Alloy and Alertmanager are not part of the eight-service
-Kubernetes package.
+(mode `0600`) and applied as `graphite-secrets` in namespace `graphite`; no
+plaintext Secret is committed. ConfigMaps are generated from the existing
+`deploy/` files so the Compose and Kubernetes paths share one source of truth.
+`deploy/k8s/overlays/local` is the Argo CD/GitOps overlay with G3 GHCR image
+entries and no stack-local Prometheus/Grafana (platform observability owns that
+layer). See [docs/k8s.md](docs/k8s.md) for prerequisites (including loading the
+local `localhost/brownfield/*:local` images into the cluster), access ports,
+G5 `monitoring/clickhouse-grafana` secret setup, and smoke checks. Grafana
+Alloy and Alertmanager are not part of the eight-service Kubernetes package.
 
 ## Configuration
 
@@ -564,7 +568,7 @@ Drop-in configuration files are mounted read-only from:
 - `deploy/grafana/dashboards/stack-health.json` - 23-panel Prometheus stack health dashboard
 - `deploy/grafana/dashboards/system-health.json` - 32-panel Brownfield System Health Overview dashboard (`uid: system-health`, Alloy + Prometheus + pipeline health)
 - `deploy/grafana/dashboards/clickhouse-incoming.json` - 20-panel (19 SQL + 1 cover text) ClickHouse incoming-data dashboard (`uid: clickhouse-incoming`)
-- `deploy/kustomization.yaml`, `deploy/k8s/base/`, `k8s/overlays/` - opt-in Kubernetes Kustomize base, PVC and NodePort overlays; `scripts/k8s.sh`/`scripts/k8s.py` drive render/up/down/secrets/status/port-forward
+- `deploy/kustomization.yaml`, `deploy/k8s/base/`, `deploy/k8s/overlays/local/`, `k8s/overlays/` - opt-in Kubernetes Kustomize base (`deploy/k8s/base/kustomization.yaml`), Argo CD local images overlay, PVC and NodePort overlays; `scripts/k8s.sh`/`scripts/k8s.py` drive render/up/down/secrets/observability-secret/status/port-forward
 - `docs/metrics-contract.md`, `docs/coverage.md` - shared metric contract and coverage/proof notes
 
 Rust service settings (environment variables):

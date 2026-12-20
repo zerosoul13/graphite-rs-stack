@@ -36,15 +36,23 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 - Opt-in Kubernetes packaging for the eight-service stack (BRO-196):
   `deploy/k8s/base/` + `deploy/kustomization.yaml` deploy ClickHouse
   (StatefulSet) plus Deployments/Services for ingest, carbon-relay,
-  graphite-api, graphite-web, graphite-web-exporter, Prometheus, and Grafana,
-  with probes from existing health endpoints, modest resource requests,
-  ConfigMaps generated from the existing `deploy/` config files, optional PVC
-  and NodePort overlays under `k8s/overlays/`, and local-only Secrets generated
-  into the gitignored `deploy/k8s/.local-secrets.env` (mode 0600) and applied as
-  `graphite-secrets`. `make k8s-render/k8s-up/k8s-down/k8s-status/k8s-port-forward`
-  and `scripts/k8s.sh` wrap Kustomize/kubectl; the Compose quickstart (`make demo`)
-  and all Compose files are unchanged. See `docs/k8s.md`. Alloy and Alertmanager
-  are not part of this eight-service package.
+  graphite-api, graphite-web, graphite-web-exporter, Prometheus, and Grafana in
+  namespace `graphite`, with probes from existing health endpoints, modest
+  resource requests, ConfigMaps generated from the existing `deploy/` config
+  files (stack ConfigMaps via byte-identical copies under
+  `deploy/k8s/base/config/`, enforced by tests), optional PVC and NodePort
+  overlays under `k8s/overlays/`, and
+  local-only Secrets generated into the gitignored
+  `deploy/k8s/.local-secrets.env` (mode 0600) and applied as
+  `graphite-secrets`. `deploy/k8s/overlays/local` is the Argo CD/GitOps overlay:
+  it maps local images to G3 `ghcr.io/zerosoul13/*` digest entries and omits
+  stack-local Prometheus/Grafana so the G5 platform layer is the single k8s
+  observability layer; `make k8s-observability-secret` mirrors the read-only
+  ClickHouse `grafana` password into `monitoring/clickhouse-grafana` without
+  printing it. `make k8s-render/k8s-up/k8s-down/k8s-status/k8s-port-forward`
+  and `scripts/k8s.sh` wrap Kustomize/kubectl; the Compose quickstart
+  (`make demo`) and all Compose files are unchanged. See `docs/k8s.md`. Alloy
+  and Alertmanager are not part of this eight-service package.
 - Always-on regression and automated defect triage (BRO-235):
   `.github/workflows/always-on-regression.yml` runs daily (06:37 UTC) and on
   dispatch: Compose up, golden-signal conformance, a write-path probe over

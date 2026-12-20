@@ -12,18 +12,34 @@ packaging is an opt-in deployment option for all eight stack services:
 - `prometheus`
 - `grafana`
 
-The manifests live in `deploy/k8s/base/` and are assembled by Kustomize from
-`deploy/kustomization.yaml`, which generates the ConfigMaps directly from the
-existing `deploy/` configuration files. Optional persistence and NodePort
-overlays live in `k8s/overlays/`.
+The manifests live in `deploy/k8s/base/`, included by the root
+`deploy/kustomization.yaml`. The root generates the Prometheus/Grafana
+ConfigMaps directly from the existing `deploy/` files; the base kustomization
+generates the stack ConfigMaps from byte-identical copies under
+`deploy/k8s/base/config/` (Kustomize restricts generator file paths to the
+kustomization root, and `tests/test_k8s_packaging.py` fails if a copy drifts
+from its canonical `deploy/` file). The namespace is `graphite` (matching
+the G2 Argo CD Application, G3 digest values, and G5 platform observability
+contract). Optional persistence and NodePort overlays live in `k8s/overlays/`.
+
+The standalone base deploys all eight services. For the Talos + Argo CD GitOps
+path, `deploy/k8s/overlays/local` wraps the base and keeps only the six stack
+workloads (ClickHouse, ingest, carbon-relay, graphite-api, graphite-web,
+graphite-web-exporter): Prometheus and Grafana are owned by the platform
+observability layer in `monitoring` (G5), so the local overlay removes the
+stack-local Prometheus/Grafana workloads by design. It also maps the local image
+names to the public GHCR repositories whose digests G3 publishes.
 
 ## Prerequisites
 
 - `kubectl` with Kustomize support and a reachable Kubernetes cluster.
-- The six locally built images (`localhost/brownfield/*:local`) must be present
-  in the cluster's container runtime. `make build` builds them with the Compose
-  engine; load them into clusters such as kind or k3s with the cluster's normal
-  image-loading command, or mirror them to a registry and update the image refs.
+- For the standalone base/overlays, the six locally built images
+  (`localhost/brownfield/*:local`) must be present in the cluster's container
+  runtime. `make build` builds them with the Compose engine; load them into
+  clusters such as kind or k3s with the cluster's normal image-loading command,
+  or mirror them to a registry and update the image refs. The
+  `deploy/k8s/overlays/local` overlay instead references the GHCR images
+  (`ghcr.io/zerosoul13/*`) updated by G3.
 - The cluster's default StorageClass is used by the optional persistence
   overlay (no `storageClassName` is hardcoded).
 
@@ -32,6 +48,7 @@ overlays live in `k8s/overlays/`.
 ```bash
 make k8s-render                         # print the base manifests; no cluster mutation
 make k8s-secrets                        # create/check local secret values (mode 0600)
+make k8s-observability-secret           # mirror ClickHouse Grafana password into monitoring/clickhouse-grafana
 make k8s-up                             # create namespace + Secret, apply, wait for rollout
 make k8s-up K8S_ARGS="--persist"        # add PVCs for persistent state
 make k8s-up K8S_ARGS="--nodeport"       # expose NodePort Services
@@ -48,17 +65,20 @@ The scripts are also callable directly:
 ./scripts/k8s.sh render [--persist] [--nodeport]
 ./scripts/k8s.sh up [--persist] [--nodeport] [--no-wait] [--timeout 300s]
 ./scripts/k8s.sh down [--persist] [--nodeport]
+./scripts/k8s.sh secrets
+./scripts/k8s.sh observability-secret
 ./scripts/k8s.sh status
 ./scripts/k8s.sh port-forward
 ```
 
 Set `KUBECTL` if `kubectl` is not on `PATH`. `K8S_SECRETS_FILE` overrides the
-local secrets file path.
+local secrets file path. `MONITORING_NAMESPACE` overrides the target namespace
+for `observability-secret` (default `monitoring`).
 
 ## Secrets and ConfigMaps
 
 No plaintext Secret is committed. `scripts/k8s.sh up` creates the namespace and
-applies a Secret named `graphite-secrets` in namespace `brownfield-graphite`
+applies a Secret named `graphite-secrets` in namespace `graphite`
 from local values:
 
 - Default local file: `deploy/k8s/.local-secrets.env` (mode `0600`, ignored by
@@ -73,20 +93,30 @@ from local values:
   key via `secretKeyRef`.
 
 For an Argo CD GitOps path, pre-create the same `graphite-secrets` Secret in
-`brownfield-graphite` from your secret manager before syncing; the rendered
+`graphite` from your secret manager before syncing; the rendered
 manifests do not depend on the local file at render time.
 
-ConfigMaps are generated at Kustomize build time from the canonical Compose
-config files:
+The ClickHouse init ConfigMap also creates the read-only `grafana` ClickHouse
+user (`CLICKHOUSE_GRAFANA_USER`, default `grafana`) with
+`CLICKHOUSE_GRAFANA_PASSWORD`. The G5 platform Grafana in `monitoring` reads
+that password from Secret `clickhouse-grafana` key `password` in namespace
+`monitoring` and uses datasource host `clickhouse.graphite.svc.cluster.local:8123`.
+After the monitoring namespace exists, mirror the local password without
+printing it with `make k8s-observability-secret` (or
+`./scripts/k8s.sh observability-secret`), which creates/updates
+`monitoring/clickhouse-grafana` from `CLICKHOUSE_GRAFANA_PASSWORD`. Keep
+`CLICKHOUSE_GRAFANA_USER=grafana` to match the platform Grafana configuration.
 
-- `clickhouse-init`: `deploy/clickhouse/init/001-schema.sql`, `002-grafana-user.sh`
-- `clickhouse-config`: `deploy/clickhouse/config.d/*.xml`
-- `go-carbon-config`: `deploy/go-carbon/go-carbon.conf`, `storage-schemas.conf`, `storage-aggregation.conf`
-- `carbon-relay-config`: `deploy/carbon-relay/relay.ini`
-- `graphite-config`: `deploy/graphite/local_settings.py`, `graphTemplates.conf`, `dashboard.conf`
-- `prometheus-config`: `deploy/prometheus/prometheus.yml`, `alerts.yml`
-- `grafana-provisioning`: `deploy/grafana/provisioning/**`
-- `grafana-dashboards`: `deploy/grafana/dashboards/*.json`
+ConfigMaps are generated at Kustomize build time from the Compose config files:
+
+- `clickhouse-init`: `deploy/clickhouse/init/001-schema.sql`, `002-grafana-user.sh` (copied under `deploy/k8s/base/config/`)
+- `clickhouse-config`: `deploy/clickhouse/config.d/*.xml` (copied under `deploy/k8s/base/config/`)
+- `go-carbon-config`: `deploy/go-carbon/go-carbon.conf`, `storage-schemas.conf`, `storage-aggregation.conf` (copied under `deploy/k8s/base/config/`)
+- `carbon-relay-config`: `deploy/carbon-relay/relay.ini` (copied under `deploy/k8s/base/config/`)
+- `graphite-config`: `deploy/graphite/local_settings.py`, `graphTemplates.conf`, `dashboard.conf` (copied under `deploy/k8s/base/config/`)
+- `prometheus-config`: `deploy/prometheus/prometheus.yml`, `alerts.yml` (generated by root `deploy/kustomization.yaml`)
+- `grafana-provisioning`: `deploy/grafana/provisioning/**` (generated by root)
+- `grafana-dashboards`: `deploy/grafana/dashboards/*.json` (generated by root)
 
 ## Services, probes, and resource requests
 
@@ -108,12 +138,39 @@ Each container has modest CPU/memory requests and limits. ClickHouse uses a
 single-replica StatefulSet; stateful Deployments use `Recreate` so optional
 ReadWriteOnce PVCs are not mounted by two pods at once.
 
-The Prometheus ConfigMap is the existing stack config. The seven contract scrape
-jobs (`prometheus`, `carbon-relay-rs`, `go-carbon-rs`, `graphite-api-rs`,
-`clickhouse`, `graphite-web`, `grafana`) resolve inside the namespace. Grafana
-Alloy and Alertmanager are not part of the eight-service G4 k8s set, so the
-existing `alloy` scrape job and `alertmanager:9093` target have no backing pod
-in this package.
+G5 Alloy service discovery expects the exact Service names and metrics ports
+above: `ingest:9100`, `carbon-relay:9110`, `graphite-api:9112`,
+`graphite-web-exporter:9113`, and `clickhouse:9363`. No scrape annotations are
+needed; other Service ports are allowed.
+
+The Prometheus ConfigMap is the existing stack config. In the standalone base
+the seven contract scrape jobs (`prometheus`, `carbon-relay-rs`,
+`go-carbon-rs`, `graphite-api-rs`, `clickhouse`, `graphite-web`, `grafana`)
+resolve inside the namespace. Grafana Alloy and Alertmanager are not part of
+the eight-service G4 k8s set, so the existing `alloy` scrape job and
+`alertmanager:9093` target have no backing pod in the standalone package. In
+the `deploy/k8s/overlays/local` GitOps overlay the stack-local Prometheus and
+Grafana workloads are removed; platform Alloy scrapes the five stack Services
+above into platform Prometheus in `monitoring`, and platform Grafana renders
+the stack dashboards.
+
+## Argo CD GitOps overlay
+
+`deploy/k8s/overlays/local` is the kustomize path consumed by the G2
+`graphite-stack` Argo CD Application:
+
+- namespace `graphite` (`CreateNamespace=true`)
+- pre-created Secret `graphite-secrets` (Argo CD does not create it)
+- no stack-local Prometheus, Grafana, or Alloy workloads (G5 platform owns the
+  single k8s observability layer)
+- `images:` entries mapping each `localhost/brownfield/*` image to its
+  `ghcr.io/zerosoul13/*` repository; G3's `scripts/gitops_images.py` updates
+  the entries with immutable digests after publishing (the seeded `newTag: main`
+  is replaced by a `digest:` field)
+- G5 platform Grafana endpoints assume the `graphite` namespace:
+  `http://graphite-web-exporter.graphite.svc.cluster.local:8000` and
+  `clickhouse.graphite.svc.cluster.local:8123` (user `grafana`, password from
+  `monitoring/clickhouse-grafana` key `password`)
 
 ## Optional persistence
 

@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: brownfield-graphite
+  name: graphite
   labels:
     app.kubernetes.io/name: graphite-rs-stack
     app.kubernetes.io/part-of: graphite-rs-stack
