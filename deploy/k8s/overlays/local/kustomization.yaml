@@ -1,0 +1,105 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: graphite
+
+resources:
+  - ../../base
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: gitops-images
+    envs:
+      - images.env
+
+patches:
+  - target:
+      kind: Deployment
+      name: prometheus
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: prometheus
+  - target:
+      kind: Service
+      name: prometheus
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: prometheus
+  - target:
+      kind: Deployment
+      name: grafana
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: grafana
+  - target:
+      kind: Service
+      name: grafana
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: grafana
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: gitops-images
+      fieldPath: data.INGEST_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: ingest
+        fieldPaths:
+          - spec.template.spec.containers.[name=ingest].image
+  - source:
+      kind: ConfigMap
+      name: gitops-images
+      fieldPath: data.CARBON_RELAY_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: carbon-relay
+        fieldPaths:
+          - spec.template.spec.containers.[name=carbon-relay].image
+  - source:
+      kind: ConfigMap
+      name: gitops-images
+      fieldPath: data.GRAPHITE_API_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: graphite-api
+        fieldPaths:
+          - spec.template.spec.containers.[name=graphite-api].image
+  - source:
+      kind: ConfigMap
+      name: gitops-images
+      fieldPath: data.GRAPHITE_WEB_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: graphite-web
+        fieldPaths:
+          - spec.template.spec.containers.[name=graphite-web].image
+  - source:
+      kind: ConfigMap
+      name: gitops-images
+      fieldPath: data.GRAPHITE_WEB_EXPORTER_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: graphite-web-exporter
+        fieldPaths:
+          - spec.template.spec.containers.[name=graphite-web-exporter].image

@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: graphite-web
+spec:
+  template:
+    spec:
+      volumes:
+        - $patch: replace
+        - name: config
+          configMap:
+            name: graphite-config
+            items:
+              - key: local_settings.py
+                path: local_settings.py
+              - key: graphTemplates.conf
+                path: graphTemplates.conf
+              - key: dashboard.conf
+                path: dashboard.conf
+        - name: data
+          persistentVolumeClaim:
+            claimName: graphite-web-data

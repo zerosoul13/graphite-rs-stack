@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: graphite
+  labels:
+    app.kubernetes.io/name: graphite-rs-stack
+    app.kubernetes.io/part-of: graphite-rs-stack

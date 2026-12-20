@@ -506,6 +506,38 @@ Persistent mode adds named volumes for:
 
 ClickHouse init scripts run on every start (`CLICKHOUSE_ALWAYS_RUN_INITDB_SCRIPTS=1`). The schema script (`CREATE DATABASE/TABLE IF NOT EXISTS`) and `002-grafana-user.sh` (`CREATE USER IF NOT EXISTS`, `ALTER USER ... IDENTIFIED`, idempotent `GRANT SELECT ...`) are safe with persistent volumes and existing volumes after container restarts without recreating data. The Grafana ClickHouse plugin is installed under `/usr/share/grafana/plugins` (via `GF_PATHS_PLUGINS`) rather than `/var/lib/grafana/plugins`, so the persistent `grafana-data` volume cannot shadow the pinned plugin on existing volumes.
 
+## Opt-in Kubernetes packaging (BRO-196)
+
+Compose stays the default and unchanged. An optional Kustomize package under
+`deploy/k8s/` deploys all eight stack services (ClickHouse StatefulSet plus
+Deployments for ingest, carbon-relay, graphite-api, graphite-web,
+graphite-web-exporter, Prometheus, Grafana), probes from the existing health
+endpoints, optional PVC persistence, optional NodePort access, and local-only
+Secrets:
+
+```bash
+make k8s-render                         # print rendered manifests, no cluster calls
+make k8s-secrets                        # create/check local secret values (mode 0600)
+make k8s-observability-secret           # mirror ClickHouse grafana password to monitoring/clickhouse-grafana
+make k8s-up                             # apply, wait for rollout
+make k8s-up K8S_ARGS="--persist"        # optional PVC overlay
+make k8s-up K8S_ARGS="--nodeport"       # optional NodePort services
+make k8s-port-forward                   # localhost access to UI/API/ingest/metrics
+make k8s-status
+make k8s-down
+```
+
+Secrets are generated into the gitignored `deploy/k8s/.local-secrets.env`
+(mode `0600`) and applied as `graphite-secrets` in namespace `graphite`; no
+plaintext Secret is committed. ConfigMaps are generated from the existing
+`deploy/` files so the Compose and Kubernetes paths share one source of truth.
+`deploy/k8s/overlays/local` is the Argo CD/GitOps overlay: it consumes G3's
+`images.env` GHCR digest ledger and runs no stack-local Prometheus/Grafana
+(platform observability owns that layer). See [docs/k8s.md](docs/k8s.md) for prerequisites (including loading the
+local `localhost/brownfield/*:local` images into the cluster), access ports,
+G5 `monitoring/clickhouse-grafana` secret setup, and smoke checks. Grafana
+Alloy and Alertmanager are not part of the eight-service Kubernetes package.
+
 ## Configuration
 
 Copy `.env.example` to `.env` to override defaults:
@@ -546,6 +578,7 @@ Drop-in configuration files are mounted read-only from:
 - `deploy/grafana/dashboards/stack-health.json` - 23-panel Prometheus stack health dashboard
 - `deploy/grafana/dashboards/system-health.json` - 32-panel Brownfield System Health Overview dashboard (`uid: system-health`, Alloy + Prometheus + pipeline health)
 - `deploy/grafana/dashboards/clickhouse-incoming.json` - 20-panel (19 SQL + 1 cover text) ClickHouse incoming-data dashboard (`uid: clickhouse-incoming`)
+- `deploy/kustomization.yaml`, `deploy/k8s/base/`, `deploy/k8s/overlays/local/`, `k8s/overlays/` - opt-in Kubernetes Kustomize base (`deploy/k8s/base/kustomization.yaml`), Argo CD local images overlay, PVC and NodePort overlays; `scripts/k8s.sh`/`scripts/k8s.py` drive render/up/down/secrets/observability-secret/status/port-forward
 - `docs/metrics-contract.md`, `docs/coverage.md` - shared metric contract and coverage/proof notes
 
 Rust service settings (environment variables):

@@ -1,0 +1,132 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ingest
+  labels:
+    app.kubernetes.io/name: ingest
+    app.kubernetes.io/instance: graphite-rs-stack
+    app.kubernetes.io/part-of: graphite-rs-stack
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ingest
+    app.kubernetes.io/instance: graphite-rs-stack
+  ports:
+    - name: carbon-tcp
+      port: 2003
+      targetPort: carbon-tcp
+      protocol: TCP
+    - name: carbon-udp
+      port: 2003
+      targetPort: carbon-udp
+      protocol: UDP
+    - name: pickle
+      port: 2004
+      targetPort: pickle
+      protocol: TCP
+    - name: metrics
+      port: 9100
+      targetPort: metrics
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingest
+  labels:
+    app.kubernetes.io/name: ingest
+    app.kubernetes.io/instance: graphite-rs-stack
+    app.kubernetes.io/part-of: graphite-rs-stack
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ingest
+      app.kubernetes.io/instance: graphite-rs-stack
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ingest
+        app.kubernetes.io/instance: graphite-rs-stack
+        app.kubernetes.io/part-of: graphite-rs-stack
+    spec:
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: ingest
+          image: localhost/brownfield/go-carbon-rs:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: carbon-tcp
+              containerPort: 2003
+              protocol: TCP
+            - name: carbon-udp
+              containerPort: 2003
+              protocol: UDP
+            - name: pickle
+              containerPort: 2004
+              protocol: TCP
+            - name: metrics
+              containerPort: 9100
+              protocol: TCP
+          env:
+            - name: CLICKHOUSE_URL
+              value: http://clickhouse:8123
+            - name: CLICKHOUSE_DATABASE
+              value: graphite
+            - name: CLICKHOUSE_TABLE
+              value: metrics
+            - name: CLICKHOUSE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: graphite-secrets
+                  key: CLICKHOUSE_USER
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: graphite-secrets
+                  key: CLICKHOUSE_PASSWORD
+          volumeMounts:
+            - name: config
+              mountPath: /etc/go-carbon
+              readOnly: true
+            - name: graphite-data
+              mountPath: /var/lib/graphite
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 4
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 4
+            failureThreshold: 6
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            periodSeconds: 5
+            timeoutSeconds: 4
+            failureThreshold: 60
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: config
+          configMap:
+            name: go-carbon-config
+        - name: graphite-data
+          emptyDir: {}
