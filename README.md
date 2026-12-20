@@ -22,11 +22,21 @@ dashboard (host/process/container resources, per-component scrape health, core
 pipeline, and Alloy remote-write targets) plus a live-SQL ClickHouse incoming-data
 dashboard. Both Rust services are
 native ports now: `ingest`
-runs `go-carbon-rs` (BRO-3, pinned commit `15ffb0e`), and `graphite-api` runs
-`graphite-api-rs` (BRO-4, pinned commit `fb6a846`). The shared metric contract,
+runs `go-carbon-rs` (BRO-3, pinned commit `c386dab`), and `graphite-api` runs
+`graphite-api-rs` (BRO-4, pinned commit `4b646ca`). The shared metric contract,
 scrape configuration, dashboard, and verification rules live in
 [`docs/metrics-contract.md`](docs/metrics-contract.md) and
 [`docs/coverage.md`](docs/coverage.md).
+
+## Documentation and QA ownership
+
+- **Obsidian vault = canonical internal map; GitHub = public work product.**
+  QA findings, the defect log, and engineering field notes live in the vault;
+  GitHub publishes the contract, scorecard, and gates. See
+  [`docs/qa-engineering.md`](docs/qa-engineering.md) for the canonical-map
+  pointer and the "vault note updated" done-state.
+- **The QA Engineer owns "does it still work"** (automation + triage); **the
+  founder owns "does it match the vision"** (release + roadmap).
 
 ## Verified Drop-in Coverage
 
@@ -131,9 +141,11 @@ carbon-relay-rs destination matcher/option parsing (empty matcher values reject;
 zero numeric options accepted). All relay
 config and wire cases pass, including malformed pickle frames and spool outage
 replay; the 50-line outage burst is an ADR 0005 deliberate difference. The
-stack relay image is pinned to `carbon-relay-rs` main `ee4428a`, which includes
+stack relay image is pinned to `carbon-relay-rs` main `da41fec`, which includes
 the BRO-56 / DEF-003 config-parity fix (`f56f220`), the BRO-61 `/readyz` work,
-and the BRO-214 value-level timer/histogram parity. `make relay-config-regression`
+the BRO-214 value-level timer/histogram parity, and the BRO-236 VDC
+documentation update (metrics/find and metrics/expand recorded as parity-tested;
+no relay code change). `make relay-config-regression`
 (`scripts/relay_config_regression.py`) launches the built image per config edge
 and proves it rejects empty destination matcher values (`prefix=`,
 `notPrefix=`, `sub=`, `notSub=`, `regex=`, `notRegex=`), accepts zero numeric
@@ -253,9 +265,9 @@ All published host ports bind to `127.0.0.1` by default.
 | Service | Image / build | Host port(s) | Role |
 | --- | --- | --- | --- |
 | `clickhouse` | `clickhouse/clickhouse-server:26.3.78.119` | `8123` HTTP, `9363` Prometheus metrics | Single-node metric store; table `graphite.metrics` |
-| `ingest` | Build from `docker/go-carbon-rs.Dockerfile` (pinned `zerosoul13/go-carbon-rs` commit `15ffb0e`) | `2003/udp`, `2004`, `9100` | Native `go-carbon-rs` ingestion port (plaintext TCP/UDP + pickle, tag normalization, effective 24h retention, ClickHouse writer); write-aware `/readyz` gates container health; TCP ingress is internal behind the relay |
-| `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit `ee4428a`) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; starts after ingest is healthy; Prometheus `/metrics`, liveness `/health`, and destination-aware readiness `/readyz` on `9110`; `/readyz` gates container health and turns 503 when `ingest` is unreachable |
-| `graphite-api` | Build from `docker/graphite-api.Dockerfile` (pinned `zerosoul13/graphite-api-rs` commit `fb6a846`) | `8080`, `9112` | Rust Graphite query/render API backed by ClickHouse; starter contract functions, tags/`seriesByTag`, discovery; Prometheus `/metrics` on `9112` |
+| `ingest` | Build from `docker/go-carbon-rs.Dockerfile` (pinned `zerosoul13/go-carbon-rs` commit `c386dab`) | `2003/udp`, `2004`, `9100` | Native `go-carbon-rs` ingestion port (plaintext TCP/UDP + pickle, tag normalization, effective 24h retention, ClickHouse writer); write-aware `/readyz` gates container health; TCP ingress is internal behind the relay |
+| `carbon-relay` | Build from `docker/carbon-relay.Dockerfile` (pinned `zerosoul13/carbon-relay-rs` commit `da41fec`) | `2003/tcp`, `9110` | Native Go-carbon-relay-ng-compatible relay forwarding plaintext points to `ingest`; starts after ingest is healthy; Prometheus `/metrics`, liveness `/health`, and destination-aware readiness `/readyz` on `9110`; `/readyz` gates container health and turns 503 when `ingest` is unreachable |
+| `graphite-api` | Build from `docker/graphite-api.Dockerfile` (pinned `zerosoul13/graphite-api-rs` commit `4b646ca`) | `8080`, `9112` | Rust Graphite query/render API backed by ClickHouse; starter contract functions, tags/`seriesByTag`, discovery; Prometheus `/metrics` on `9112` |
 | `graphite-web` | Build from `docker/graphite-web.Dockerfile` (graphite-web 1.2.1-pre2, Django 4.2, Python 3.12) | internal `8000` | Graphite UI and Render API; reads metrics through the Rust Graphite API |
 | `graphite-web-exporter` | Build from `deploy/graphite-web-exporter/Dockerfile` | `8000`, `9113` | Reverse proxy for graphite-web plus HTTP/function/latency/query-error Prometheus metrics and liveness probe |
 | `prometheus` | `prom/prometheus:v3.13.7` | `9090` | Scrapes the seven contract stack targets plus Alloy, accepts Alloy's local remote-write, evaluates panel queries, 6-hour local retention |
@@ -561,7 +573,7 @@ Host scripts accept `CLICKHOUSE_URL`, `INGEST_URL`, `CARBON_RELAY_URL`, `GRAPHIT
 ### Ingesting metrics (BRO-3 port wired)
 
 `ingest` builds and runs the native Rust `go-carbon-rs` port from pinned commit
-`15ffb0e` (`docker/go-carbon-rs.Dockerfile`, `GO_CARBON_RS_REF`). It reads the
+`c386dab` (`docker/go-carbon-rs.Dockerfile`, `GO_CARBON_RS_REF`). It reads the
 classic go-carbon TOML shape from `deploy/go-carbon/go-carbon.conf` and
 `storage-schemas.conf` (`60s:24h`), accepting plaintext TCP (lines forwarded by
 `carbon-relay`), plaintext UDP on host port 2003, and framed pickle on host port
@@ -602,13 +614,13 @@ root Cargo workspace and are not built, deployed, or validated in CI. Active
 Rust code is built and tested in the pinned component repositories (see
 `crates/README.md`).
 
-`carbon-relay` runs the native `carbon-relay-rs` binary in front of TCP ingestion, built from pinned commit `ee4428a` (includes BRO-48 `f56f220` config parity, BRO-61 `/readyz`, BRO-63 local test prerequisites, and BRO-214 timer/histogram value parity; BRO-56 / DEF-003): it accepts plaintext points on host port 2003, forwards them to `ingest:2003`, and exposes native Prometheus metrics, liveness `/health` and destination-aware readiness `/readyz` on port 9110. `/readyz` returns `200` only while the relay holds an open connection to `ingest:2003`; when ingest stops it returns `503` (`not ready: storage_ingest_2003: destination disconnected`) and returns `200` after reconnect, while `/health` stays `200`. The Compose healthcheck probes `/readyz`. It does not replace the ClickHouse writer. UDP ingress bypasses the relay so the existing UDP path remains available.
+`carbon-relay` runs the native `carbon-relay-rs` binary in front of TCP ingestion, built from pinned commit `da41fec` (includes BRO-48 `f56f220` config parity, BRO-61 `/readyz`, BRO-63 local test prerequisites, and BRO-214 timer/histogram value parity; BRO-56 / DEF-003): it accepts plaintext points on host port 2003, forwards them to `ingest:2003`, and exposes native Prometheus metrics, liveness `/health` and destination-aware readiness `/readyz` on port 9110. `/readyz` returns `200` only while the relay holds an open connection to `ingest:2003`; when ingest stops it returns `503` (`not ready: storage_ingest_2003: destination disconnected`) and returns `200` after reconnect, while `/health` stays `200`. The Compose healthcheck probes `/readyz`. It does not replace the ClickHouse writer. UDP ingress bypasses the relay so the existing UDP path remains available.
 
 ### Querying and rendering (BRO-4)
 
 `graphite-api` is built from `docker/graphite-api.Dockerfile`, which clones and
 compiles `zerosoul13/graphite-api-rs` at pinned commit
-`fb6a8463c226a5b96fd2b426fae3833f0836b67e`. It implements the approved
+`4b646ca55150459287f4de63e526b01648c511cc`. It implements the approved
 drop-in contract v0.1.0 query/render/tag surface:
 
 - `GET /render` with repeated `target`, `from`, `until`, `format` (`json`,
@@ -662,7 +674,7 @@ superseded for the current pins by the 2026-12-19 CI runs.
 
 The `graphite-api` image pin was refreshed to `7935366` (BRO-54 / DEF-001), then
 `ae8557b` (BRO-55 / DEF-002), and in Wave 3 to `c549751` (BRO-37 / BRO-126) and
-its docs-only re-verification commit `a1d2a2e`, whose `/readyz` probes the configured ClickHouse table as well as connectivity, and then to `1e13fa3` (BRO-192), which streams ClickHouse responses past the 10 MiB `into_string` limit, drops the unnecessary `FINAL` from the metadata min/max query, and caches catalogs of 10,000+ metrics for 2 s, and then to `879a149` (BRO-212), which pushes a broad-wildcard render regex predicate into ClickHouse instead of fanning out into one `param_mN` per matched series (0.64–0.69 s cold / 0.20–0.22 s warm for `mayeloco.agent.*.metrics.1*` over 39,072 matching series at 352,000-series scale), and its docs-only proof re-verification commit `fb6a846`.
+its docs-only re-verification commit `a1d2a2e`, whose `/readyz` probes the configured ClickHouse table as well as connectivity, and then to `1e13fa3` (BRO-192), which streams ClickHouse responses past the 10 MiB `into_string` limit, drops the unnecessary `FINAL` from the metadata min/max query, and caches catalogs of 10,000+ metrics for 2 s, and then to `879a149` (BRO-212), which pushes a broad-wildcard render regex predicate into ClickHouse instead of fanning out into one `param_mN` per matched series (0.64–0.69 s cold / 0.20–0.22 s warm for `mayeloco.agent.*.metrics.1*` over 39,072 matching series at 352,000-series scale), and its docs-only proof re-verification commit `fb6a846`, and then to `f494596` (BRO-236), which re-pinned `/metrics/find` and `/metrics/expand` parity to pinned oracle v1.1.3 (`00a0e5b`) and aligned discovery semantics, and then to `4b646ca` (BRO-195), which adds CI image publishing and GitOps digest propagation without changing binary behavior.
 `make render-regression` (`scripts/render_regression.py`) checks through the
 running Compose stack that a stored `+Inf` sample renders HTTP 200 with the
 point normalized to `null` instead of HTTP 503, an empty-data window for an

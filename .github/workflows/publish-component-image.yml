@@ -1,0 +1,120 @@
+name: publish component image
+
+# Reusable publisher called by the component repositories on every main-branch
+# change. It builds that repository's root Dockerfile, pushes :main and an
+# immutable :sha-<commit> tag to GHCR, and commits the resulting digest to the
+# graphite-rs-stack GitOps values file on main.
+
+on:
+  workflow_call:
+    inputs:
+      component:
+        description: Component repository name (go-carbon-rs, carbon-relay-rs, graphite-api-rs)
+        required: true
+        type: string
+      service:
+        description: GitOps service key (ingest, carbon-relay, graphite-api)
+        required: true
+        type: string
+      image:
+        description: GHCR image repository (without tag), e.g. ghcr.io/zerosoul13/go-carbon-rs
+        required: true
+        type: string
+    secrets:
+      GITOPS_DEPLOY_KEY:
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-component-${{ inputs.component }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build, push and record ${{ inputs.component }} image digest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and push ${{ inputs.component }} image
+        id: build
+        env:
+          COMPONENT: ${{ inputs.component }}
+          IMAGE: ${{ inputs.image }}
+        run: |
+          set -euo pipefail
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          sha_tag="sha-${GITHUB_SHA}"
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --tag "${IMAGE}:main" \
+            --tag "${IMAGE}:${sha_tag}" \
+            .
+          push_output="$(docker push "${IMAGE}:main" 2>&1 | tee /tmp/docker-push.log)"
+          digest="$(printf '%s\n' "$push_output" | sed -n 's/.*digest: \(sha256:[0-9a-f]\{64\}\).*/\1/p' | tail -n1)"
+          if [ -z "$digest" ]; then
+            echo "failed to parse published digest for ${COMPONENT}" >&2
+            exit 1
+          fi
+          docker push "${IMAGE}:${sha_tag}"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          echo "- \`${COMPONENT}\`: \`${IMAGE}@${digest}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit digest to graphite-rs-stack GitOps values
+        env:
+          GITOPS_DEPLOY_KEY: ${{ secrets.GITOPS_DEPLOY_KEY }}
+          SERVICE: ${{ inputs.service }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          COMPONENT: ${{ inputs.component }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GITOPS_DEPLOY_KEY:-}" ]; then
+            echo "GITOPS_DEPLOY_KEY secret is not configured" >&2
+            exit 1
+          fi
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$GITOPS_DEPLOY_KEY" > "$HOME/.ssh/gitops_deploy_key"
+          chmod 600 "$HOME/.ssh/gitops_deploy_key"
+          ssh-keyscan -t ed25519 github.com > "$HOME/.ssh/known_hosts" 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/gitops_deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+          git clone --quiet --branch main git@github.com:zerosoul13/graphite-rs-stack.git gitops-stack
+          cd gitops-stack
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch --quiet origin main
+            git reset --hard --quiet origin/main
+            values_files="deploy/k8s/overlays/local/images.env"
+            if [ -f deploy/k8s/overlays/local/kustomization.yaml ]; then
+              values_files="$values_files deploy/k8s/overlays/local/kustomization.yaml"
+            fi
+            python3 scripts/gitops_images.py set \
+              --file deploy/k8s/overlays/local/images.env \
+              --service "$SERVICE" \
+              --digest "$DIGEST"
+            if [ -f deploy/k8s/overlays/local/kustomization.yaml ]; then
+              python3 scripts/gitops_images.py set \
+                --file deploy/k8s/overlays/local/kustomization.yaml \
+                --service "$SERVICE" \
+                --digest "$DIGEST"
+            fi
+            if git diff --quiet -- $values_files; then
+              echo "GitOps values already current for ${SERVICE}; no commit needed."
+              exit 0
+            fi
+            git add $values_files
+            git commit --quiet -m "chore(gitops): update ${SERVICE} image digest (${COMPONENT}) [skip ci]"
+            if git push --quiet origin HEAD:main; then
+              echo "Pushed ${SERVICE} digest to graphite-rs-stack main (attempt ${attempt})."
+              exit 0
+            fi
+            echo "push rejected (attempt ${attempt}); retrying" >&2
+            sleep $((attempt * 5))
+          done
+          echo "failed to push ${SERVICE} digest after retries" >&2
+          exit 1

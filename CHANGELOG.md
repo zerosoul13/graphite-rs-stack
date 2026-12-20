@@ -9,6 +9,20 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Image build/push CI and GitOps digest propagation (BRO-195):
+  `publish-images.yml` builds and pushes the stack-owned `graphite-web`,
+  `graphite-web-exporter`, and custom Grafana images on relevant `main` pushes,
+  `v*` tags, and dispatch; component repositories publish `go-carbon-rs`
+  (`ingest`), `carbon-relay-rs` (`carbon-relay`), and `graphite-api-rs`
+  (`graphite-api`) images on `main`/tags via the pinned reusable
+  `publish-component-image.yml`. Each publish commits the immutable image
+  digest to `deploy/k8s/overlays/local/images.env` and the G4 kustomize
+  `images:` block on `main` (`scripts/gitops_images.py`), so ArgoCD can sync a
+  new digest after a merge. Refreshed `GO_CARBON_RS_REF`, `CARBON_RELAY_REF`,
+  and `GRAPHITE_API_REF` to the merged component mains `c386dab`, `da41fec`,
+  and `4b646ca` (CI-only component changes; no binary behaviour change).
+  Compose stays the default and unchanged; no proof or capability status was
+  upgraded.
 - Refreshed `GRAPHITE_API_REF` to `graphite-api-rs` main `fb6a846` (BRO-212;
   code fix `879a149` plus docs-only proof-date re-verification):
   broad-wildcard `/render` queries now push a superset regex predicate into
@@ -106,6 +120,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   correction; go-carbon-rs picks up BRO-216 CI/container-smoke changes. No
   stored conformance/parity report changed, and no proof or capability status
   was upgraded.
+- Contract `0.5.0` (BRO-236): removed `/metrics/find` (including the `/metrics`
+  alias) and `/metrics/expand` from the §6 explicit exclusions, and refreshed
+  `GRAPHITE_API_REF` to `graphite-api-rs` main `f494596` (PR #35 merged;
+  `93ceb44` proves the parity fixture re-pinned to the canonical graphite-api
+  v1.1.3 `00a0e5b` pin with 62/62 cases and aligned discovery semantics), and
+  refreshed `CARBON_RELAY_REF` to `carbon-relay-rs` main `b9de7a5` (PR #80
+  merged: VDC catalog marks `api.metrics-find` and `api.metrics-expand`
+  parity-tested, 31 tested / 4 partial / 10 gap; docs-only, no relay code
+  change). Lean refinement proofs remain pending.
 - Refreshed `GO_CARBON_RS_REF` to `go-carbon-rs` main `f04446d` (BRO-204 /
   DEF-017): `write-strategy = "max"` and `"sorted"` now select the next cache
   flush from an incrementally maintained ordered index instead of scanning the
