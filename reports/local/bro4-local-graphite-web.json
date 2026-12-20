@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-19T19:44:51Z",
+  "generated_at": "2026-12-20T18:23:55Z",
   "component": "graphite-api-rs",
-  "commit": "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd",
+  "commit": "fb6a8463c226a5b96fd2b426fae3833f0836b67e",
   "pin_refresh": {
-    "current_pin": "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd",
+    "current_pin": "fb6a8463c226a5b96fd2b426fae3833f0836b67e",
     "status": "rerun",
     "rerun_checks": [
       "clickhouse",
@@ -14,17 +14,17 @@
       "grafana",
       "metric_smoke"
     ],
-    "note": "Re-run on 2026-12-19 in graphite-rs-stack CI rust-compose job https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50530850895 against the Compose stack pinned at go-carbon-rs 954a556, graphite-api-rs 1e13fa3, carbon-relay-rs 6c124a9."
+    "note": "Re-run on 2026-12-20 in graphite-rs-stack CI rust-compose job https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50661868518 against the Compose stack pinned at go-carbon-rs 15ffb0e, graphite-api-rs fb6a846 (BRO-212 fix 879a149 + docs proof date), carbon-relay-rs ee4428a."
   },
   "component_pins": {
-    "go-carbon-rs": "954a5566c816158dffc2016a6712aa21a40d9a12",
-    "graphite-api-rs": "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd",
-    "carbon-relay-rs": "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b"
+    "go-carbon-rs": "15ffb0eee43cff757da46c61ef0bfd30292b1cf2",
+    "graphite-api-rs": "fb6a8463c226a5b96fd2b426fae3833f0836b67e",
+    "carbon-relay-rs": "ee4428a8761efad6335d303d5e920cb2496a48af"
   },
-  "environment": "GitHub Actions ubuntu-24.04 rust-compose job (docker compose), run https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50530850895",
+  "environment": "GitHub Actions ubuntu-24.04 rust-compose job (docker compose), run https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50661868518",
   "clickhouse": "26.3.78.119 Compose service at http://127.0.0.1:8123",
-  "ingest": "go-carbon-rs 954a556 image built from docker/go-carbon-rs.Dockerfile in the Compose stack",
-  "graphite_api": "graphite-api-rs 1e13fa3 image built from docker/graphite-api.Dockerfile in the Compose stack",
+  "ingest": "go-carbon-rs 15ffb0e image built from docker/go-carbon-rs.Dockerfile in the Compose stack",
+  "graphite_api": "graphite-api-rs fb6a846 image built from docker/graphite-api.Dockerfile in the Compose stack",
   "graphite_web": "graphite-web Compose service using the Rust Graphite API backend",
   "commands": [
     "make demo COMPOSE=\"docker compose\"  (includes scripts/verify.sh)",
@@ -35,19 +35,20 @@
     "make ingest-smoke",
     "make render-regression",
     "make relay-config-regression",
-    "python3 scripts/readiness_gate_check.py --compose-cmd \"docker compose\" --require-container-health --report reports/ci/readiness-gate.json"
+    "python3 scripts/readiness_gate_check.py --compose-cmd \"docker compose\" --require-container-health --report reports/ci/readiness-gate.json",
+    "make clickhouse-dashboard-smoke"
   ],
   "results": {
-    "check_clickhouse": "80/80 golden rows match fixtures in ClickHouse 26.3.78.119 for 4 golden metrics x 20 steps at 60s (scripts/verify.py: 80/80 golden rows match fixtures in `graphite`.`metrics` for timestamps 1797708180..1797709380.)",
+    "check_clickhouse": "80/80 golden rows match fixtures in ClickHouse 26.3.78.119 for 4 golden metrics x 20 steps at 60s (scripts/verify.py: 80/80 golden rows match fixtures in `graphite`.`metrics` for timestamps 1797789600..1797790800.)",
     "check_rust_api": "12/12 golden function targets match; all 4 golden metrics are indexed and discoverable (scripts/verify.py: 12/12 golden function targets match; all 4 golden metrics are indexed and discoverable.)",
     "check_graphite_web": "12/12 golden function targets match end to end through graphite-web (scripts/verify.py: 12/12 golden function targets match end to end through graphite-web.)",
-    "check_prometheus": "7/7 scrape targets are up; all core ingestion, relay, ClickHouse, Graphite API, graphite-web, and Grafana metrics are reporting.; scripts/metric_smoke.py also passed 35/35 checks.",
-    "check_grafana": "Graphite, Prometheus, and ClickHouse datasources are healthy; provisioned dashboards returned data for all 12 graphite-golden, 23 stack-health, and 19 clickhouse-incoming query panels; dashboard variable ${datasource} resolved to clickhouse.",
-    "check_metric_smoke": "35/35 checks passed (scripts/metric_smoke.py, reports/ci/metric-smoke.log).",
-    "live_ingestion": "fresh metric brownfield.ingest_smoke.1797709382086 reached ClickHouse in 0.26s, rendered by graphite-api and visible in Grafana.",
+    "check_prometheus": "8/8 scrape targets are up (7 contract + Alloy); Alloy host/process/container series are queryable; all core ingestion, relay, ClickHouse, Graphite API, graphite-web, and Grafana metrics are reporting.; scripts/metric_smoke.py also passed 45/45 checks.",
+    "check_grafana": "Graphite, Prometheus, and ClickHouse datasources are healthy; provisioned dashboards returned data for all 12 graphite-golden, 23 stack-health, 32 system-health, and 19 clickhouse-incoming query panels; system-health ${datasource} resolved to prometheus; ClickHouse ${datasource} resolved to clickhouse.",
+    "check_metric_smoke": "45/45 checks passed (scripts/metric_smoke.py, reports/ci/metric-smoke.log).",
+    "live_ingestion": "fresh metric brownfield.ingest_smoke.1797790780962 reached ClickHouse in 0.77s, rendered by graphite-api and visible in Grafana.",
     "render_regression": "5/5 checks passed (DEF-001).",
     "relay_config_regression": "18/18 checks passed (DEF-003).",
     "ingestion_smoke": "5/5 checks passed."
   },
-  "notes": "BRO-192 pin refresh to graphite-api-rs 1e13fa3: re-ran the golden verify checks, the three conformance targets, metric/ingestion smoke, render and relay-config regressions, dashboard smoke, and the readiness gate in the required rust-compose CI job https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50530850895 on 2026-12-19 at go-carbon-rs 954a556, graphite-api-rs 1e13fa3, carbon-relay-rs 6c124a9. All checks passed; no proof or capability status changed."
+  "notes": "BRO-212 pin refresh to graphite-api-rs fb6a846 (fix 879a149 + docs-only proof date): re-ran the golden verify checks (ClickHouse 80/80, Rust Graphite API 12/12, graphite-web 12/12, Prometheus 8/8, Grafana dashboards, live ingestion visible in Grafana), the three conformance targets (stack 16/16, api-single 13/16 with 3 skipped, api-legacy 11/16 with 5 skipped), metric smoke 45/45, ingestion smoke 5/5, render regression 5/5, relay-config regression 18/18, dashboard smoke, and the readiness gate 12/12 in rust-compose CI run https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50661868518. The graphite-api-rs build pushes broad-wildcard render predicates into ClickHouse and no returned data or capability/proof status changed."
 }

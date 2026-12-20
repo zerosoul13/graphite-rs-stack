@@ -9,6 +9,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Changed
 
+- Refreshed `GRAPHITE_API_REF` to `graphite-api-rs` main `fb6a846` (BRO-212;
+  code fix `879a149` plus docs-only proof-date re-verification):
+  broad-wildcard `/render` queries now push a superset regex predicate into
+  ClickHouse (`match(metric, {f0:String})`) instead of sending one `param_mN`
+  per matched series, chunk exact-name fetches at 400 params, and use a
+  compiled matcher plus set-based dedup for catalog expansion. At the local
+  352,000-series reproduction `mayeloco.agent.*.metrics.1*` now returns all
+  39,072 series in 0.64–0.69 s cold / 0.20–0.22 s warm (previously HTTP 503
+  after 2.69 s trying to send 39k URL params). `docs/proof-wall.json` and
+  README pin references updated; no proof or capability claim was upgraded.
 - Release gate refs are pinned (BRO-217): `component-release.yml` now defaults
   `stack-ref` to the fixed audited stack commit
   `288f5bb121dcafa59b10f9b1547309d2bcfe6be9` instead of `main`, and component
