@@ -226,11 +226,11 @@ def wait_for_acceptance(
     deadline = time.monotonic() + max(wait_seconds, 0.0)
     observations: Dict[str, Any] = {}
     while True:
-        accepted_now = vector_total("sum(brownfield_ingest_points_accepted_total)", prometheus_url)
+        accepted_now = vector_total("sum(brownfield_ingest_points_accepted_total{job=\"go-carbon-rs\"})", prometheus_url)
         rows_now = vector_total(
-            "sum(brownfield_ingest_clickhouse_rows_written_total)", prometheus_url
+            "sum(brownfield_ingest_clickhouse_rows_written_total{job=\"go-carbon-rs\"})", prometheus_url
         )
-        relay_sent_now = vector_total("sum(carbon_relay_points_sent_total)", prometheus_url)
+        relay_sent_now = vector_total("sum(carbon_relay_points_sent_total{job=\"carbon-relay-rs\"})", prometheus_url)
         observations = {
             "ingest_accepted": accepted_now,
             "rows_written": rows_now,
@@ -301,22 +301,22 @@ def run(args: argparse.Namespace) -> int:
     baseline: Dict[str, float] = {}
     try:
         baseline["relay_rejected"] = vector_sum(
-            prometheus_url, "sum(carbon_relay_points_rejected_total)"
+            prometheus_url, "sum(carbon_relay_points_rejected_total{job=\"carbon-relay-rs\"})"
         )
         baseline["ingest_rejected"] = vector_sum(
-            prometheus_url, "sum(brownfield_ingest_points_rejected_total)"
+            prometheus_url, "sum(brownfield_ingest_points_rejected_total{job=\"go-carbon-rs\"})"
         )
         baseline["relay_accepted"] = vector_sum(
-            prometheus_url, "sum(carbon_relay_points_accepted_total)"
+            prometheus_url, "sum(carbon_relay_points_accepted_total{job=\"carbon-relay-rs\"})"
         )
         baseline["ingest_accepted"] = vector_sum(
-            prometheus_url, "sum(brownfield_ingest_points_accepted_total)"
+            prometheus_url, "sum(brownfield_ingest_points_accepted_total{job=\"go-carbon-rs\"})"
         )
         baseline["rows_written"] = vector_sum(
-            prometheus_url, "sum(brownfield_ingest_clickhouse_rows_written_total)"
+            prometheus_url, "sum(brownfield_ingest_clickhouse_rows_written_total{job=\"go-carbon-rs\"})"
         )
         baseline["relay_sent"] = vector_sum(
-            prometheus_url, "sum(carbon_relay_points_sent_total)"
+            prometheus_url, "sum(carbon_relay_points_sent_total{job=\"carbon-relay-rs\"})"
         )
     except ProbeError as exc:
         checks.append(
@@ -334,10 +334,10 @@ def run(args: argparse.Namespace) -> int:
     report["baseline"] = {
         "totals": baseline,
         "relay_rejected": vector_total(
-            "carbon_relay_points_rejected_total", prometheus_url
+            "carbon_relay_points_rejected_total{job=\"carbon-relay-rs\"}", prometheus_url
         ),
         "ingest_rejected": vector_total(
-            "brownfield_ingest_points_rejected_total", prometheus_url
+            "brownfield_ingest_points_rejected_total{job=\"go-carbon-rs\"}", prometheus_url
         ),
     }
     checks.append(
@@ -437,22 +437,22 @@ def run(args: argparse.Namespace) -> int:
     after: Dict[str, float] = {}
     try:
         after["relay_rejected"] = vector_sum(
-            prometheus_url, "sum(carbon_relay_points_rejected_total)"
+            prometheus_url, "sum(carbon_relay_points_rejected_total{job=\"carbon-relay-rs\"})"
         )
         after["ingest_rejected"] = vector_sum(
-            prometheus_url, "sum(brownfield_ingest_points_rejected_total)"
+            prometheus_url, "sum(brownfield_ingest_points_rejected_total{job=\"go-carbon-rs\"})"
         )
         after["relay_accepted"] = vector_sum(
-            prometheus_url, "sum(carbon_relay_points_accepted_total)"
+            prometheus_url, "sum(carbon_relay_points_accepted_total{job=\"carbon-relay-rs\"})"
         )
         after["ingest_accepted"] = vector_sum(
-            prometheus_url, "sum(brownfield_ingest_points_accepted_total)"
+            prometheus_url, "sum(brownfield_ingest_points_accepted_total{job=\"go-carbon-rs\"})"
         )
         after["rows_written"] = vector_sum(
-            prometheus_url, "sum(brownfield_ingest_clickhouse_rows_written_total)"
+            prometheus_url, "sum(brownfield_ingest_clickhouse_rows_written_total{job=\"go-carbon-rs\"})"
         )
         after["relay_sent"] = vector_sum(
-            prometheus_url, "sum(carbon_relay_points_sent_total)"
+            prometheus_url, "sum(carbon_relay_points_sent_total{job=\"carbon-relay-rs\"})"
         )
     except ProbeError as exc:
         checks.append(
@@ -470,9 +470,9 @@ def run(args: argparse.Namespace) -> int:
     deltas = {key: after[key] - baseline[key] for key in after}
     report["after"] = {
         "totals": after,
-        "relay_rejected": vector_total("carbon_relay_points_rejected_total", prometheus_url),
+        "relay_rejected": vector_total("carbon_relay_points_rejected_total{job=\"carbon-relay-rs\"}", prometheus_url),
         "ingest_rejected": vector_total(
-            "brownfield_ingest_points_rejected_total", prometheus_url
+            "brownfield_ingest_points_rejected_total{job=\"go-carbon-rs\"}", prometheus_url
         ),
     }
     report["deltas"] = deltas

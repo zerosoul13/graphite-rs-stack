@@ -130,6 +130,11 @@ class AlertRuleConfigTests(unittest.TestCase):
         self.assertIn("brownfield_ingest_points_rejected_total", text)
         self.assertIn("histogram_quantile(0.95", text)
         self.assertIn("brownfield_graphite_api_http_request_duration_seconds_bucket", text)
+        # Match only the direct contract scrape job so Alloy remote-write
+        # copies of the same series cannot double-count alert values.
+        self.assertIn('job="go-carbon-rs"', text)
+        self.assertIn('job="graphite-api-rs"', text)
+        self.assertIn('job="carbon-relay-rs"', text)
         graph = (ROOT / "deploy" / "prometheus" / "prometheus.yml").read_text(encoding="utf-8")
         self.assertIn("rule_files:", graph)
         self.assertIn("/etc/prometheus/alerts.yml", graph)

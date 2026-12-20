@@ -89,25 +89,25 @@ class WritePathProbeTests(unittest.TestCase):
                 ]
             if parsed.path == "/api/v1/query":
                 expression = urllib.parse.parse_qs(parsed.query)["query"][0]
-                if expression == "sum(carbon_relay_points_rejected_total)":
+                if expression == "sum(carbon_relay_points_rejected_total{job=\"carbon-relay-rs\"})":
                     return 200, _scalar(relay_rejected())
-                if expression == "sum(brownfield_ingest_points_rejected_total)":
+                if expression == "sum(brownfield_ingest_points_rejected_total{job=\"go-carbon-rs\"})":
                     state["ingest_reject_calls"] += 1
                     if force_ingest_rejections and state["ingest_reject_calls"] > 1:
                         return 200, _scalar(1)
                     return 200, _scalar(pickle_invalid())
-                if expression == "sum(carbon_relay_points_accepted_total)":
+                if expression == "sum(carbon_relay_points_accepted_total{job=\"carbon-relay-rs\"})":
                     accepted = len(relay_lines()) - relay_rejected()
                     return 200, _scalar(accepted)
-                if expression == "sum(brownfield_ingest_points_accepted_total)":
+                if expression == "sum(brownfield_ingest_points_accepted_total{job=\"go-carbon-rs\"})":
                     accepted = (len(relay_lines()) - relay_rejected()) + pickle_valid_points()
                     return 200, _scalar(accepted)
-                if expression == "sum(brownfield_ingest_clickhouse_rows_written_total)":
+                if expression == "sum(brownfield_ingest_clickhouse_rows_written_total{job=\"go-carbon-rs\"})":
                     rows = (len(relay_lines()) - relay_rejected()) + pickle_valid_points()
                     return 200, _scalar(rows)
-                if expression == "sum(carbon_relay_points_sent_total)":
+                if expression == "sum(carbon_relay_points_sent_total{job=\"carbon-relay-rs\"})":
                     return 200, _scalar(len(relay_lines()) - relay_rejected())
-                if expression == "carbon_relay_points_rejected_total":
+                if expression == "carbon_relay_points_rejected_total{job=\"carbon-relay-rs\"}":
                     return 200, _prom_vector(
                         [
                             {
@@ -116,7 +116,7 @@ class WritePathProbeTests(unittest.TestCase):
                             }
                         ]
                     )
-                if expression == "brownfield_ingest_points_rejected_total":
+                if expression == "brownfield_ingest_points_rejected_total{job=\"go-carbon-rs\"}":
                     return 200, _prom_vector(
                         [
                             {

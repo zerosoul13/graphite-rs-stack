@@ -6,15 +6,15 @@ evaluation_interval: 1m
 tests:
   - interval: 1m
     input_series:
-      - series: 'brownfield_ingest_points_rejected_total{reason="queue_full"}'
+      - series: 'brownfield_ingest_points_rejected_total{job="go-carbon-rs",reason="queue_full"}'
         values: '0 0 1 2 3 4 5 6'
-      - series: 'brownfield_ingest_points_rejected_total{reason="parse"}'
+      - series: 'brownfield_ingest_points_rejected_total{job="go-carbon-rs",reason="parse"}'
         values: '0 0 1 1 1 1 1 1'
-      - series: 'brownfield_graphite_api_http_request_duration_seconds_bucket{route="render",le="5.0"}'
+      - series: 'brownfield_graphite_api_http_request_duration_seconds_bucket{job="graphite-api-rs",route="render",le="5.0"}'
         values: '0 10 20 30 40 50 60 70'
-      - series: 'brownfield_graphite_api_http_request_duration_seconds_bucket{route="render",le="+Inf"}'
+      - series: 'brownfield_graphite_api_http_request_duration_seconds_bucket{job="graphite-api-rs",route="render",le="+Inf"}'
         values: '0 10 20 30 40 50 60 70'
-      - series: 'carbon_relay_points_rejected_total{protocol="plaintext",reason="invalid"}'
+      - series: 'carbon_relay_points_rejected_total{job="carbon-relay-rs",protocol="plaintext",reason="invalid"}'
         values: '0 0 1 1 1 1 1 1'
     alert_rule_test:
       - eval_time: 5m
@@ -27,7 +27,7 @@ tests:
               signal: queue_full
             exp_annotations:
               summary: "go-carbon-rs queue_full rejections are dropping points"
-              description: 'brownfield_ingest_points_rejected_total{reason="queue_full"} is increasing, so the ingest cache/write queue is overflowing and dropping points (the DEF-017 failure class).'
+              description: 'brownfield_ingest_points_rejected_total{job="go-carbon-rs",reason="queue_full"} is increasing, so the ingest cache/write queue is overflowing and dropping points (the DEF-017 failure class).'
               expected: "queue_full rejection rate is 0 on the golden path"
               value: "0.013333333333333334 points/s"
       - eval_time: 5m

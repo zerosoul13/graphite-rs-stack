@@ -362,7 +362,7 @@ def run(args: argparse.Namespace) -> int:
 
     p95_expression = (
         "histogram_quantile(0.95, sum by (le) "
-        '(rate(brownfield_graphite_api_http_request_duration_seconds_bucket{route="render"}[5m])))'
+        '(rate(brownfield_graphite_api_http_request_duration_seconds_bucket{job="graphite-api-rs",route="render"}[5m])))'
     )
     report["render_p95_observation"] = prometheus_p95(p95_expression, args.prometheus)
     report["max_duration_seconds"] = round(max_duration, 4)

@@ -124,7 +124,9 @@ mounted by `compose.yaml`).
 
 `GraphiteIngestRejections` and `GraphiteQueueFull` are the alert form of the
 DEF-017 class (write-side drops); `GraphiteQueryP95High` covers the BRO-212
-broad-wildcard read-path class.
+broad-wildcard read-path class. Every rule filters on the direct contract scrape
+job (`job="go-carbon-rs"`, `job="graphite-api-rs"`, `job="carbon-relay-rs"`) so
+Alloy's remote-written copies of the same series cannot double-count rates.
 
 Alertmanager config and the Compose overlay:
 

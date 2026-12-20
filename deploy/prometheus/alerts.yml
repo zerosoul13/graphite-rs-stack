@@ -10,7 +10,7 @@ groups:
     interval: 15s
     rules:
       - alert: GraphiteQueueFull
-        expr: sum(rate(brownfield_ingest_points_rejected_total{reason="queue_full"}[5m])) > 0
+        expr: sum(rate(brownfield_ingest_points_rejected_total{job="go-carbon-rs",reason="queue_full"}[5m])) > 0
         for: 15s
         labels:
           severity: S2
@@ -20,14 +20,14 @@ groups:
         annotations:
           summary: "go-carbon-rs queue_full rejections are dropping points"
           description: >-
-            brownfield_ingest_points_rejected_total{reason="queue_full"} is
+            brownfield_ingest_points_rejected_total{job="go-carbon-rs",reason="queue_full"} is
             increasing, so the ingest cache/write queue is overflowing and
             dropping points (the DEF-017 failure class).
           expected: "queue_full rejection rate is 0 on the golden path"
           value: "{{ $value }} points/s"
 
       - alert: GraphiteIngestRejections
-        expr: sum(rate(brownfield_ingest_points_rejected_total{reason!="queue_full"}[5m])) > 0
+        expr: sum(rate(brownfield_ingest_points_rejected_total{job="go-carbon-rs",reason!="queue_full"}[5m])) > 0
         for: 15s
         labels:
           severity: S2
@@ -47,7 +47,7 @@ groups:
         expr: >-
           histogram_quantile(0.95,
             sum by (le) (
-              rate(brownfield_graphite_api_http_request_duration_seconds_bucket{route="render"}[5m])
+              rate(brownfield_graphite_api_http_request_duration_seconds_bucket{job="graphite-api-rs",route="render"}[5m])
             )
           ) > 2.5
         for: 1m
@@ -66,7 +66,7 @@ groups:
           value: "{{ $value }}s"
 
       - alert: GraphiteRelayRejections
-        expr: sum(rate(carbon_relay_points_rejected_total[5m])) > 0
+        expr: sum(rate(carbon_relay_points_rejected_total{job="carbon-relay-rs"}[5m])) > 0
         for: 15s
         labels:
           severity: S3
