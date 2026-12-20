@@ -4,9 +4,9 @@
   "component": "graphite-api-rs",
   "commit": "fb6a8463c226a5b96fd2b426fae3833f0836b67e",
   "pin_refresh": {
-    "current_pin": "f494596b7db832002caf4a42b52fe054658b4c64",
+    "current_pin": "4b646ca55150459287f4de63e526b01648c511cc",
     "status": "not-rerun",
-    "note": "Historical golden re-run at graphite-api-rs fb6a846 (CI run 50661868518); not re-run for f494596 (BRO-236 metrics/find + metrics/expand parity re-pin and contract \u00a76 update). Results below remain the fb6a846 evidence."
+    "note": "Historical golden re-run at graphite-api-rs fb6a846 (CI run 50661868518); not re-run for 4b646ca (BRO-195 adds CI image publishing and GitOps digest propagation only; no graphite-api-rs binary change). Results below remain the fb6a846 evidence."
   },
   "component_pins": {
     "go-carbon-rs": "15ffb0eee43cff757da46c61ef0bfd30292b1cf2",

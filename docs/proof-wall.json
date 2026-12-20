@@ -10,7 +10,8 @@
       "4330fa6bdea54b99993404f17ed9f28d7ba3e1aa": "2026-12-18T19:31:23Z",
       "6c124a942ebcc7c43e1881c81ce0abd3c94c5c6b": "2026-12-19T08:17:37Z",
       "ee4428a8761efad6335d303d5e920cb2496a48af": "2026-12-20T17:51:55Z",
-      "b9de7a5661cd87a8c4f866ab080d9df9c2efc9bf": "2026-12-20T19:59:18Z"
+      "b9de7a5661cd87a8c4f866ab080d9df9c2efc9bf": "2026-12-20T19:59:18Z",
+      "da41fec49997b3894a057f2eb556a40f5d6fa846": "2026-12-20T20:36:07Z"
     },
     "go-carbon-rs": {
       "e2d86c4391203e3794ff306dc266f0bb88dceaf9": "2026-12-18T19:20:25Z",
@@ -21,7 +22,8 @@
       "58a7883cb86ef2095ac1fdd22b9a038dab17ac4c": "2026-12-19T08:23:56Z",
       "954a5566c816158dffc2016a6712aa21a40d9a12": "2026-12-19T09:11:57Z",
       "f04446db42badd8ca1b1602763907fd29e3c05a7": "2026-12-19T23:05:09Z",
-      "15ffb0eee43cff757da46c61ef0bfd30292b1cf2": "2026-12-20T06:16:04Z"
+      "15ffb0eee43cff757da46c61ef0bfd30292b1cf2": "2026-12-20T06:16:04Z",
+      "c386dabc85f9f20c68de5e27f99165b6cdd3bd41": "2026-12-20T20:29:02Z"
     },
     "graphite-api-rs": {
       "6d6d829b330051f73b4758966e71ad6b199f9474": "2026-12-17T21:23:56Z",
@@ -32,7 +34,8 @@
       "1e13fa3479382897a8fe7eaf7ea4f89e1252fdbd": "2026-12-19T19:35:38Z",
       "879a14988e92c25696c69bf945a17053bca2e992": "2026-12-20T17:59:41Z",
       "fb6a8463c226a5b96fd2b426fae3833f0836b67e": "2026-12-20T18:14:43Z",
-      "f494596b7db832002caf4a42b52fe054658b4c64": "2026-12-20T19:49:17Z"
+      "f494596b7db832002caf4a42b52fe054658b4c64": "2026-12-20T19:49:17Z",
+      "4b646ca55150459287f4de63e526b01648c511cc": "2026-12-20T20:30:01Z"
     }
   },
   "oracles": {
@@ -176,11 +179,11 @@
       "id": "relay",
       "name": "carbon-relay-rs",
       "repo": "zerosoul13/carbon-relay-rs",
-      "readme_ref": "b9de7a5661cd87a8c4f866ab080d9df9c2efc9bf",
+      "readme_ref": "da41fec49997b3894a057f2eb556a40f5d6fa846",
       "code_pin": {
         "dockerfile": "docker/carbon-relay.Dockerfile",
         "arg": "CARBON_RELAY_REF",
-        "value": "b9de7a5661cd87a8c4f866ab080d9df9c2efc9bf"
+        "value": "da41fec49997b3894a057f2eb556a40f5d6fa846"
       },
       "oracle": "carbon-relay-ng",
       "oracle_display": "carbon-relay-ng",
@@ -222,11 +225,11 @@
       "id": "cache",
       "name": "go-carbon-rs",
       "repo": "zerosoul13/go-carbon-rs",
-      "readme_ref": "15ffb0eee43cff757da46c61ef0bfd30292b1cf2",
+      "readme_ref": "c386dabc85f9f20c68de5e27f99165b6cdd3bd41",
       "code_pin": {
         "dockerfile": "docker/go-carbon-rs.Dockerfile",
         "arg": "GO_CARBON_RS_REF",
-        "value": "15ffb0eee43cff757da46c61ef0bfd30292b1cf2"
+        "value": "c386dabc85f9f20c68de5e27f99165b6cdd3bd41"
       },
       "oracle": "go-carbon",
       "oracle_display": "go-carbon",
@@ -281,11 +284,11 @@
       "id": "api",
       "name": "graphite-api-rs",
       "repo": "zerosoul13/graphite-api-rs",
-      "readme_ref": "f494596b7db832002caf4a42b52fe054658b4c64",
+      "readme_ref": "4b646ca55150459287f4de63e526b01648c511cc",
       "code_pin": {
         "dockerfile": "docker/graphite-api.Dockerfile",
         "arg": "GRAPHITE_API_REF",
-        "value": "f494596b7db832002caf4a42b52fe054658b4c64"
+        "value": "4b646ca55150459287f4de63e526b01648c511cc"
       },
       "oracle": "Graphite-web",
       "oracle_display": "Graphite-web",
