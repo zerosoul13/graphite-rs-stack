@@ -297,7 +297,10 @@ Every check passed on the PR head:
 
 ## Deferred and out of scope
 
-- Alert rules, Alertmanager, notification routing and on-call paging.
+- External pager/on-call integrations. Golden-signal alert rules and local
+  Alertmanager webhook defect triage are implemented by BRO-235
+  (`deploy/prometheus/alerts.yml`, `compose.alerts.yaml`; see
+  [always-on-regression.md](always-on-regression.md)).
 - Prometheus HA, external/long-term remote write, and long-term retention
   (Compose uses a 6-hour local TSDB retention; Alloy's local remote-write to the
   stack's Prometheus receiver is in scope for BRO-189 but no external target is

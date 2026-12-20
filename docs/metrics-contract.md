@@ -6,8 +6,11 @@ dashboard queries. `graphite-rs-stack` owns the contract, Prometheus scrape
 configuration, Grafana provisioning/dashboard, and end-to-end verification.
 Component repositories implement native `/metrics` endpoints against it.
 
-Out of scope for this milestone: alert rules, notification routing, Prometheus
-high availability, and long-term retention.
+Out of scope for this milestone: Prometheus high availability, long-term
+retention, and external pager/on-call routing. Golden-signal alert rules and
+local Alertmanager webhook defect triage are implemented in
+`deploy/prometheus/alerts.yml` and `compose.alerts.yaml` (BRO-235); see
+[always-on-regression.md](always-on-regression.md).
 
 ## 1. Conventions
 
@@ -330,7 +333,11 @@ health: `GET /api/health` returns `database: "ok"`.
   seeded once by `scripts/seed.py`; it is a golden-function showcase, not a live
   ingest/load-test view (live incoming traffic is on `uid: clickhouse-incoming`,
   live ingest/query throughput on `uid: stack-health`).
-- Alert rules and notification policies are deliberately absent (out of scope).
+- Golden-signal alert rules live in `deploy/prometheus/alerts.yml` and are
+  loaded by Prometheus (`rule_files: /etc/prometheus/alerts.yml`). Alertmanager
+  and the webhook defect-triage service are provided by the opt-in
+  `compose.alerts.yaml` overlay; there is no external pager or on-call
+  integration (see [always-on-regression.md](always-on-regression.md)).
 
 ## 5. Headless verification contract
 

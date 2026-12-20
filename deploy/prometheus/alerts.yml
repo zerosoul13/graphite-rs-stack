@@ -1,0 +1,82 @@
+# Golden-signal alert rules for the Brownfield Graphite stack.
+#
+# Labels are part of the automation contract with scripts/alert_triage.py:
+#   severity  S1..S4 (S1/S2 route straight to a fix task, S3/S4 to triage)
+#   route     fix-task | triage
+#   component owning component for the defect issue
+#   signal    golden-signal group (queue_full, ingest_rejections, query_p95)
+groups:
+  - name: graphite-golden-signals
+    interval: 15s
+    rules:
+      - alert: GraphiteQueueFull
+        expr: sum(rate(brownfield_ingest_points_rejected_total{reason="queue_full"}[5m])) > 0
+        for: 15s
+        labels:
+          severity: S2
+          route: fix-task
+          component: go-carbon-rs
+          signal: queue_full
+        annotations:
+          summary: "go-carbon-rs queue_full rejections are dropping points"
+          description: >-
+            brownfield_ingest_points_rejected_total{reason="queue_full"} is
+            increasing, so the ingest cache/write queue is overflowing and
+            dropping points (the DEF-017 failure class).
+          expected: "queue_full rejection rate is 0 on the golden path"
+          value: "{{ $value }} points/s"
+
+      - alert: GraphiteIngestRejections
+        expr: sum(rate(brownfield_ingest_points_rejected_total{reason!="queue_full"}[5m])) > 0
+        for: 15s
+        labels:
+          severity: S2
+          route: fix-task
+          component: go-carbon-rs
+          signal: ingest_rejections
+        annotations:
+          summary: "go-carbon-rs is rejecting ingest points"
+          description: >-
+            brownfield_ingest_points_rejected_total is increasing for a
+            non-queue_full reason (parse, invalid, invalid_name, or retention).
+            The golden-signal path must have zero ingest rejections.
+          expected: "ingest rejection rate is 0 on the golden path"
+          value: "{{ $value }} points/s"
+
+      - alert: GraphiteQueryP95High
+        expr: >-
+          histogram_quantile(0.95,
+            sum by (le) (
+              rate(brownfield_graphite_api_http_request_duration_seconds_bucket{route="render"}[5m])
+            )
+          ) > 2.5
+        for: 1m
+        labels:
+          severity: S2
+          route: fix-task
+          component: graphite-api-rs
+          signal: query_p95
+        annotations:
+          summary: "graphite-api render query p95 exceeds 2.5s"
+          description: >-
+            The 5-minute p95 render latency is above the 2.5s golden-signal
+            budget (well below the 10s Grafana/graphite-web fetch timeout).
+            Broad-wildcard read paths must stay fast (the BRO-212 failure class).
+          expected: "render query p95 <= 2.5s"
+          value: "{{ $value }}s"
+
+      - alert: GraphiteRelayRejections
+        expr: sum(rate(carbon_relay_points_rejected_total[5m])) > 0
+        for: 15s
+        labels:
+          severity: S3
+          route: triage
+          component: carbon-relay-rs
+          signal: relay_rejections
+        annotations:
+          summary: "carbon-relay-rs is rejecting points"
+          description: >-
+            carbon_relay_points_rejected_total is increasing on the plaintext
+            or pickle ingest path (invalid or out-of-order points).
+          expected: "relay rejection rate is 0 on the golden path"
+          value: "{{ $value }} points/s"

@@ -1,0 +1,71 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'brownfield_ingest_points_rejected_total{reason="queue_full"}'
+        values: '0 0 1 2 3 4 5 6'
+      - series: 'brownfield_ingest_points_rejected_total{reason="parse"}'
+        values: '0 0 1 1 1 1 1 1'
+      - series: 'brownfield_graphite_api_http_request_duration_seconds_bucket{route="render",le="5.0"}'
+        values: '0 10 20 30 40 50 60 70'
+      - series: 'brownfield_graphite_api_http_request_duration_seconds_bucket{route="render",le="+Inf"}'
+        values: '0 10 20 30 40 50 60 70'
+      - series: 'carbon_relay_points_rejected_total{protocol="plaintext",reason="invalid"}'
+        values: '0 0 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: GraphiteQueueFull
+        exp_alerts:
+          - exp_labels:
+              severity: S2
+              route: fix-task
+              component: go-carbon-rs
+              signal: queue_full
+            exp_annotations:
+              summary: "go-carbon-rs queue_full rejections are dropping points"
+              description: 'brownfield_ingest_points_rejected_total{reason="queue_full"} is increasing, so the ingest cache/write queue is overflowing and dropping points (the DEF-017 failure class).'
+              expected: "queue_full rejection rate is 0 on the golden path"
+              value: "0.013333333333333334 points/s"
+      - eval_time: 5m
+        alertname: GraphiteIngestRejections
+        exp_alerts:
+          - exp_labels:
+              severity: S2
+              route: fix-task
+              component: go-carbon-rs
+              signal: ingest_rejections
+            exp_annotations:
+              summary: "go-carbon-rs is rejecting ingest points"
+              description: "brownfield_ingest_points_rejected_total is increasing for a non-queue_full reason (parse, invalid, invalid_name, or retention). The golden-signal path must have zero ingest rejections."
+              expected: "ingest rejection rate is 0 on the golden path"
+              value: "0.0033333333333333335 points/s"
+      - eval_time: 5m
+        alertname: GraphiteQueryP95High
+        exp_alerts:
+          - exp_labels:
+              severity: S2
+              route: fix-task
+              component: graphite-api-rs
+              signal: query_p95
+            exp_annotations:
+              summary: "graphite-api render query p95 exceeds 2.5s"
+              description: "The 5-minute p95 render latency is above the 2.5s golden-signal budget (well below the 10s Grafana/graphite-web fetch timeout). Broad-wildcard read paths must stay fast (the BRO-212 failure class)."
+              expected: "render query p95 <= 2.5s"
+              value: "4.75s"
+      - eval_time: 5m
+        alertname: GraphiteRelayRejections
+        exp_alerts:
+          - exp_labels:
+              severity: S3
+              route: triage
+              component: carbon-relay-rs
+              signal: relay_rejections
+            exp_annotations:
+              summary: "carbon-relay-rs is rejecting points"
+              description: "carbon_relay_points_rejected_total is increasing on the plaintext or pickle ingest path (invalid or out-of-order points)."
+              expected: "relay rejection rate is 0 on the golden path"
+              value: "0.0033333333333333335 points/s"

@@ -5,6 +5,17 @@ global:
   scrape_timeout: 4s
   evaluation_interval: 5s
 
+# Golden-signal alert rules (BRO-235). Alertmanager is added by
+# compose.alerts.yaml (`make alerts-up`); the base demo evaluates the rules and
+# surfaces them in Prometheus without sending notifications.
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
 scrape_configs:
   - job_name: prometheus
     static_configs:

@@ -1,0 +1,413 @@
+name: Always-on regression
+
+on:
+  schedule:
+    # Daily, ahead of the 07:17 UTC nightly drift watch.
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+    inputs:
+      inject_failure:
+        description: "Fault injection for validating the red path (never for production runs)"
+        type: choice
+        default: none
+        options:
+          - none
+          - write-path-rejections
+          - broad-query-budget
+      dry_run:
+        description: "Build the artifact without filing defects or failing the run"
+        type: boolean
+        default: false
+      run_alert_demo:
+        description: "Also run the live Prometheus -> Alertmanager -> defect-triage selftest"
+        type: boolean
+        default: false
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - ".github/workflows/always-on-regression.yml"
+      - "scripts/always_on_regression.py"
+      - "scripts/defect_filing.py"
+      - "scripts/regression_write_path.py"
+      - "scripts/regression_broad_query.py"
+      - "scripts/alert_triage.py"
+      - "scripts/alert_pipeline_selftest.py"
+      - "deploy/prometheus/alerts.yml"
+      - "deploy/prometheus/alerts.test.yml"
+      - "deploy/prometheus/prometheus.yml"
+      - "deploy/alertmanager/alertmanager.yml"
+      - "compose.alerts.yaml"
+      - "compose.yaml"
+      - "tests/test_always_on_regression.py"
+      - "tests/test_alert_triage.py"
+      - "tests/test_regression_probes.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: always-on-regression-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+  INJECT_FAILURE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.inject_failure || 'none' }}
+  DEMO_RED: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'qa:demo-red') }}
+  CLICKHOUSE_USER: brownfield
+  CLICKHOUSE_PASSWORD: brownfield-demo
+  CLICKHOUSE_DATABASE: graphite
+  COMPOSE_PARALLEL_LIMIT: "1"
+
+jobs:
+  stack:
+    name: Stack regression (golden signals, write path, broad query)
+    if: github.event_name != 'pull_request' || github.event.action != 'labeled' || contains(github.event.pull_request.labels.*.name, 'qa:demo-red')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Prepare report directory
+        run: mkdir -p reports/regression/diagnostics
+      - name: Compose up (build, start, ready, seed)
+        run: |
+          set +e
+          make up COMPOSE="docker compose" 2>&1 | tee reports/regression/compose-up.log
+          rc=${PIPESTATUS[0]}
+          echo "$rc" > reports/regression/compose-up.exit
+          echo "compose up exit code: $rc"
+          exit 0
+      - name: Golden signals (conformance against the Compose stack)
+        run: |
+          set +e
+          python3 -m conformance run \
+            --target targets/graphite-rs-stack.json \
+            --no-lifecycle \
+            --report reports/regression/conformance.json \
+            2>&1 | tee reports/regression/conformance.log
+          rc=${PIPESTATUS[0]}
+          echo "$rc" > reports/regression/conformance.exit
+          echo "golden-signals exit code: $rc"
+          exit 0
+      - name: Write path (rejections = 0)
+        run: |
+          set +e
+          inject="${INJECT_FAILURE:-none}"
+          if [ "${DEMO_RED:-false}" = "true" ]; then inject="write-path-rejections"; fi
+          args=(--wait-seconds 30 --settle-seconds 6 --post-settle-seconds 6 --report reports/regression/write-path.json)
+          if [ "$inject" = "write-path-rejections" ]; then
+            args+=(--inject-rejections)
+          fi
+          python3 scripts/regression_write_path.py "${args[@]}" 2>&1 | tee reports/regression/write-path.log
+          rc=${PIPESTATUS[0]}
+          echo "$rc" > reports/regression/write-path.exit
+          echo "write-path exit code: $rc"
+          exit 0
+      - name: Broad query (inside budget)
+        run: |
+          set +e
+          inject="${INJECT_FAILURE:-none}"
+          if [ "${DEMO_RED:-false}" = "true" ]; then inject="write-path-rejections"; fi
+          budget=10
+          if [ "$inject" = "broad-query-budget" ]; then budget=0; fi
+          python3 scripts/regression_broad_query.py \
+            --budget-seconds "$budget" \
+            --series-count 200 \
+            --trials 3 \
+            --wait-seconds 30 \
+            --report reports/regression/broad-query.json \
+            2>&1 | tee reports/regression/broad-query.log
+          rc=${PIPESTATUS[0]}
+          echo "$rc" > reports/regression/broad-query.exit
+          echo "broad-query exit code: $rc"
+          exit 0
+      - name: Collect diagnostics
+        if: always()
+        run: |
+          mkdir -p reports/regression/diagnostics
+          docker compose -f compose.yaml ps -a > reports/regression/diagnostics/compose-ps.txt 2>&1 || true
+          docker compose -f compose.yaml logs --no-color --timestamps --tail=2000 > reports/regression/diagnostics/container-logs.txt 2>&1 || true
+          curl -fsS "http://127.0.0.1:9090/api/v1/alerts" > reports/regression/diagnostics/prometheus-alerts.json 2>&1 || true
+          curl -fsS "http://127.0.0.1:9090/api/v1/rules" > reports/regression/diagnostics/prometheus-rules.json 2>&1 || true
+      - name: Stop stack
+        if: always()
+        run: |
+          set +e
+          make down COMPOSE="docker compose" 2>&1 | tee reports/regression/teardown.log
+          exit 0
+      - name: Upload stack regression reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-stack
+          path: |
+            reports/regression/compose-up.log
+            reports/regression/compose-up.exit
+            reports/regression/conformance.json
+            reports/regression/conformance.log
+            reports/regression/conformance.exit
+            reports/regression/write-path.json
+            reports/regression/write-path.log
+            reports/regression/write-path.exit
+            reports/regression/broad-query.json
+            reports/regression/broad-query.log
+            reports/regression/broad-query.exit
+            reports/regression/teardown.log
+            reports/regression/diagnostics/
+          if-no-files-found: warn
+          retention-days: 30
+
+  oracle-parity:
+    name: Parity vs pinned oracle
+    if: github.event_name != 'pull_request' || github.event.action != 'labeled' || contains(github.event.pull_request.labels.*.name, 'qa:demo-red')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Prepare report directory
+        run: mkdir -p reports/regression
+      - name: Run golden-signal conformance against the pinned reference oracle
+        run: |
+          set +e
+          python3 -m conformance run \
+            --target targets/reference-graphite.json \
+            --report reports/regression/reference-graphite.json \
+            2>&1 | tee reports/regression/oracle-parity.log
+          rc=${PIPESTATUS[0]}
+          echo "$rc" > reports/regression/oracle-parity.exit
+          echo "oracle-parity exit code: $rc"
+          exit 0
+      - name: Upload oracle parity reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-oracle
+          path: |
+            reports/regression/reference-graphite.json
+            reports/regression/oracle-parity.log
+            reports/regression/oracle-parity.exit
+          if-no-files-found: warn
+          retention-days: 30
+
+  alert-rule-tests:
+    name: Alert rule and triage unit tests
+    if: github.event_name != 'pull_request' || github.event.action != 'labeled' || contains(github.event.pull_request.labels.*.name, 'qa:demo-red')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Run regression and alert-triage unit tests
+        run: |
+          python3 -m unittest \
+            tests.test_always_on_regression \
+            tests.test_alert_triage \
+            tests.test_regression_probes -v
+      - name: Validate and unit-test Prometheus alert rules (promtool)
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/deploy/prometheus:/rules:ro" \
+            docker.io/prom/prometheus:v3.13.7 \
+            check rules /rules/alerts.yml
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/deploy/prometheus:/rules:ro" \
+            docker.io/prom/prometheus:v3.13.7 \
+            test rules /rules/alerts.test.yml
+
+  alert-demo:
+    name: Live alert rule -> defect triage selftest
+    if: >-
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'qa:demo-red')) ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.run_alert_demo == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
+    env:
+      DEFECT_TRIAGE_GITHUB_TOKEN: ${{ github.token }}
+      DEFECT_TRIAGE_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Prepare evidence directory
+        run: mkdir -p reports/alert-demo
+      - name: Start stack with alerting overlay
+        run: |
+          set +e
+          make alerts-up COMPOSE="docker compose" 2>&1 | tee reports/alert-demo/compose-up.log
+          rc=${PIPESTATUS[0]}
+          echo "$rc" > reports/alert-demo/compose-up.exit
+          echo "alerts-up exit code: $rc"
+          exit 0
+      - name: Wait for Alertmanager, defect-triage, and the alert rule
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+          import time
+          import urllib.request
+
+          deadline = time.monotonic() + 180
+          last = "not started"
+          while True:
+              try:
+                  with urllib.request.urlopen("http://127.0.0.1:9119/healthz", timeout=3) as response:
+                      health = json.loads(response.read())
+                  with urllib.request.urlopen("http://127.0.0.1:9093/-/ready", timeout=3) as response:
+                      if response.status != 200:
+                          raise RuntimeError(f"alertmanager ready HTTP {response.status}")
+                  with urllib.request.urlopen("http://127.0.0.1:9090/api/v1/rules?type=alert", timeout=5) as response:
+                      rules = json.loads(response.read())
+                  names = {
+                      rule.get("name")
+                      for group in ((rules.get("data") or {}).get("groups") or [])
+                      for rule in (group.get("rules") or [])
+                  }
+                  if "GraphiteIngestRejections" not in names:
+                      raise RuntimeError(f"alert rule not loaded: {sorted(n for n in names if n)}")
+                  print(f"alert pipeline ready: {health}; rule GraphiteIngestRejections loaded")
+                  break
+              except Exception as exc:  # noqa: BLE001 - poll until deadline
+                  last = str(exc)
+                  if time.monotonic() >= deadline:
+                      print(f"timed out waiting for alert pipeline: {last}", file=sys.stderr)
+                      sys.exit(1)
+                  time.sleep(2)
+          PY
+      - name: Trigger ingest rejection and wait for auto-filed defect
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python3 scripts/alert_pipeline_selftest.py \
+            --prometheus http://127.0.0.1:9090 \
+            --alertmanager http://127.0.0.1:9093 \
+            --sink-dir reports/defects \
+            --report reports/alert-demo/evidence.json \
+            2>&1 | tee reports/alert-demo/selftest.log
+          rc=${PIPESTATUS[0]}
+          echo "$rc" > reports/alert-demo/selftest.exit
+          exit "$rc"
+      - name: Mark the QA fault-injection demo defect
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          if [ ! -f reports/alert-demo/evidence.json ]; then
+            echo "no evidence.json; skipping demo issue annotation"
+            exit 0
+          fi
+          number="$(python3 -c 'import json; d=json.load(open("reports/alert-demo/evidence.json")); print((d.get("github_issue") or {}).get("number") or "")')"
+          if [ -z "$number" ]; then
+            echo "no GitHub issue number in evidence; skipping annotation"
+            exit 0
+          fi
+          gh label create qa:fault-injection --repo "${{ github.repository }}" \
+            --color ededed --description "QA fault-injection demonstration defect" >/dev/null 2>&1 || true
+          gh issue edit "$number" --repo "${{ github.repository }}" \
+            --add-label qa:fault-injection >/dev/null 2>&1 || true
+          gh issue comment "$number" --repo "${{ github.repository }}" --body \
+            "QA alert-pipeline fault-injection demonstration (run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}): this firing was triggered by injecting one malformed pickle frame to demonstrate the GraphiteIngestRejections rule routing straight to a fix task. Close after reviewing the evidence artifact." >/dev/null 2>&1 || true
+      - name: Collect alerting diagnostics
+        if: always()
+        run: |
+          mkdir -p reports/alert-demo/diagnostics
+          docker compose -f compose.yaml -f compose.alerts.yaml ps -a > reports/alert-demo/diagnostics/compose-ps.txt 2>&1 || true
+          docker compose -f compose.yaml -f compose.alerts.yaml logs --no-color --timestamps --tail=2000 > reports/alert-demo/diagnostics/container-logs.txt 2>&1 || true
+          curl -fsS "http://127.0.0.1:9090/api/v1/alerts" > reports/alert-demo/diagnostics/prometheus-alerts.json 2>&1 || true
+          curl -fsS "http://127.0.0.1:9093/api/v2/alerts" > reports/alert-demo/diagnostics/alertmanager-alerts.json 2>&1 || true
+      - name: Stop stack with alerting overlay
+        if: always()
+        run: |
+          set +e
+          make alerts-down COMPOSE="docker compose" 2>&1 | tee reports/alert-demo/teardown.log
+          exit 0
+      - name: Upload alert pipeline evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alert-triage-live
+          path: reports/alert-demo/
+          if-no-files-found: warn
+          retention-days: 30
+
+  report:
+    name: Red/green artifact, defect filing, gate
+    needs: [stack, oracle-parity, alert-rule-tests]
+    if: >-
+      always() &&
+      (github.event_name != 'pull_request' || github.event.action != 'labeled' || contains(github.event.pull_request.labels.*.name, 'qa:demo-red'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Download stack regression reports
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: regression-stack
+          path: reports/regression
+      - name: Download oracle parity reports
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: regression-oracle
+          path: reports/regression
+      - name: Build red/green artifact
+        run: |
+          mkdir -p reports/regression
+          python3 scripts/always_on_regression.py collect \
+            --reports-dir reports/regression \
+            --out-dir reports/regression \
+            --reference-target targets/reference-graphite.json \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --run-id "${{ github.run_id }}" \
+            --commit "${{ github.sha }}" \
+            --date "$(date -u +%F)"
+          cat reports/regression/regression.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Auto-file defect on red
+        if: >-
+          always() &&
+          !(github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'true') &&
+          (github.event_name == 'schedule' ||
+           github.event_name == 'workflow_dispatch' ||
+           (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'qa:demo-red') && github.event.pull_request.head.repo.full_name == github.repository))
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/always_on_regression.py file-defect \
+            --artifact reports/regression/regression.json \
+            --repo "${{ github.repository }}" \
+            --sink-dir reports/regression/defects
+      - name: Upload red/green regression artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: always-on-regression
+          path: reports/regression/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Gate on red/green status
+        if: always() && !(github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'true')
+        run: |
+          python3 scripts/always_on_regression.py gate \
+            --artifact reports/regression/regression.json
