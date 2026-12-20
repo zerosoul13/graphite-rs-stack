@@ -480,6 +480,18 @@ class GitOpsDemoTests(unittest.TestCase):
         checks = {check["id"]: check for check in report["checks"]}
         self.assertEqual(checks["digest-restored"]["status"], "failed")
 
+    def test_evaluate_rollback_requires_argocd_revision_update(self) -> None:
+        module = _load_module("gitops_demo")
+        before = _snapshot(digest=DIGEST_A, revision="1" * 40)
+        changed = _snapshot(digest=DIGEST_B, revision="2" * 40)
+        rolled_back = _snapshot(digest=DIGEST_A, revision="2" * 40)
+        report = module.evaluate_rollback(
+            before, changed, rolled_back, service="graphite-api"
+        )
+        self.assertEqual(report["status"], "failed")
+        checks = {check["id"]: check for check in report["checks"]}
+        self.assertEqual(checks["argocd-revision-updated"]["status"], "failed")
+
     def test_capture_snapshot_with_fake_kubectl_and_http(self) -> None:
         module = _load_module("gitops_demo")
         seen: List[List[str]] = []

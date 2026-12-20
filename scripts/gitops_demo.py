@@ -786,6 +786,25 @@ def evaluate_rollback(
             "detail": "ArgoCD apps targeting the namespace are Synced/Healthy",
         }
     )
+    namespace = after_rollback.get("namespace", DEFAULT_NAMESPACE)
+    changed_revisions = argocd_revisions(
+        after_change.get("argocd") or [], namespace
+    )
+    rolled_revisions = argocd_revisions(
+        after_rollback.get("argocd") or [], namespace
+    )
+    revision_updated = bool(rolled_revisions) and bool(
+        set(rolled_revisions) - set(changed_revisions)
+    )
+    checks.append(
+        {
+            "id": "argocd-revision-updated",
+            "status": "passed" if revision_updated else "failed",
+            "detail": (
+                f"changed={changed_revisions} rolled_back={rolled_revisions}"
+            ),
+        }
+    )
     checks.extend(observability_checks(after_rollback))
     passed = all(check["status"] == "passed" for check in checks)
     return {
