@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: carbon-relay
+spec:
+  template:
+    spec:
+      volumes:
+        - $patch: replace
+        - name: config
+          configMap:
+            name: carbon-relay-config
+            items:
+              - key: relay.ini
+                path: relay.ini
+        - name: spool
+          persistentVolumeClaim:
+            claimName: carbon-relay-spool
