@@ -106,6 +106,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   correction; go-carbon-rs picks up BRO-216 CI/container-smoke changes. No
   stored conformance/parity report changed, and no proof or capability status
   was upgraded.
+- Contract `0.5.0` (BRO-236): removed `/metrics/find` (including the `/metrics`
+  alias) and `/metrics/expand` from the §6 explicit exclusions. `graphite-api-rs`
+  re-pinned its oracle parity fixture to the canonical graphite-api v1.1.3
+  (`00a0e5b`) pin and passes all 62 parity cases; the VDC catalog now marks
+  `api.metrics-find` and `api.metrics-expand` parity-tested with Lean
+  refinement proofs still pending.
 - Refreshed `GO_CARBON_RS_REF` to `go-carbon-rs` main `f04446d` (BRO-204 /
   DEF-017): `write-strategy = "max"` and `"sorted"` now select the next cache
   flush from an incrementally maintained ordered index instead of scanning the
