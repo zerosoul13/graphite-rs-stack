@@ -102,6 +102,31 @@ class GitopsImagesTests(unittest.TestCase):
             self.assertIn("  - name: ghcr.io/zerosoul13/grafana", text)
             self.assertIn(f"    digest: {DIGEST_B}", text)
 
+    def test_kustomization_maps_compose_name_to_ghcr_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "kustomization.yaml"
+            path.write_text(
+                "apiVersion: kustomize.config.k8s.io/v1beta1\n"
+                "kind: Kustomization\n"
+                "resources:\n"
+                "  - ../../base\n"
+                "images:\n"
+                "  - name: localhost/brownfield/go-carbon-rs\n"
+                "    newName: ghcr.io/zerosoul13/go-carbon-rs\n"
+                "    newTag: main\n"
+                "  - name: localhost/brownfield/grafana\n"
+                "    newName: ghcr.io/zerosoul13/grafana\n"
+                "    newTag: main\n",
+                encoding="utf-8",
+            )
+            self.assertTrue(self.module.apply_update(path, "ingest", DIGEST_A))
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("  - name: localhost/brownfield/go-carbon-rs", text)
+            self.assertIn("    newName: ghcr.io/zerosoul13/go-carbon-rs", text)
+            self.assertIn(f"    digest: {DIGEST_A}", text)
+            self.assertNotIn("newTag", text.split("  - name: localhost/brownfield/grafana")[0])
+            self.assertIn("newTag: main", text)
+
     def test_checked_in_values_file_lists_every_service(self) -> None:
         path = ROOT / "deploy/k8s/overlays/local/images.env"
         text = path.read_text(encoding="utf-8")
@@ -119,6 +144,7 @@ class GitopsImagesTests(unittest.TestCase):
         self.assertIn("branches: [main]", workflow)
         self.assertIn('tags: ["v*"]', workflow)
         self.assertIn("deploy/k8s/overlays/local/images.env", workflow)
+        self.assertIn("deploy/k8s/overlays/local/kustomization.yaml", workflow)
         self.assertIn("scripts/gitops_images.py", workflow)
         for service in ("graphite-web", "graphite-web-exporter", "grafana"):
             self.assertIn(service, workflow)
@@ -130,12 +156,14 @@ class GitopsImagesTests(unittest.TestCase):
         self.assertIn("workflow_call", publish)
         self.assertIn("GITOPS_DEPLOY_KEY", publish)
         self.assertIn("deploy/k8s/overlays/local/images.env", publish)
+        self.assertIn("deploy/k8s/overlays/local/kustomization.yaml", publish)
         propagate = (
             ROOT / ".github/workflows/propagate-component-digest.yml"
         ).read_text(encoding="utf-8")
         self.assertIn("workflow_call", propagate)
         self.assertIn("workflow_run.conclusion", propagate)
         self.assertIn("deploy/k8s/overlays/local/images.env", propagate)
+        self.assertIn("deploy/k8s/overlays/local/kustomization.yaml", propagate)
 
 
 if __name__ == "__main__":

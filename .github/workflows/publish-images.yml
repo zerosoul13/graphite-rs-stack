@@ -118,18 +118,28 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch --no-tags origin main
             git reset --hard origin/main
+            values_files="deploy/k8s/overlays/local/images.env"
+            if [ -f deploy/k8s/overlays/local/kustomization.yaml ]; then
+              values_files="$values_files deploy/k8s/overlays/local/kustomization.yaml"
+            fi
             while read -r service digest; do
               [ -n "$service" ] || continue
               python3 scripts/gitops_images.py set \
                 --file deploy/k8s/overlays/local/images.env \
                 --service "$service" \
                 --digest "$digest"
+              if [ -f deploy/k8s/overlays/local/kustomization.yaml ]; then
+                python3 scripts/gitops_images.py set \
+                  --file deploy/k8s/overlays/local/kustomization.yaml \
+                  --service "$service" \
+                  --digest "$digest"
+              fi
             done < artifacts/digests.txt
-            if git diff --quiet -- deploy/k8s/overlays/local/images.env; then
+            if git diff --quiet -- $values_files; then
               echo "GitOps values already current; no commit needed."
               exit 0
             fi
-            git add deploy/k8s/overlays/local/images.env
+            git add $values_files
             git commit -m "chore(gitops): update stack image digests [skip ci]"
             if git push origin HEAD:main; then
               echo "Pushed GitOps digest update to main (attempt ${attempt})."
