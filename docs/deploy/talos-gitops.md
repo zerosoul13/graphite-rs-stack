@@ -1,0 +1,347 @@
+# Talos + ArgoCD GitOps deployment and demo runbook (opt-in)
+
+This repository stays **Compose-first**. `make demo` / `make up` with
+Podman or Docker Compose is the default deployment and is unchanged. The
+**Talos Linux + ArgoCD** path below is an additional, **opt-in** option for a
+local demo of a true push-to-sync loop. It is not production hardening, and it
+does **not** change any drop-in or proof-capability status.
+
+- Metrics are **Prometheus only** — no Mimir.
+- In Kubernetes mode the cluster's Talos platform Prometheus/Grafana are the
+  single observability layer; the stack's own Prometheus/Grafana/Alloy stay
+  Compose-only.
+- The local cluster is ephemeral (see
+  `talos-observability-stack/docs/LOCAL_DEMO_LIMITS.md`).
+
+## Choose an option
+
+| Option | Default? | Command / path | Use when |
+| --- | --- | --- | --- |
+| Podman/Docker Compose | **Yes** | `make demo`; `compose.yaml`, `compose.persist.yaml` | Normal local demo, CI, and every existing workflow |
+| Talos + ArgoCD GitOps | No (opt-in) | `talos-observability-stack`: `make bootstrap`, then `make gitops-bootstrap`; stack Application path `deploy/k8s/overlays/local` | Demonstrating Git push → image publish → digest commit → ArgoCD sync → rolling update |
+
+Switching modes is a choice of workflow, not a repository setting: nothing in
+`compose.yaml`, `scripts/up.sh`, `scripts/verify.sh`, or the `make demo` target
+changes when you opt into Kubernetes. To return to the default path, run the
+Compose commands from a clean checkout; to remove the opt-in Kubernetes layer,
+use the teardown steps in `talos-observability-stack/docs/GITOPS.md`.
+
+### How the opt-in pieces fit together
+
+| Piece | Owner / task | Where |
+| --- | --- | --- |
+| Talos cluster, pinned platform images, idempotent bootstrap | G1 (BRO-193) | `talos-observability-stack` (`make bootstrap`, `make verify`) |
+| Pinned ArgoCD, root app-of-apps, AppProjects, sync waves, auto-sync proof | G2 (BRO-194) | `talos-observability-stack/infrastructure/gitops/`, `scripts/bootstrap-argocd.sh`, `scripts/verify-gitops.sh`, `scripts/prove-gitops-sync.sh` |
+| Image build/push CI and digest propagation to Git | G3 (BRO-195) | `graphite-rs-stack` publish workflow + digest values file under `deploy/k8s/` on `main` (use `--digest-file` below if the file path differs) |
+| Kubernetes manifests for the eight stack services | G4 (BRO-196) | `graphite-rs-stack/deploy/k8s/overlays/local`, synced by the `graphite-stack` Application into namespace `graphite` |
+| Alloy operator discovery/scrape and cluster Grafana dashboards | G5 (BRO-197) | `talos-observability-stack` + dashboards in `graphite-rs-stack`; Prometheus only |
+| End-to-end demo, runbook, rollback verification | G6 (BRO-198) | this document, `scripts/gitops_demo.py`, `tests/test_gitops_demo.py` |
+
+The GitOps contract between `talos-observability-stack` and this repository is
+fixed by the `graphite` AppProject / `graphite-stack` Application:
+
+| Field | Value |
+| --- | --- |
+| Application | `graphite-stack` in namespace `argocd` (project `graphite`) |
+| Repository / revision | `https://github.com/zerosoul13/graphite-rs-stack.git` @ `main` |
+| Path | `deploy/k8s/overlays/local` |
+| Destination | namespace `graphite` (`CreateNamespace=true`) |
+| Sync policy | automated sync, `prune: true`, `selfHeal: true` (wave `1`) |
+
+The platform observability Application (`platform-observability`, project
+`platform`) is wave `0` and syncs `infrastructure/observability` into
+`monitoring`. The full ArgoCD layout, sync-wave order, AppProject rules, and
+teardown commands are in `talos-observability-stack/docs/GITOPS.md`; the
+cross-repo status note is in [`docs/gitops.md`](../gitops.md) (added with
+G2/BRO-194).
+
+## Prerequisites
+
+On the host that will run the local demo:
+
+- Docker (or a Docker-compatible runtime) with at least 8 GB RAM and 4 CPUs
+  available; `talosctl`, `kubectl`, `helm`, `jq`, `git`, `python3` (3.9+), and
+  `make` (optional).
+- `gh` or another way to push a change to a component repository and trigger
+  its publish workflow.
+- Network access for the first image pulls/builds and GHCR pushes.
+- Push access to the tracked branch (`main`) of `graphite-rs-stack` if you want
+  the script to push the rollback commit.
+
+> **Bootstrap order matters:** run the default `make bootstrap` first so the
+> Grafana Alloy operator and its `Alloy` CRDs exist; then install ArgoCD. The
+> Graphite `graphite-stack` Application only becomes Healthy after G4's
+> `deploy/k8s/overlays/local` path exists on `main` and G3's digest updates are
+> present.
+
+## Bootstrap
+
+From a clean checkout of `zerosoul13/talos-observability-stack`:
+
+```bash
+make bootstrap            # Talos cluster + Prometheus/Loki/Grafana + Alloy
+make verify
+make gitops-bootstrap     # pinned ArgoCD + root app-of-apps
+make gitops-verify        # ArgoCD workloads, AppProjects, root/child apps, proof ConfigMap
+```
+
+ArgoCD port-forward (local demo, plain HTTP):
+
+```bash
+kubectl -n argocd port-forward svc/argocd-server 8080:80
+# http://localhost:8080, username admin
+kubectl -n argocd get secret argocd-initial-admin-secret \
+  -o jsonpath='{.data.password}' | base64 -d; echo
+```
+
+Platform Grafana and Prometheus port-forwards (used by the demo script):
+
+```bash
+kubectl -n monitoring port-forward svc/grafana 3000:3000 &
+kubectl -n monitoring port-forward svc/prometheus 9090:9090 &
+```
+
+Optional side-by-side Compose check (the default path is untouched):
+
+```bash
+cd graphite-rs-stack
+make demo COMPOSE="docker compose"   # or make demo for the Podman default
+make down
+```
+
+## End-to-end demo: push → CI → digest → ArgoCD → Grafana
+
+`scripts/gitops_demo.py` is the scripted demo and evidence collector. It uses
+only the Python standard library and `kubectl` + `git`. All commands below are
+run from the root of `graphite-rs-stack`.
+
+### 1. Preflight
+
+```bash
+python3 scripts/gitops_demo.py preflight \
+  --service graphite-api \
+  --gitops-repo /path/to/graphite-rs-stack
+```
+
+This verifies `kubectl`/`git`, the `graphite` namespace, at least one ArgoCD
+Application targeting namespace `graphite`, and the local GitOps checkout.
+
+### 2. Capture the baseline
+
+```bash
+python3 scripts/gitops_demo.py capture \
+  --service graphite-api \
+  --gitops-repo /path/to/graphite-rs-stack \
+  --digest-file deploy/k8s/images.env \
+  --prometheus-url http://127.0.0.1:9090 \
+  --grafana-url http://127.0.0.1:3000 \
+  --grafana-dashboard stack-health \
+  --grafana-dashboard system-health \
+  --output reports/gitops/before.json
+```
+
+Before/after evidence records:
+
+- ArgoCD app sync/health/revision for Applications targeting namespace
+  `graphite` (the root proof marker is covered by G2's
+  `scripts/prove-gitops-sync.sh`);
+- Deployment/StatefulSet rollout completeness and every pod container's
+  immutable `imageID` digest;
+- the latest commit touching the GitOps digest file;
+- Prometheus `up` query results (plus any `--prometheus-query` you add);
+- Grafana dashboard presence for the configured dashboard UIDs.
+
+### 3. Push the change and let CI publish the new digest
+
+Make a benign change in a component repository and push/merge it to the branch
+that triggers its G3 publish workflow. The workflow builds and pushes the image
+to GHCR under `zerosoul13`, then commits the new digest to the GitOps values
+file on `main`. Example trigger:
+
+```bash
+# In the component repository you are demonstrating (for example graphite-api-rs):
+# make a small real change, commit it, open/merge the PR, or trigger the
+# publish workflow with `gh workflow run ...`.
+```
+
+Record the trigger command and GitHub Actions run URL in your evidence notes.
+The script verifies the *result* (new image digest + new ArgoCD revision), not
+the workflow log; keep the run log alongside the evidence JSON.
+
+### 4. Wait for sync and rollout, then verify
+
+```bash
+python3 scripts/gitops_demo.py wait-loop \
+  --service graphite-api \
+  --baseline reports/gitops/before.json \
+  --gitops-repo /path/to/graphite-rs-stack \
+  --digest-file deploy/k8s/images.env \
+  --output reports/gitops/loop.json
+```
+
+`wait-loop` polls the cluster until all of these hold (bounded by `--timeout`,
+default 900 s; poll interval `--interval`, default 10 s):
+
+1. the service container's immutable image digest differs from the baseline;
+2. the service's pods are running/ready and its workload rollout is complete;
+3. every ArgoCD Application targeting namespace `graphite` is `Synced` and
+   `Healthy`;
+4. the ArgoCD synced revision changed (or matches `--expect-revision <sha>`);
+5. Prometheus and Grafana evidence is reachable and dashboards are present.
+
+It writes `reports/gitops/loop.json`, `loop.md`, and `loop.after.json`. A
+non-zero exit means the loop is not proven; inspect checks in the report.
+
+### 5. Rollback
+
+Preferred rollback is a **Git revert** of the digest commit, so ArgoCD's
+automated sync/self-heal converges on the previous image with no drift between
+Git and the cluster.
+
+```bash
+# Inspect the target commit and exact git revert command first:
+python3 scripts/gitops_demo.py rollback \
+  --service graphite-api \
+  --gitops-repo /path/to/graphite-rs-stack \
+  --digest-file deploy/k8s/images.env \
+  --plan-only
+
+# Execute the revert locally and push it to main:
+python3 scripts/gitops_demo.py rollback \
+  --service graphite-api \
+  --gitops-repo /path/to/graphite-rs-stack \
+  --digest-file deploy/k8s/images.env \
+  --execute --push \
+  --output reports/gitops/rollback-plan.json
+
+# Wait for ArgoCD to sync the revert, roll back, and restore observability evidence:
+python3 scripts/gitops_demo.py wait-rollback \
+  --service graphite-api \
+  --baseline reports/gitops/before.json \
+  --after-change reports/gitops/loop.after.json \
+  --gitops-repo /path/to/graphite-rs-stack \
+  --digest-file deploy/k8s/images.env \
+  --output reports/gitops/rollback.json
+```
+
+`wait-rollback` verifies that the changed digest was really rolled out, the
+baseline digest is restored, the rollout is complete, ArgoCD is
+Synced/Healthy, and Prometheus/Grafana evidence is present.
+
+> **ArgoCD UI/CLI rollback caveat:** an imperative rollback (ArgoCD UI History
+> → Rollback, or `argocd app rollback`) is temporary while automated sync and
+> self-heal are enabled — ArgoCD will reconcile back toward Git. Use
+> `git revert` as the durable rollback; if you demonstrate the UI/CLI rollback
+> instead, pair it with a revert commit (or document the drift risk explicitly).
+
+### One-command scripted run
+
+`run` chains preflight → baseline → change hook → wait-loop → revert/push →
+wait-rollback, with all evidence under `--evidence-dir`:
+
+```bash
+python3 scripts/gitops_demo.py run \
+  --service graphite-api \
+  --gitops-repo /path/to/graphite-rs-stack \
+  --digest-file deploy/k8s/images.env \
+  --change-command '<shell command that pushes the change and returns>' \
+  --push-rollback \
+  --evidence-dir reports/gitops
+```
+
+The change command should push/merge the component change; CI then updates the
+digest file on `main` asynchronously and `run` waits for ArgoCD to sync it. Run
+from a clean checkout of `main` (the script fetches/fast-forwards and checks
+that the digest file actually changed before creating the revert). Inspect with
+`--plan-only` or run the commands individually when demonstrating rollback
+manually.
+
+### What "visible in Grafana" means here
+
+The script proves Grafana visibility structurally: Grafana's API reports the
+provisioned stack dashboards (default UIDs `stack-health`, `system-health`) and
+Prometheus answers the configured queries (default `up`) after the rollout. For
+a live demo, also capture the dashboard URL/screenshot and the Prometheus
+target/container metrics for the new pod, and attach them to the evidence
+record. If G5 adds a more specific rollout metric, pass it with
+`--prometheus-query '<PromQL>'`.
+
+## Re-verifying `make demo` (Compose) unchanged
+
+The GitOps work does not modify the Compose path. Re-verify on a host with a
+Compose runtime:
+
+```bash
+cd graphite-rs-stack
+make demo COMPOSE="docker compose"   # or `make demo` for Podman default
+make down
+```
+
+CI's `rust-compose` job in `.github/workflows/conformance.yml` also runs the
+literal `make demo COMPOSE="docker compose"` on every pull request and push to
+`main`, asserts the six `PASS` sections and `Verification passed.`, then tears
+down with `make down`. Locally, unit tests for the Compose provider selection,
+failed-build gating, demo-log checks, and teardown can be run without a
+container runtime:
+
+```bash
+python3 -m unittest \
+  tests.test_compose_selection \
+  tests.test_up_build_gating \
+  tests.test_demo_log \
+  tests.test_compose_down \
+  -v
+git diff -- compose.yaml scripts/up.sh scripts/verify.sh scripts/verify.py \
+  scripts/ready.py scripts/seed.py
+```
+
+The diff should be empty in a GitOps-only change; the `demo: up verify` Makefile
+target and `COMPOSE_FILES ?= -f compose.yaml` default must remain intact.
+
+## Capture and share evidence
+
+Keep the JSON + Markdown reports under `reports/gitops/` (not committed by
+default; `.gitignore` excludes `reports/ci/` only, so remember not to commit
+host-specific evidence) alongside:
+
+- the component commit SHA and GitHub Actions publish run URL;
+- the digest commit SHA on `graphite-rs-stack` `main`;
+- ArgoCD sync revision and elapsed sync seconds;
+- `loop.md` / `loop.json` (`status: passed`);
+- `rollback.md` / `rollback.json` (`status: passed`);
+- Grafana dashboard screenshot/URL and Prometheus query output;
+- the `make demo` Compose log / CI run URL.
+
+## Troubleshooting
+
+- **`graphite-stack` is OutOfSync with a missing path:** G4's
+  `deploy/k8s/overlays/local` is not on `main` yet, or the digest commit has
+  not been pushed. Check `kubectl -n argocd get application graphite-stack -o yaml`
+  and the repository path.
+- **Pods are `ImagePullBackOff`:** GHCR images are public under `zerosoul13`;
+  confirm the digest in the GitOps values file matches the published package
+  and that the local cluster can reach `ghcr.io`.
+- **Digest changed but ArgoCD revision did not:** ensure the digest commit
+  reached `main`, then wait for ArgoCD's 30s reconciliation (plus jitter) or
+  check `make gitops-verify` in `talos-observability-stack`.
+- **`wait-loop` fails on observability checks:** confirm both port-forwards are
+  running and Grafana uses the default `admin`/`admin` credentials (override
+  with `--grafana-user` / `--grafana-password`), and that the dashboard UIDs
+  match the provisioned ones (`--grafana-dashboard`).
+- **Rollback cannot find a commit:** pass `--digest-file` matching the file G3
+  actually updates, or pass `--commit <sha>` explicitly. Do not run `run` from a
+  dirty checkout — `git revert` refuses to touch unrelated changes.
+- **ArgoCD UI rollback snaps back:** expected while automated sync/self-heal is
+  enabled; use `git revert` instead.
+
+## Honest scope and limits
+
+- Local demo only: single-node Talos Docker cluster, ephemeral storage, plain
+  HTTP port-forwards, default credentials, no ingress/TLS/HA.
+- GitOps loop only; no Mimir and no enterprise hardening. The existing
+  Compose deployment remains the default and is unchanged.
+- The scripts and unit tests in this change are hermetically verified; the live
+  host/cluster push-to-sync and rollback runs must be executed on a host with
+  Docker + `talosctl` + `kubectl` and their exact output attached. Do not
+  report them as demonstrated until that host evidence exists.
+- No drop-in or proof-capability statuses change under this workstream.
