@@ -28,6 +28,16 @@ scrape configuration, dashboard, and verification rules live in
 [`docs/metrics-contract.md`](docs/metrics-contract.md) and
 [`docs/coverage.md`](docs/coverage.md).
 
+## Documentation and QA ownership
+
+- **Obsidian vault = canonical internal map; GitHub = public work product.**
+  QA findings, the defect log, and engineering field notes live in the vault;
+  GitHub publishes the contract, scorecard, and gates. See
+  [`docs/qa-engineering.md`](docs/qa-engineering.md) for the canonical-map
+  pointer and the "vault note updated" done-state.
+- **The QA Engineer owns "does it still work"** (automation + triage); **the
+  founder owns "does it match the vision"** (release + roadmap).
+
 ## Verified Drop-in Coverage
 
 The north star for the modernization is **Verified Drop-in Coverage (VDC)**: the
