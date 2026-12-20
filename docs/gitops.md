@@ -18,29 +18,34 @@ G3/G4):
 | Field | Value |
 | --- | --- |
 | Application | `graphite-stack` (namespace `argocd`) |
-| AppProject | `graphite` (source repo restricted to `zerosoul13/graphite-rs-stack`, destination restricted to namespace `brownfield-graphite`) |
+| AppProject | `graphite` (source repo restricted to `zerosoul13/graphite-rs-stack`, destination restricted to namespace `graphite`) |
 | Repository | `https://github.com/zerosoul13/graphite-rs-stack.git` |
 | Revision | `main` |
-| Path | `deploy` (`deploy/kustomization.yaml` root kustomization; G4 packaging) |
-| Destination namespace | `brownfield-graphite` (`CreateNamespace=true`) |
+| Path | `deploy/k8s/overlays/local` (G4 GitOps overlay over `deploy/k8s/base`) |
+| Destination namespace | `graphite` (`CreateNamespace=true`) |
 | Sync policy | automated sync, `prune: true`, `selfHeal: true` |
 | Sync wave | `1` (after the platform observability Application at wave `0`) |
 
 Kubernetes packaging for all eight stack services (clickhouse, ingest,
 carbon-relay, graphite-api, graphite-web, graphite-web-exporter, prometheus,
 grafana) is owned by G4 (BRO-196) under `deploy/k8s/base/` and assembled by
-`deploy/kustomization.yaml`; optional persistence/NodePort overlays live in
-`k8s/overlays/` (see [k8s.md](k8s.md)). Image build/push CI and digest
-propagation (G3 / BRO-195) commit updated digests under `deploy/` on `main`;
-Argo CD's automated sync picks them up.
+`deploy/kustomization.yaml` for standalone use; optional persistence/NodePort
+overlays live in `k8s/overlays/` (see [k8s.md](k8s.md)). The Argo CD overlay
+`deploy/k8s/overlays/local` keeps the six stack workloads, removes stack-local
+Prometheus/Grafana so the platform observability layer (G5) is the single
+layer, and injects G3 image digests from `deploy/k8s/overlays/local/images.env`
+via ConfigMap `gitops-images` + Kustomize replacements. Image build/push CI
+and digest propagation (G3 / BRO-195) commit updated digests to `images.env`
+on `main`; Argo CD's automated sync picks them up.
 
 G4's manifests reference a `graphite-secrets` Secret in namespace
-`brownfield-graphite` (`secretKeyRef`); Argo CD does not create it. Pre-create
-it using the stack's local secrets flow (see [k8s.md](k8s.md)) before expecting
-the Graphite pods to become Ready.
+`graphite` (`secretKeyRef`); Argo CD does not create it. Pre-create it using
+the stack's local secrets flow (see [k8s.md](k8s.md)) before expecting the
+Graphite pods to become Ready. The platform Grafana ClickHouse panels also
+use `monitoring/clickhouse-grafana` (G4 `make k8s-observability-secret`).
 
-> **Status:** live sync of the Graphite Application depends on G4's `deploy/`
-> kustomization and the `graphite-secrets` Secret. Until those exist on `main`
+> **Status:** live sync of the Graphite Application depends on G4's
+> `deploy/k8s/overlays/local` overlay and the `graphite-secrets` Secret. Until those exist on `main`
 > and in the cluster, the `graphite-stack` Application reports out-of-sync or
 > degraded pods; the platform Application and the auto-sync proof in
 > `talos-observability-stack` do not depend on it.
@@ -77,15 +82,15 @@ Check the Graphite Application:
 kubectl -n argocd get application graphite-stack -o wide
 kubectl -n argocd get application graphite-stack \
   -o jsonpath='{.status.sync.status} {.status.health.status}{"\n"}'
-kubectl -n brownfield-graphite get all
+kubectl -n graphite get all
 ```
 
 Once the stack Services are up, port-forward them from the `graphite`
 namespace as needed, for example:
 
 ```bash
-kubectl -n brownfield-graphite port-forward svc/grafana 3000:3000
-kubectl -n brownfield-graphite port-forward svc/prometheus 9090:9090
+kubectl -n monitoring port-forward svc/grafana 3000:3000
+kubectl -n monitoring port-forward svc/prometheus 9090:9090
 ```
 
 (Service names/ports follow the G4 Kubernetes packaging; the in-cluster

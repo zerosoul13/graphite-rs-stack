@@ -163,7 +163,7 @@ covered by the go-carbon-rs parity harness.
 Compose (`make up` / `make demo`) remains the default deployment. An optional
 Kubernetes + Argo CD path for the local Talos demo cluster is documented in
 [docs/gitops.md](docs/gitops.md); its Application contract is
-`deploy` on `main` into namespace `brownfield-graphite`, managed by
+`deploy/k8s/overlays/local` on `main` into namespace `graphite`, managed by
 the root app-of-apps in
 `zerosoul13/talos-observability-stack` (`infrastructure/gitops/`).
 
