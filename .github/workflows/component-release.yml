@@ -248,7 +248,7 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           ready=0
           for _ in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8080/readyz >/dev/null 2>&1 \
+            if curl -fsS http://127.0.0.1:8080/healthz >/dev/null 2>&1 \
               && curl -fsS http://127.0.0.1:19112/healthz >/dev/null 2>&1; then
               ready=1
               break
@@ -285,6 +285,20 @@ jobs:
         run: python3 scripts/clickhouse_smoke.py --wait-seconds 60
 
       # --- Lean proofs ------------------------------------------------------
+      - name: Cache refinement toolchain and Lean dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/graphite-rs-stack/refinement
+            ~/.cache/mathlib
+            stack/proofs/aeneas-lean
+            stack/proofs/lean/.lake/build
+          key: release-gate-refinement-lean-${{ runner.os }}-${{ hashFiles('stack/proofs/lean/refinement-toolchain.json', 'stack/proofs/lean/aeneas-lean-4.37.1.patch', 'stack/proofs/lean/lake-manifest.json', 'stack/proofs/lean/lean-toolchain') }}
+
+      - name: "Prepare pinned Lean refinement backend"
+        working-directory: stack
+        run: python3 scripts/setup_refinement_toolchain.py --lean-only
+
       - name: "Gate: lean-proofs (shared contract model)"
         working-directory: stack/proofs/lean
         run: lake build

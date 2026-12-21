@@ -25,7 +25,8 @@
       "f04446db42badd8ca1b1602763907fd29e3c05a7": "2026-12-19T23:05:09Z",
       "15ffb0eee43cff757da46c61ef0bfd30292b1cf2": "2026-12-20T06:16:04Z",
       "c386dabc85f9f20c68de5e27f99165b6cdd3bd41": "2026-12-20T20:29:02Z",
-      "eca3a0e77ff9812a7f02ee7cf7aade2f55bb8990": "2026-12-20T20:49:33Z"
+      "eca3a0e77ff9812a7f02ee7cf7aade2f55bb8990": "2026-12-20T20:49:33Z",
+      "f81b7760a42d86b0d79a19d0144af453350cd799": "2026-12-21T19:22:28Z"
     },
     "graphite-api-rs": {
       "6d6d829b330051f73b4758966e71ad6b199f9474": "2026-12-17T21:23:56Z",
@@ -38,7 +39,8 @@
       "fb6a8463c226a5b96fd2b426fae3833f0836b67e": "2026-12-20T18:14:43Z",
       "f494596b7db832002caf4a42b52fe054658b4c64": "2026-12-20T19:49:17Z",
       "4b646ca55150459287f4de63e526b01648c511cc": "2026-12-20T20:30:01Z",
-      "f0fc5352cd4d909ab5126725dce00d392063bbe9": "2026-12-20T20:50:17Z"
+      "f0fc5352cd4d909ab5126725dce00d392063bbe9": "2026-12-20T20:50:17Z",
+      "bc2200eb23840a77c8a46a9eff3384eaa8b566db": "2026-12-21T19:22:28Z"
     }
   },
   "oracles": {
@@ -228,11 +230,11 @@
       "id": "cache",
       "name": "go-carbon-rs",
       "repo": "zerosoul13/go-carbon-rs",
-      "readme_ref": "eca3a0e77ff9812a7f02ee7cf7aade2f55bb8990",
+      "readme_ref": "f81b7760a42d86b0d79a19d0144af453350cd799",
       "code_pin": {
         "dockerfile": "docker/go-carbon-rs.Dockerfile",
         "arg": "GO_CARBON_RS_REF",
-        "value": "eca3a0e77ff9812a7f02ee7cf7aade2f55bb8990"
+        "value": "f81b7760a42d86b0d79a19d0144af453350cd799"
       },
       "oracle": "go-carbon",
       "oracle_display": "go-carbon",
@@ -287,11 +289,11 @@
       "id": "api",
       "name": "graphite-api-rs",
       "repo": "zerosoul13/graphite-api-rs",
-      "readme_ref": "f0fc5352cd4d909ab5126725dce00d392063bbe9",
+      "readme_ref": "bc2200eb23840a77c8a46a9eff3384eaa8b566db",
       "code_pin": {
         "dockerfile": "docker/graphite-api.Dockerfile",
         "arg": "GRAPHITE_API_REF",
-        "value": "f0fc5352cd4d909ab5126725dce00d392063bbe9"
+        "value": "bc2200eb23840a77c8a46a9eff3384eaa8b566db"
       },
       "oracle": "Graphite-web",
       "oracle_display": "Graphite-web",
