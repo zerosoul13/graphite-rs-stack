@@ -113,10 +113,10 @@ images:
     digest: sha256:98d42764bfaa671476bcff04daf21c594afa91f2ca48bfa503c0580541cdc0ca
   - name: ghcr.io/zerosoul13/graphite-web
     newName: ghcr.io/zerosoul13/graphite-web
-    digest: sha256:ee10309e6456e066de854f7a1d9699a8694adb2d10440a5c72583089e69b3d3d
+    digest: sha256:22dd1c13470b6aa09e6c7786046d475dca2369a5f68aa0d61eed9f4ae069771a
   - name: ghcr.io/zerosoul13/graphite-web-exporter
     newName: ghcr.io/zerosoul13/graphite-web-exporter
-    digest: sha256:184c96263d9e3523e60228246eca63eebb94c456361f6b4308c55a909ba551fc
+    digest: sha256:987cc623491d6c70e9dcf753ce0d7c7d6042ad64c7885a9f06bf7449b144fc05
   - name: ghcr.io/zerosoul13/grafana
     newName: ghcr.io/zerosoul13/grafana
-    digest: sha256:a2cd7e1f6a531ce3ab2c6ce294d8520aaeec07e0e02c1e1990318e602ae3134e
+    digest: sha256:8b3df20b08f6633ccec4eb9217533588bbe8b3180d3d026e2d8606e4dd30d445
