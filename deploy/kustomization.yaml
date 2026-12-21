@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: graphite
+
+resources:
+  - k8s/base
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - prometheus/alerts.yml
+      - prometheus/prometheus.yml
+  - name: grafana-provisioning
+    files:
+      - grafana/provisioning/dashboards/dashboards.yml
+      - grafana/provisioning/datasources/datasources.yml
+  - name: grafana-dashboards
+    files:
+      - grafana/dashboards/clickhouse-incoming.json
+      - grafana/dashboards/graphite-golden.json
+      - grafana/dashboards/stack-health.json
+      - grafana/dashboards/system-health.json

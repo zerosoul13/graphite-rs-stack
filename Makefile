@@ -1,7 +1,8 @@
 COMPOSE ?=
 COMPOSE_FILES ?= -f compose.yaml
+K8S_ARGS ?=
 
-.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke clickhouse-dashboard-smoke ingest-smoke render-regression relay-config-regression readiness-check metric-smoke proofs audit-config cutover-test showcase showcase-down showcase-test legacy-conformance oracle-pins component-pins drift-report proof-check proof-refresh proof-test proof-lean regression-write-path regression-broad-query regression-report alerts-up alerts-down alert-tests
+.PHONY: up verify demo down persist-up persist-down down-volumes build test fmt suite-test conformance stack-conformance clickhouse-smoke clickhouse-dashboard-smoke ingest-smoke render-regression relay-config-regression readiness-check metric-smoke proofs audit-config cutover-test showcase showcase-down showcase-test legacy-conformance oracle-pins component-pins drift-report proof-check proof-refresh proof-test proof-lean regression-write-path regression-broad-query regression-report alerts-up alerts-down alert-tests k8s-render k8s-up k8s-down k8s-secrets k8s-observability-secret k8s-status k8s-port-forward
 
 up:
 	COMPOSE_CMD="$(COMPOSE)" COMPOSE_FILES="$(COMPOSE_FILES)" ./scripts/up.sh
@@ -132,4 +133,25 @@ alerts-down:
 
 alert-tests:
 	python3 -m unittest tests.test_alert_triage tests.test_always_on_regression tests.test_regression_probes -v
+
+k8s-render:
+	./scripts/k8s.sh render $(K8S_ARGS)
+
+k8s-up:
+	./scripts/k8s.sh up $(K8S_ARGS)
+
+k8s-down:
+	./scripts/k8s.sh down $(K8S_ARGS)
+
+k8s-secrets:
+	./scripts/k8s.sh secrets
+
+k8s-observability-secret:
+	./scripts/k8s.sh observability-secret
+
+k8s-status:
+	./scripts/k8s.sh status
+
+k8s-port-forward:
+	./scripts/k8s.sh port-forward
 

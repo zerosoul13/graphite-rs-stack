@@ -4,17 +4,9 @@
   "component": "graphite-api-rs",
   "commit": "fb6a8463c226a5b96fd2b426fae3833f0836b67e",
   "pin_refresh": {
-    "current_pin": "fb6a8463c226a5b96fd2b426fae3833f0836b67e",
-    "status": "rerun",
-    "rerun_checks": [
-      "clickhouse",
-      "rust_api",
-      "graphite_web",
-      "prometheus",
-      "grafana",
-      "metric_smoke"
-    ],
-    "note": "Re-run on 2026-12-20 in graphite-rs-stack CI rust-compose job https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50661868518 against the Compose stack pinned at go-carbon-rs 15ffb0e, graphite-api-rs fb6a846 (BRO-212 fix 879a149 + docs proof date), carbon-relay-rs ee4428a."
+    "current_pin": "f0fc5352cd4d909ab5126725dce00d392063bbe9",
+    "status": "not-rerun",
+    "note": "Historical golden re-run at graphite-api-rs fb6a846 (CI run 50661868518); not re-run for f0fc535 (BRO-195 adds CI image publishing, pinned workflow refs, and GitOps digest propagation only; no graphite-api-rs binary change). Results below remain the fb6a846 evidence."
   },
   "component_pins": {
     "go-carbon-rs": "15ffb0eee43cff757da46c61ef0bfd30292b1cf2",

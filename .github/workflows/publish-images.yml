@@ -1,0 +1,161 @@
+name: publish stack images
+
+# Builds and pushes the stack-owned images (graphite-web, graphite-web-exporter,
+# custom Grafana) to public GHCR on every relevant main change and on v* tags,
+# then commits the resulting digests to the GitOps values file on main so
+# ArgoCD can sync them. Component images (ingest/go-carbon-rs, carbon-relay-rs,
+# graphite-api-rs) are published from their own repositories.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "docker/graphite-web.Dockerfile"
+      - "deploy/graphite/**"
+      - "deploy/graphite-web-exporter/**"
+      - "deploy/grafana/**"
+      - "scripts/gitops_images.py"
+      - ".github/workflows/publish-images.yml"
+  workflow_dispatch:
+    inputs:
+      services:
+        description: "Comma-separated services to publish (graphite-web, graphite-web-exporter, grafana) or all"
+        required: false
+        default: all
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: publish-stack-images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build, push and record stack image digests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      REQUESTED_SERVICES: ${{ github.event.inputs.services || 'all' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve image tags
+        id: tags
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            primary="${GITHUB_REF_NAME}"
+          else
+            primary="main"
+          fi
+          echo "primary=${primary}" >> "$GITHUB_OUTPUT"
+          echo "sha_tag=sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push stack images
+        run: |
+          set -euo pipefail
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          mkdir -p artifacts
+          : > artifacts/digests.txt
+          services="${REQUESTED_SERVICES:-all}"
+          if [ "$services" = "all" ]; then
+            services="graphite-web,graphite-web-exporter,grafana"
+          fi
+          IFS=',' read -r -a service_list <<< "$services"
+          for raw_service in "${service_list[@]}"; do
+            service="$(printf '%s' "$raw_service" | tr -d '[:space:]')"
+            case "$service" in
+              graphite-web)
+                dockerfile="docker/graphite-web.Dockerfile"
+                context="."
+                repo="ghcr.io/zerosoul13/graphite-web"
+                ;;
+              graphite-web-exporter)
+                dockerfile="deploy/graphite-web-exporter/Dockerfile"
+                context="deploy/graphite-web-exporter"
+                repo="ghcr.io/zerosoul13/graphite-web-exporter"
+                ;;
+              grafana)
+                dockerfile="deploy/grafana/Dockerfile"
+                context="deploy/grafana"
+                repo="ghcr.io/zerosoul13/grafana"
+                ;;
+              *)
+                echo "unknown stack service: ${service}" >&2
+                exit 1
+                ;;
+            esac
+            echo "==> Building ${service} (${repo}) from ${dockerfile}"
+            docker build \
+              --label "org.opencontainers.image.source=https://github.com/zerosoul13/graphite-rs-stack" \
+              --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+              --file "$dockerfile" \
+              --tag "${repo}:${{ steps.tags.outputs.primary }}" \
+              --tag "${repo}:${{ steps.tags.outputs.sha_tag }}" \
+              "$context"
+            push_output="$(docker push "${repo}:${{ steps.tags.outputs.primary }}" 2>&1 | tee "artifacts/push-${service}.log")"
+            digest="$(printf '%s\n' "$push_output" | sed -n 's/.*digest: \(sha256:[0-9a-f]\{64\}\).*/\1/p' | tail -n1)"
+            if [ -z "$digest" ]; then
+              echo "failed to parse digest for ${service}" >&2
+              exit 1
+            fi
+            docker push "${repo}:${{ steps.tags.outputs.sha_tag }}"
+            echo "${service} ${digest}" >> artifacts/digests.txt
+            echo "- \`${service}\`: \`${repo}@${digest}\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Commit digests to GitOps values on main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch --no-tags origin main
+            git reset --hard origin/main
+            values_files="deploy/k8s/overlays/local/images.env"
+            if [ -f deploy/k8s/overlays/local/kustomization.yaml ]; then
+              values_files="$values_files deploy/k8s/overlays/local/kustomization.yaml"
+            fi
+            while read -r service digest; do
+              [ -n "$service" ] || continue
+              python3 scripts/gitops_images.py set \
+                --file deploy/k8s/overlays/local/images.env \
+                --service "$service" \
+                --digest "$digest"
+              if [ -f deploy/k8s/overlays/local/kustomization.yaml ] \
+                && grep -q '^images:' deploy/k8s/overlays/local/kustomization.yaml; then
+                python3 scripts/gitops_images.py set \
+                  --file deploy/k8s/overlays/local/kustomization.yaml \
+                  --service "$service" \
+                  --digest "$digest"
+              fi
+            done < artifacts/digests.txt
+            if git diff --quiet -- $values_files; then
+              echo "GitOps values already current; no commit needed."
+              exit 0
+            fi
+            git add $values_files
+            git commit -m "chore(gitops): update stack image digests [skip ci]"
+            if git push origin HEAD:main; then
+              echo "Pushed GitOps digest update to main (attempt ${attempt})."
+              exit 0
+            fi
+            echo "push rejected (attempt ${attempt}); retrying" >&2
+            sleep $((attempt * 5))
+          done
+          echo "failed to push GitOps digest update after retries" >&2
+          exit 1
+
+      - name: Upload digest evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stack-image-digests
+          path: artifacts/
+          if-no-files-found: warn

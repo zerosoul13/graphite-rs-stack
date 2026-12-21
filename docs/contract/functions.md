@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Contract version | `0.3.0` (revision of approved `0.1.0`; aligned-grid revision under BRO-49, 2026-12-18) |
+| Contract version | `0.1.0` (first released revision; aligned-grid behaviour consolidated under BRO-49) |
 | Parent contract | `docs/contract/drop-in.md` |
 | Scope | Starter query functions covered end to end by the golden-signal suite |
 

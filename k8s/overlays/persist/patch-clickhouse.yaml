@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: clickhouse
+spec:
+  template:
+    spec:
+      volumes:
+        - $patch: replace
+        - name: data
+          persistentVolumeClaim:
+            claimName: clickhouse-data
+        - name: logs
+          persistentVolumeClaim:
+            claimName: clickhouse-logs
+        - name: init
+          configMap:
+            name: clickhouse-init
+        - name: config
+          configMap:
+            name: clickhouse-config
