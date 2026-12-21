@@ -1,0 +1,308 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-21T17:07:21Z",
+  "date": "2026-12-21",
+  "run_url": "https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50851840430",
+  "run_id": "50851840430",
+  "commit": "09b06a48337fcfd7b20208166ae9a41008cf2ab7",
+  "overall": "pass",
+  "regression": false,
+  "pin_mismatch": false,
+  "upstream_drift": false,
+  "needs_attention": false,
+  "issue_title": "[drift-watch] Nightly drift watch passed on 2026-12-21",
+  "checks": [
+    {
+      "id": "reference-graphite",
+      "kind": "conformance",
+      "label": "Golden-signal conformance (graphite-web oracle)",
+      "report_file": "reference-graphite.json",
+      "status": "passed",
+      "error": null,
+      "summary": {
+        "total": 16,
+        "passed": 15,
+        "failed": 0,
+        "skipped": 1,
+        "errored": 0
+      },
+      "diffs": [],
+      "failed_signals": [],
+      "oracle": {
+        "go-carbon": "v0.19.1 (9a857e8fb988b2ca75d15669d789f617ab014328)",
+        "graphite-web": "1.1.10 (6d5d845303eba9d1a2feeec58176420543374991)",
+        "whisper": "1.1.10 (51f798fa5645cfff1f11c47d7a8adcead9177009)"
+      },
+      "exit_code": 0,
+      "diff_count": 0
+    },
+    {
+      "id": "legacy-graphite-api",
+      "kind": "conformance",
+      "label": "Golden-signal conformance (graphite-api oracle)",
+      "report_file": "legacy-graphite-api.json",
+      "status": "passed",
+      "error": null,
+      "summary": {
+        "total": 16,
+        "passed": 14,
+        "failed": 0,
+        "skipped": 2,
+        "errored": 0
+      },
+      "diffs": [],
+      "failed_signals": [],
+      "oracle": {
+        "go-carbon": "v0.19.1 (9a857e8fb988b2ca75d15669d789f617ab014328)",
+        "graphite-api": "1.1.3 (00a0e5bae2c03b9b824b6e22341525ef7ee0a91c)",
+        "whisper": "1.1.10 (51f798fa5645cfff1f11c47d7a8adcead9177009)"
+      },
+      "exit_code": 0,
+      "diff_count": 0
+    },
+    {
+      "id": "graphite-rs-stack",
+      "kind": "conformance",
+      "label": "Golden-signal conformance (Graphite Rust stack)",
+      "report_file": "graphite-rs-stack.json",
+      "status": "passed",
+      "error": null,
+      "summary": {
+        "total": 16,
+        "passed": 16,
+        "failed": 0,
+        "skipped": 0,
+        "errored": 0
+      },
+      "diffs": [],
+      "failed_signals": [],
+      "oracle": {
+        "expected": "reference-graphite",
+        "clickhouse": "26.3.78.119",
+        "storage-schema": "graphite.metrics"
+      },
+      "exit_code": 0,
+      "diff_count": 0
+    },
+    {
+      "id": "graphite-api-rs",
+      "kind": "conformance",
+      "label": "Golden-signal conformance (graphite-api-rs)",
+      "report_file": "graphite-api-rs.json",
+      "status": "passed",
+      "error": null,
+      "summary": {
+        "total": 16,
+        "passed": 13,
+        "failed": 0,
+        "skipped": 3,
+        "errored": 0
+      },
+      "diffs": [],
+      "failed_signals": [],
+      "oracle": {
+        "expected": "reference-graphite",
+        "clickhouse": "26.3.78.119"
+      },
+      "exit_code": 0,
+      "diff_count": 0
+    },
+    {
+      "id": "go-carbon-parity",
+      "kind": "go-carbon-parity",
+      "label": "go-carbon v0.19.1 oracle parity (go-carbon-rs)",
+      "report_file": "go-carbon-parity.json",
+      "status": "passed",
+      "error": null,
+      "summary": {
+        "in_contract_scenarios": 11,
+        "in_contract_passed": 11,
+        "in_contract_failed": 0,
+        "documented_differences": 12,
+        "unexpected_differences": 0
+      },
+      "diffs": [],
+      "oracle": {
+        "version": "v0.19.1",
+        "commit": "9a857e8fb988b2ca75d15669d789f617ab014328"
+      },
+      "diff_count": 0
+    },
+    {
+      "id": "carbon-relay-parity",
+      "kind": "carbon-relay-parity",
+      "label": "carbon-relay-ng v1.5.22 oracle parity (carbon-relay-rs)",
+      "report_file": "carbon-relay-parity.json",
+      "status": "passed",
+      "error": null,
+      "summary": {
+        "exit_code": 0,
+        "log": "carbon-relay-parity.log"
+      },
+      "diffs": [],
+      "oracle": {
+        "version": "carbon-relay-ng v1.5.22",
+        "commit": "e1c18bebf9f7c59ee2d092e34e6d8d3252fc4478"
+      },
+      "log_excerpt": [
+        "test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.94s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.13s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 199.77s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.77s",
+        "test witness_connection_thread_scaling_differs ... ok",
+        "test witness_outage_burst_intake_differs ... ok",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.73s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.30s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.68s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.38s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.24s",
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.01s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "id": "oracle-pins",
+      "kind": "oracle-pins",
+      "label": "Oracle pin consistency and upstream drift",
+      "report_file": "oracle-pins.json",
+      "status": "passed",
+      "error": null,
+      "summary": {
+        "status": "ok",
+        "errors": 0,
+        "checks": 12,
+        "upstream_checked": 5,
+        "upstream_drift": 0
+      },
+      "diffs": [],
+      "upstream": [
+        {
+          "pin": "carbon-relay-ng",
+          "upstream": "grafana/carbon-relay-ng",
+          "pinned": "v1.5.22",
+          "latest": "v1.5.22",
+          "pinned_tag_present": true,
+          "status": "pinned",
+          "detail": "latest stable tag is v1.5.22"
+        },
+        {
+          "pin": "go-carbon",
+          "upstream": "go-graphite/go-carbon",
+          "pinned": "v0.19.1",
+          "latest": "v0.19.1",
+          "pinned_tag_present": true,
+          "status": "pinned",
+          "detail": "latest stable tag is v0.19.1"
+        },
+        {
+          "pin": "graphite-web",
+          "upstream": "graphite-project/graphite-web",
+          "pinned": "1.1.10",
+          "latest": "1.1.10",
+          "pinned_tag_present": true,
+          "status": "pinned",
+          "detail": "latest stable tag is 1.1.10"
+        },
+        {
+          "pin": "graphite-api",
+          "upstream": "brutasse/graphite-api",
+          "pinned": "1.1.3",
+          "latest": "1.1.3",
+          "pinned_tag_present": true,
+          "status": "pinned",
+          "detail": "latest stable tag is 1.1.3"
+        },
+        {
+          "pin": "whisper",
+          "upstream": "graphite-project/whisper",
+          "pinned": "1.1.10",
+          "latest": "1.1.10",
+          "pinned_tag_present": true,
+          "status": "pinned",
+          "detail": "latest stable tag is 1.1.10"
+        }
+      ],
+      "upstream_drift": []
+    },
+    {
+      "id": "component-pins",
+      "kind": "component-pins",
+      "label": "Component pin freshness (reviewed component mains)",
+      "report_file": "component-pins.json",
+      "status": "passed",
+      "error": null,
+      "summary": {
+        "status": "ok",
+        "errors": 0,
+        "checks": 3
+      },
+      "diffs": []
+    },
+    {
+      "id": "adversarial",
+      "kind": "adversarial",
+      "label": "Adversarial oracle parity corpus (gated)",
+      "report_file": "adversarial.json",
+      "status": "passed",
+      "error": null,
+      "summary": {
+        "checked": 234,
+        "unexpected": 0,
+        "tracked": 27,
+        "out_of_scope": 5,
+        "deliberate": 1
+      },
+      "diffs": []
+    }
+  ],
+  "upstream": [
+    {
+      "pin": "carbon-relay-ng",
+      "upstream": "grafana/carbon-relay-ng",
+      "pinned": "v1.5.22",
+      "latest": "v1.5.22",
+      "pinned_tag_present": true,
+      "status": "pinned",
+      "detail": "latest stable tag is v1.5.22"
+    },
+    {
+      "pin": "go-carbon",
+      "upstream": "go-graphite/go-carbon",
+      "pinned": "v0.19.1",
+      "latest": "v0.19.1",
+      "pinned_tag_present": true,
+      "status": "pinned",
+      "detail": "latest stable tag is v0.19.1"
+    },
+    {
+      "pin": "graphite-web",
+      "upstream": "graphite-project/graphite-web",
+      "pinned": "1.1.10",
+      "latest": "1.1.10",
+      "pinned_tag_present": true,
+      "status": "pinned",
+      "detail": "latest stable tag is 1.1.10"
+    },
+    {
+      "pin": "graphite-api",
+      "upstream": "brutasse/graphite-api",
+      "pinned": "1.1.3",
+      "latest": "1.1.3",
+      "pinned_tag_present": true,
+      "status": "pinned",
+      "detail": "latest stable tag is 1.1.3"
+    },
+    {
+      "pin": "whisper",
+      "upstream": "graphite-project/whisper",
+      "pinned": "1.1.10",
+      "latest": "1.1.10",
+      "pinned_tag_present": true,
+      "status": "pinned",
+      "detail": "latest stable tag is 1.1.10"
+    }
+  ]
+}
