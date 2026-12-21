@@ -89,7 +89,7 @@ refresh the evidence summary and this table with `make proof-refresh`. The workf
 on pull requests, pushes to `main`, and weekly on a schedule.
 
 <!-- proof-freshness:start -->
-**Proof-freshness check: PASS** — verified 2026-12-20. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
+**Proof-freshness check: PASS** — verified 2026-12-21. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
 
 | Component | Status banner | Matrix link | Latest conformance/parity report | Lean proof status | North-star score |
 | --- | --- | --- | --- | --- | --- |
@@ -169,6 +169,15 @@ Tracked divergences (affected README/proof-status rows remain **Partial**):
 (contract §6). Go-carbon config accept/reject edges are coordinated with BRO-32
 and covered by the conformance config signals; multi-archive rollups remain
 covered by the go-carbon-rs parity harness.
+
+## Kubernetes / GitOps (opt-in)
+
+Compose (`make up` / `make demo`) remains the default deployment. An optional
+Kubernetes + Argo CD path for the local Talos demo cluster is documented in
+[docs/gitops.md](docs/gitops.md); its Application contract is
+`deploy/k8s/overlays/local` on `main` into namespace `graphite`, managed by
+the root app-of-apps in
+`zerosoul13/talos-observability-stack` (`infrastructure/gitops/`).
 
 ## Cutover kit
 
