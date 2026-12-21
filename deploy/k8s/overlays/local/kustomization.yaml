@@ -110,7 +110,7 @@ images:
     digest: sha256:c82e7ec4ab5ec845f45ae73547790ffe6c6bfb55713ac0ecfd4297526b76fc44
   - name: ghcr.io/zerosoul13/graphite-api-rs
     newName: ghcr.io/zerosoul13/graphite-api-rs
-    digest: sha256:98d42764bfaa671476bcff04daf21c594afa91f2ca48bfa503c0580541cdc0ca
+    digest: sha256:28d9107215652272a9a3beac953eef82bf92d3e30e47931773b4c78d4fef147b
   - name: ghcr.io/zerosoul13/graphite-web
     newName: ghcr.io/zerosoul13/graphite-web
     digest: sha256:22dd1c13470b6aa09e6c7786046d475dca2369a5f68aa0d61eed9f4ae069771a
