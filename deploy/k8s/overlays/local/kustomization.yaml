@@ -103,3 +103,8 @@ replacements:
           name: graphite-web-exporter
         fieldPaths:
           - spec.template.spec.containers.[name=graphite-web-exporter].image
+
+images:
+  - name: ghcr.io/zerosoul13/go-carbon-rs
+    newName: ghcr.io/zerosoul13/go-carbon-rs
+    digest: sha256:21e12fabc9096b3ca382687e9256050c53ebc3c21c05a3376749dd13b99e3b0b
