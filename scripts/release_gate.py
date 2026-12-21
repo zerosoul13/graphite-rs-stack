@@ -59,7 +59,11 @@ GATE_DOC_URL = (
     "https://github.com/zerosoul13/graphite-rs-stack/blob/main/docs/release-gate.md"
 )
 
-FIXED_STACK_REF = "288f5bb121dcafa59b10f9b1547309d2bcfe6be9"
+# Component release workflows must pin the shared reusable workflow and pass
+# stack-ref as a fixed 40-hex commit, never @main. The exact commit is chosen at
+# release time (release-ready stack main) and recorded in the component
+# release.yml; it is intentionally not hard-coded here, because a commit cannot
+# contain its own SHA.
 SHARED_COMPONENT_RELEASE_WORKFLOW = (
     "zerosoul13/graphite-rs-stack/.github/workflows/component-release.yml"
 )
@@ -95,9 +99,6 @@ COMPONENTS: Dict[str, Dict[str, Any]] = {
             "Unproven",
         ),
         "release_workflow": ".github/workflows/release.yml",
-        "reusable_workflow_ref": (
-            f"{SHARED_COMPONENT_RELEASE_WORKFLOW}@{FIXED_STACK_REF}"
-        ),
         "container_image": True,
     },
     "go-carbon-rs": {
@@ -119,9 +120,6 @@ COMPONENTS: Dict[str, Dict[str, Any]] = {
             "Unproven",
         ),
         "release_workflow": ".github/workflows/release.yml",
-        "reusable_workflow_ref": (
-            f"{SHARED_COMPONENT_RELEASE_WORKFLOW}@{FIXED_STACK_REF}"
-        ),
         "container_image": True,
     },
     "graphite-api-rs": {
@@ -143,9 +141,6 @@ COMPONENTS: Dict[str, Dict[str, Any]] = {
             "Unproven",
         ),
         "release_workflow": ".github/workflows/release.yml",
-        "reusable_workflow_ref": (
-            f"{SHARED_COMPONENT_RELEASE_WORKFLOW}@{FIXED_STACK_REF}"
-        ),
         "container_image": True,
     },
     "graphite-rs-stack": {
@@ -680,11 +675,13 @@ def check_release_workflow(
             return False, "component-release.yml is missing: " + ", ".join(missing)
         if re.search(r"^\s*default:\s*main\s*$", reusable_text, re.M):
             return False, "component-release.yml must not default stack-ref to main"
-        if f"default: {FIXED_STACK_REF}" not in reusable_text:
+        if not re.search(
+            r"^\s*default:\s*(release-gate|[0-9a-f]{40})\s*$", reusable_text, re.M
+        ):
             return (
                 False,
-                "component-release.yml must default stack-ref to the fixed ref "
-                f"{FIXED_STACK_REF}",
+                "component-release.yml must default stack-ref to the release-gate "
+                "tag or a fixed 40-hex stack commit",
             )
         return True, "stack release.yml calls the shared reusable release workflow"
     workflow = repo_root / policy["release_workflow"]
@@ -695,17 +692,17 @@ def check_release_workflow(
         return False, "release workflow must trigger on v* tags"
     if "component-release.yml@main" in text:
         return False, "release workflow must not call component-release.yml@main"
-    if policy["reusable_workflow_ref"] not in text:
+    if not re.search(r"component-release\.yml@(release-gate|[0-9a-f]{40})\b", text):
         return (
             False,
-            "release workflow must call "
-            f"{policy['reusable_workflow_ref']}",
+            "release workflow must call the shared reusable workflow pinned to "
+            "the release-gate tag or a fixed 40-hex stack commit",
         )
-    if f"stack-ref: {FIXED_STACK_REF}" not in text:
+    if not re.search(r"stack-ref:\s*(release-gate|[0-9a-f]{40})\b", text):
         return (
             False,
-            "release workflow must pass fixed stack-ref "
-            f"stack-ref: {FIXED_STACK_REF}",
+            "release workflow must pass stack-ref as the release-gate tag or a "
+            "fixed 40-hex stack commit",
         )
     if "gh release create" in text:
         return (

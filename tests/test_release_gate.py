@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -90,7 +91,7 @@ def make_stack(
             root / ".github" / "workflows" / "component-release.yml",
             "on:\n  workflow_call:\n"
             + tokens
-            + f"\ndefault: {rg.FIXED_STACK_REF}\n",
+            + f"\ndefault: {SHA}\n",
         )
 
 
@@ -131,9 +132,9 @@ def make_component(
             "name: release\non:\n  push:\n    tags: [\"v*\"]\njobs:\n"
             "  release:\n    uses: zerosoul13/graphite-rs-stack/"
             ".github/workflows/component-release.yml@"
-            f"{rg.FIXED_STACK_REF}\n"
+            f"{SHA}\n"
             "    with:\n"
-            f"      stack-ref: {rg.FIXED_STACK_REF}\n"
+            f"      stack-ref: {SHA}\n"
         )
     write(root / ".github" / "workflows" / "release.yml", workflow)
 
@@ -224,7 +225,7 @@ class ReleaseGateTests(unittest.TestCase):
             "  release:\n    uses: zerosoul13/graphite-rs-stack/"
             ".github/workflows/component-release.yml@main\n"
             "    with:\n"
-            f"      stack-ref: {rg.FIXED_STACK_REF}\n"
+            f"      stack-ref: {SHA}\n"
         )
         make_component(self.component, workflow=workflow)
         checks = rg.verify_release(
@@ -234,11 +235,25 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("@main", detail)
 
+    def test_workflow_accepts_release_gate_tag(self) -> None:
+        workflow = (
+            "name: release\non:\n  push:\n    tags: [\"v*\"]\njobs:\n"
+            "  release:\n    uses: zerosoul13/graphite-rs-stack/"
+            ".github/workflows/component-release.yml@release-gate\n"
+            "    with:\n"
+            "      stack-ref: release-gate\n"
+        )
+        make_component(self.component, workflow=workflow)
+        checks = rg.verify_release(
+            "carbon-relay-rs", "v0.1.3", self.component, self.stack, commit=SHA
+        )
+        self.assertTrue(self._check(checks, "release-workflow")[1])
+
     def test_stack_workflow_rejects_main_stack_ref_default(self) -> None:
         path = self.stack / ".github" / "workflows" / "component-release.yml"
         text = path.read_text(encoding="utf-8")
         path.write_text(
-            text.replace(f"default: {rg.FIXED_STACK_REF}", "default: main"),
+            text.replace(f"default: {SHA}", "default: main"),
             encoding="utf-8",
         )
         checks = rg.verify_release(
@@ -348,9 +363,12 @@ class ReleaseGateTests(unittest.TestCase):
         for component in ("carbon-relay-rs", "go-carbon-rs", "graphite-api-rs"):
             self.assertIn(component, workflow)
         self.assertIn("graphite-rs-stack", workflow)
-        self.assertIn(f"default: {rg.FIXED_STACK_REF}", workflow)
+        self.assertRegex(
+            workflow,
+            re.compile(r"^\s*default:\s*(release-gate|[0-9a-f]{40})\s*$", re.MULTILINE),
+        )
         self.assertNotIn("default: main", workflow)
-        self.assertIn(rg.FIXED_STACK_REF, gate_doc)
+        self.assertIn("release-gate", gate_doc)
         cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
         self.assertIn("members = []", cargo)
         self.assertIn('exclude = ["crates/ingest", "crates/graphite-api"]', cargo)

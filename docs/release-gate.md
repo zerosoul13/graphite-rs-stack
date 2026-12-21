@@ -37,25 +37,30 @@ proof evidence together.
 
 ## How the gate is enforced
 
-Each component repository carries a 15-line `.github/workflows/release.yml` that
+Each component repository carries a `.github/workflows/release.yml` that
 triggers on `push` of tags matching `v*` and calls the shared reusable workflow
-in this repository at the fixed stack ref
-`288f5bb121dcafa59b10f9b1547309d2bcfe6be9` (never `@main`), passing the same
-fixed ref as `stack-ref` explicitly:
+in this repository pinned to the **moving `release-gate` tag** (never `@main`),
+passing the same tag as `stack-ref` explicitly:
 
 ```yaml
-uses: zerosoul13/graphite-rs-stack/.github/workflows/component-release.yml@288f5bb121dcafa59b10f9b1547309d2bcfe6be9
+uses: zerosoul13/graphite-rs-stack/.github/workflows/component-release.yml@release-gate
 with:
-  stack-ref: 288f5bb121dcafa59b10f9b1547309d2bcfe6be9
+  stack-ref: release-gate
 ```
 
-`component-release.yml` defaults `stack-ref` to that same fixed commit; it no
-longer defaults to `main`. When the stack publishes a new fixed ref, update the
-caller's `@<ref>`, the explicit `stack-ref`, and this default together.
-`scripts/release_gate.py` rejects a component `release.yml` that calls `@main`
-or omits the fixed ref. Component callers pinned to an older stack ref (for
-example `288f5bb`) must pass `stack-ref` explicitly so the reusable workflow
-still checks out the intended fixed stack commit.
+`release-gate` is a tag on `graphite-rs-stack` that advances only through the
+governed release path: it is force-updated to the audited release-ready stack
+commit when that commit's gate is green, and never to an unreviewed commit.
+`component-release.yml` defaults `stack-ref` to `release-gate`; it never
+defaults to `main`. `scripts/release_gate.py` accepts the `release-gate` tag
+(or a fixed 40-hex stack commit for callers that pin an exact revision) and
+rejects a component `release.yml` that calls `@main`, omits the ref, or omits
+the explicit `stack-ref`.
+
+The stack Dockerfile pin remains a commit SHA equal to the component's tag
+commit; using a stable tag name for the gate ref avoids the SHA fixed-point
+where a component commit and a stack commit would each have to contain the
+other's hash.
 
 The stack's own `.github/workflows/release.yml` calls the same reusable workflow
 locally (`uses: ./.github/workflows/component-release.yml`).
