@@ -222,12 +222,12 @@ jobs:
       - name: "Gate: clippy (graphite-api-rs)"
         if: inputs.component == 'graphite-api-rs'
         working-directory: component
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: "Gate: unit-integration-tests (graphite-api-rs)"
         if: inputs.component == 'graphite-api-rs'
         working-directory: component
-        run: cargo test --workspace
+        run: cargo test --workspace --locked
 
       - name: "Gate: oracle-parity (graphite-api-rs live golden fixtures)"
         if: inputs.component == 'graphite-api-rs'
@@ -242,7 +242,7 @@ jobs:
           GRAPHITE_API_PROMETHEUS_URL: http://127.0.0.1:19112
         run: |
           set -euo pipefail
-          cargo build --bin graphite-api
+          cargo build --locked --bin graphite-api
           ./target/debug/graphite-api > "$GITHUB_WORKSPACE/artifacts/graphite-api-live.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
