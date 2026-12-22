@@ -77,6 +77,19 @@ and the pinned oracle references below. Missing, stale, or failing evidence is a
 failure, and no row may be labelled **Proven drop-in** without a Lean
 implementation-refinement proof.
 
+**Proof scope (BRO-220).** Stack Lean has 130 theorems/lemmas with 0 `sorry` and
+0 `native_decide`: 124 in `ContractProofs/Model.lean`, `Functions.lean`, and
+`Aggregation.lean` are model-level **specification checks** (properties of the
+Lean model and contract fixtures, not that Rust code refines it), and 6 are in
+`Refinement/ConfigPolicy.lean` — `refines_DROP_CFG_02` is the only
+implementation-refinement proof, supported by its 2 model theorems and 3 helper
+lemmas. `graphite-api-rs` has 78 theorems/lemmas with 0 `sorry`, all model-level
+specification checks; 28 use `native_decide` (17 in `Functions.lean`, 11 in
+`Tags.lean`), and none binds API Rust code to Lean or proves implementation
+refinement. Model-level proofs, fixture examples, and `native_decide` checks are
+specification checks and never count as implementation refinement or **Proven
+drop-in**.
+
 Each component also owns a per-clause proof-status table (`docs/proof-status.md`),
 checked by the same gate: exact schema, complete contract-clause coverage, the shared
 status vocabulary, evidence links, and the no-false-proven rule. The definition of
@@ -94,8 +107,8 @@ on pull requests, pushes to `main`, and weekly on a schedule.
 | Component | Status banner | Matrix link | Latest conformance/parity report | Lean proof status | North-star score |
 | --- | --- | --- | --- | --- | --- |
 | carbon-relay-rs | Partial slice | [README](https://github.com/zerosoul13/carbon-relay-rs/blob/main/README.md#compatibility-matrix) | parity tests: 27 modules (no stored report) | none | 2.2% (1/46 in-scope) |
-| go-carbon-rs | Partial slice | [README](https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v040) | 16/16 passed (`reports/local/go-carbon-rs.json`); parity 11/11 in-contract pass (component `reports/parity-report.json`) | implementation refinement proved | 2.2% (1/46 in-scope) |
-| graphite-api-rs | Partial slice | [README](https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix) | 16/16 passed (`reports/local/go-carbon-rs.json`); 13/16 passed (`reports/local/bro4-local-conformance.json`); 13/13 applicable | model only — implementation refinement not proved | 2.2% (1/46 in-scope) |
+| go-carbon-rs | Partial slice | [README](https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v040) | 16/16 passed (`reports/local/go-carbon-rs.json`); parity 11/11 in-contract pass (component `reports/parity-report.json`) | implementation refinement proved for `DROP-CFG-02` only; other clauses model-level specification checks (stack Lean: 130 theorems/lemmas, 0 `sorry`) | 2.2% (1/46 in-scope) |
+| graphite-api-rs | Partial slice | [README](https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix) | 16/16 passed (`reports/local/go-carbon-rs.json`); 13/16 passed (`reports/local/bro4-local-conformance.json`); 13/13 applicable | model-level specification checks only — 78 theorems/lemmas, 0 `sorry`, 28 `native_decide`; implementation refinement not proved | 2.2% (1/46 in-scope) |
 
 Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a857e8`), `Graphite-web` 1.1.10 (`6d5d845`), `graphite-api` 1.1.3 (`00a0e5b`), `Whisper` 1.1.10 (`51f798f`).
 <!-- proof-freshness:end -->
@@ -391,7 +404,7 @@ make metric-smoke
 make proofs
 ```
 
-`targets/graphite-rs-stack.json` declares the full starter capability set now: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon-rs config checks. All 16 starter signals pass against the composed `go-carbon-rs` + `graphite-api-rs` + ClickHouse path in local evidence (`reports/local/go-carbon-rs.json`: 16 passed, 0 failed, 0 skipped) and in the containerized CI Compose stack ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541): 16 passed, 0 failed, 0 skipped). Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked; the Lean model proofs pass, while implementation-refinement proofs remain future work, so the ports stay labelled partial/unproven. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details. See [`docs/qa-regression-gate.md`](docs/qa-regression-gate.md) for the QA defect-regression artifact map.
+`targets/graphite-rs-stack.json` declares the full starter capability set now: plaintext and pickle ingest, render, tags/`seriesByTag`, ClickHouse storage, and go-carbon-rs config checks. All 16 starter signals pass against the composed `go-carbon-rs` + `graphite-api-rs` + ClickHouse path in local evidence (`reports/local/go-carbon-rs.json`: 16 passed, 0 failed, 0 skipped) and in the containerized CI Compose stack ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541): 16 passed, 0 failed, 0 skipped). Do not call a component drop-in compatible until the applicable conformance signals pass and the Lean proof obligations are checked; the Lean model-level specification checks pass, while implementation-refinement proofs remain future work for every clause except `DROP-CFG-02` (`refines_DROP_CFG_02`), so the ports stay labelled partial/unproven. See `docs/conformance-suite.md` for the runner, fixtures, targets, reports, and CI details. See [`docs/qa-regression-gate.md`](docs/qa-regression-gate.md) for the QA defect-regression artifact map.
 
 Pinned oracles are tracked in `oracles/pins.json` and [docs/oracle-matrix.md](docs/oracle-matrix.md); `make oracle-pins` and the `oracle-pins` CI job fail on silent pin drift. Component image pins in `docker/*.Dockerfile` are enforced against the reviewed component main/tag by `component-pins.json`, `make component-pins`, and the `component-pins` jobs in PR and nightly CI; see [docs/component-pin-freshness.md](docs/component-pin-freshness.md) and [`docs/release-gate.md`](docs/release-gate.md). The nightly drift watch (`.github/workflows/nightly-drift-watch.yml`) runs the `graphite-web` and `graphite-api` oracle profiles, the Rust stack target, and component oracle parity, retains reports on the `nightly-reports` branch, and opens or updates a `drift-watch` GitHub issue with diffs on regression or upstream pin drift. Oracle pin changes require contract review, an ADR, and an updated matrix; see [docs/nightly-drift-watch.md](docs/nightly-drift-watch.md) and [ADR 0001](docs/adr/0001-nightly-parity-drift-watch-and-oracle-pins.md). The scheduled always-on regression (`.github/workflows/always-on-regression.yml`, daily 06:37 UTC) runs the full Compose stack through golden signals, zero-rejection write path, broad-query budget, and pinned-oracle parity, uploads one red/green artifact, auto-files a defect on red, and evaluates golden-signal alert rules (`deploy/prometheus/alerts.yml`) that route S1/S2 defects straight to a fix task via `scripts/alert_triage.py`; see [docs/always-on-regression.md](docs/always-on-regression.md).
 
@@ -957,8 +970,9 @@ query/render services are built from the pinned `go-carbon-rs` and
 `graphite-api-rs` component repositories, and their `fmt`/`clippy`/`test` gates
 run in those repositories. `crates/ingest` and `crates/graphite-api` are
 retired historical reference crates excluded from the Cargo workspace
-(`members = []`); their tests are not stack validation gates and are not run in
-PR CI. See `crates/README.md`.
+(`members = []`); their 18 historical tests (12 `graphite-api` + 6 `ingest`) are
+not stack validation gates, are not counted in validation or proof claims, and
+are not run in PR CI. See `crates/README.md`.
 
 ## Releasing
 

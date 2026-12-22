@@ -2292,6 +2292,23 @@ def latest_report_cell(ctx: Context, comp: Dict[str, Any], summary: Dict[str, An
     return "; ".join(parts) if parts else "no report"
 
 
+def refined_clauses(ctx: Context, comp: Dict[str, Any]) -> List[str]:
+    manifest_rel = comp.get("refinement_manifest", DEFAULT_REFINEMENT_MANIFEST)
+    manifest_path = ctx.stack / manifest_rel
+    if not manifest_path.is_file():
+        return []
+    try:
+        manifest = load_json(manifest_path)
+    except Exception:
+        return []
+    clauses = (
+        manifest.get("components", {}).get(comp["name"], {}).get("clauses", {})
+    )
+    if not isinstance(clauses, dict):
+        return []
+    return sorted(clauses)
+
+
 def render_evidence_block(
     ctx: Context,
     component_data: Dict[str, Dict[str, Any]],
@@ -2314,12 +2331,49 @@ def render_evidence_block(
         matrix_link = f"[README]({link})" if link else "README"
         report_cell = latest_report_cell(ctx, comp, data)
         lean_level = comp.get("lean_proof_level", "none")
+        lean_cfg = ctx.manifest.get("lean", {}).get("components", {}).get(comp["name"])
+        lean_scope = None
+        if lean_cfg:
+            lean_scope = lean_cfg.get("stack_scope") or lean_cfg.get("scope")
+        elif lean_level != "none":
+            stack_cfg = ctx.manifest.get("lean", {}).get("stack")
+            if stack_cfg:
+                lean_scope = stack_cfg.get("scope")
+        scan = ctx.lean_scopes.get(lean_scope) if lean_scope else None
+        scan_prefix = ""
+        stack_scope = ctx.manifest.get("lean", {}).get("stack", {}).get("scope")
+        if lean_scope and stack_scope and lean_scope == stack_scope:
+            scan_prefix = "stack Lean: "
+        scan_counts: List[str] = []
+        if scan:
+            if scan.get("theorem_count"):
+                scan_counts.append(f"{scan['theorem_count']} theorems/lemmas")
+            scan_counts.append(f"{scan.get('sorry_count', 0)} `sorry`")
+            if scan.get("native_decide_count"):
+                scan_counts.append(f"{scan['native_decide_count']} `native_decide`")
         if lean_level == "none":
             lean_cell = "none"
         elif comp.get("implementation_refinement"):
-            lean_cell = "implementation refinement proved"
+            clauses = refined_clauses(ctx, comp)
+            detail = (
+                f" ({scan_prefix}{', '.join(scan_counts)})" if scan_counts else ""
+            )
+            if clauses:
+                clause_list = ", ".join(f"`{clause}`" for clause in clauses)
+                lean_cell = (
+                    f"implementation refinement proved for {clause_list} only; "
+                    f"other clauses model-level specification checks{detail}"
+                )
+            else:
+                lean_cell = f"implementation refinement proved{detail}"
         else:
-            lean_cell = "model only — implementation refinement not proved"
+            detail = (
+                f" — {scan_prefix}{', '.join(scan_counts)}" if scan_counts else ""
+            )
+            lean_cell = (
+                f"model-level specification checks only{detail}; "
+                "implementation refinement not proved"
+            )
         north_star = comp.get("north_star", "pending BRO-15 baseline")
         lines.append(
             f"| {comp['name']} | {banner} | {matrix_link} | {report_cell} | "

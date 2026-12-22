@@ -31,6 +31,18 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   (`make demo`) and all Compose files are unchanged. See `docs/k8s.md`. Alloy
   and Alertmanager are not part of this eight-service package.
 
+### Changed
+
+- Labeled proof scope honestly (BRO-220): stack Lean's 130 theorems/lemmas are
+  model-level specification checks except the single `DROP-CFG-02`
+  implementation refinement (`refines_DROP_CFG_02`), and the
+  `graphite-api-rs` README/proof docs state that its 78 Lean lemmas are
+  specification checks (28 use `native_decide`) with no Rust refinement. The
+  retired stack crates' 18 historical tests (12 `graphite-api` + 6 `ingest`)
+  are recorded as historical only and are not validation claims. The proof
+  wall's generated Lean-status column now names the refined clause and the
+  `native_decide` scope; no capability or proof status was upgraded.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added

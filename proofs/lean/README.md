@@ -74,7 +74,18 @@ theorems, or missing TCB assumptions.
   equality in `FunsExternal.lean`; TOML parsing and diagnostic formatting stay
   in the explicit TCB.
 
-## What is proved
+## Proof scope and what is proved
+
+The stack Lean project has 130 theorems/lemmas with 0 `sorry` and 0
+`native_decide`. Of these, 124 in `ContractProofs/Model.lean`,
+`ContractProofs/Functions.lean`, and `ContractProofs/Aggregation.lean` are
+model-level **specification checks**: they establish properties of the Lean
+contract model and fixtures, not that any Rust code refines the model. The
+remaining 6 are in `Refinement/ConfigPolicy.lean`: `refines_DROP_CFG_02` is the
+only implementation-refinement proof in this repository; `model_accepted_iff`
+and `model_rejected_iff` are its model theorems, and `str_val_*_iff` are helper
+lemmas. Every row in the table below other than `DROP-CFG-02` is a model-level
+specification check only.
 
 `ContractProofs/Model.lean` models the normative ingest, tag, time, and aligned-grid semantics (including leading nulls and empty-data-window null grids). `ContractProofs/Functions.lean` models the starter Graphite functions, canonical target names, tag selection, configuration decisions, and effective ClickHouse storage semantics. `ContractProofs/Aggregation.lean` models the `DROP-STO-03` storage-aggregation methods, `xFilesFactor` threshold, and multi-archive cascade.
 
@@ -111,4 +122,4 @@ theorems, or missing TCB assumptions.
 
 ## Not proved here
 
-These proofs establish consistency of the contract model and the starter fixture expectations, plus the listed implementation-refinement theorem. They do **not** prove that the pinned go-carbon/Graphite-web oracle, the other Rust ports, or the Compose stack refine the model. Only `DROP-CFG-02` has a machine-checked implementation-refinement theorem tied to Rust source hashes; all other clauses remain model scope only. Pickle decoding semantics beyond the suite's protocol-2 fixture, and any clause listed as excluded in the parent contract, remain future work.
+These proofs establish consistency of the contract model and the starter fixture expectations (model-level specification checks), plus the single listed implementation-refinement theorem. They do **not** prove that the pinned go-carbon/Graphite-web oracle, the other Rust ports, or the Compose stack refine the model. Only `DROP-CFG-02` has a machine-checked implementation-refinement theorem tied to Rust source hashes; all other clauses remain model-level specification checks with no implementation refinement. Pickle decoding semantics beyond the suite's protocol-2 fixture, and any clause listed as excluded in the parent contract, remain future work.
