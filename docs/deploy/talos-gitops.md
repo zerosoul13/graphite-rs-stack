@@ -134,6 +134,18 @@ On the host that will run the local demo:
 > namespace `graphite` (ArgoCD does not create it) and the images are pullable.
 > G3 digest commits update `deploy/k8s/overlays/local/images.env`, which the
 > overlay consumes through ConfigMap `gitops-images` + Kustomize replacements.
+> The Application tracks `main`: a manifest fix that exists only on an unmerged
+> branch is not synced until it is merged (verify `main` renders the expected
+> manifests, or use the direct `make k8s-up K8S_ARGS="--talos"` path from the
+> branch).
+>
+> **Recreating the cluster**: `make destroy-infra` in `talos-observability-stack`
+> deletes the whole Talos cluster — platform observability, ArgoCD, the Graphite
+> stack, and all `emptyDir` data. `make deploy-infra` creates only a bare
+> cluster; re-run `make bootstrap` (or `make deploy-observability`), re-create
+> `graphite-secrets`, and re-run `make gitops-bootstrap` to restore the GitOps
+> deployment. A fresh ClickHouse has no data until metrics are ingested or the
+> golden fixtures are seeded.
 
 ## Bootstrap
 
@@ -407,6 +419,16 @@ host-specific evidence) alongside:
 
 ## Troubleshooting
 
+- **Recreated cluster: Graphite/Grafana answers no queries or dashboards are
+  empty:** `make destroy-infra` removed ArgoCD, the platform observability
+  stack, the Graphite stack, and all ClickHouse data; `make deploy-infra` only
+  creates an empty cluster. Re-run `make bootstrap`, pre-create
+  `graphite-secrets`, then `make gitops-bootstrap` (or use
+  `make k8s-up K8S_ARGS="--talos"` from `graphite-rs-stack`). Keep
+  `make k8s-port-forward` running and check `kubectl get pods -A -o wide`; a
+  fresh ClickHouse has no rows, so ingest a point or seed the golden fixtures
+  before expecting data. See
+  [`docs/k8s.md`](../k8s.md#recreated-cluster-queries-return-empty-results-or-nothing-answers).
 - **Rollout times out; replacement pods `Pending` and old pods `Terminating`,
   or no replacement ClickHouse pod appears:** first check
   `kubectl get nodes -o wide`. A NotReady node taints itself NoSchedule

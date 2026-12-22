@@ -49,8 +49,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   (base and `--persist`) so the data volume no longer shadows the log directory
   and CrashLoops on `info.log`. Docs add the node-sizing requirement (8 GiB /
   4 CPUs per Talos node; Kubernetes advertises host memory while Docker caps the
-  node container) and the fresh-sync `graphite-secrets` / ClickHouse startup
-  ordering notes.
+  node container), the fresh-sync `graphite-secrets` / ClickHouse startup
+  ordering notes, and troubleshooting for a recreated cluster (destroying the
+  cluster wipes observability, Argo CD, the stack, and ClickHouse data;
+  `deploy-infra` creates only an empty cluster and the stack and platform
+  observability must be redeployed before queries return data).
 
 ## [0.1.0] - 2026-12-20
 

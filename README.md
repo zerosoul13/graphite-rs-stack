@@ -607,6 +607,14 @@ Talos deploy path is `deploy/k8s/overlays/local`:
   and old pods are Terminating, inspect `kubectl get nodes -o wide` and
   `kubectl -n graphite describe pod <name>` first; see
   [docs/k8s.md](docs/k8s.md#troubleshooting).
+- **Recreating the cluster:** `make destroy-infra && make deploy-infra` in
+  `talos-observability-stack` wipes the platform observability stack, Argo CD,
+  the Graphite stack, and all `emptyDir` data, and creates only an empty
+  cluster. Re-run `make bootstrap` (or `make deploy-observability`) for the
+  platform layer, then `make k8s-up K8S_ARGS="--talos"` (or re-create
+  `graphite-secrets` and re-run `make gitops-bootstrap`) for the stack. A fresh
+  ClickHouse has no rows until data is ingested or seeded; see
+  [docs/k8s.md](docs/k8s.md#recreated-cluster-queries-return-empty-results-or-nothing-answers).
 
 ## Configuration
 
