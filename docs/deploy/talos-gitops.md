@@ -419,6 +419,20 @@ host-specific evidence) alongside:
 
 ## Troubleshooting
 
+- **`kubectl` times out (`dial tcp 10.5.0.2:6443: i/o timeout`) after a
+  recreate:** the Kubernetes API is unreachable from the host, so nothing is
+  deployed or answering yet. `talosctl kubeconfig` writes the control-plane
+  bridge IP (`10.5.0.2:6443`), which WSL2/Docker Desktop often cannot route;
+  the Docker-published localhost port (`docker port
+  talos-local-controlplane-1 6443/tcp`) is the reachable endpoint. Run
+  `make kubeconfig` in `talos-observability-stack` on a revision with the
+  endpoint-validation fix: it verifies `/readyz`, falls back to
+  `https://127.0.0.1:<mapped-6443>`, and prints container/resource diagnostics
+  if neither endpoint answers. `make k8s-up K8S_ARGS="--talos"` fails fast
+  with the same hints when `kubectl get nodes` cannot reach the API. Check
+  `docker ps -a --filter name=talos-local`, `docker stats --no-stream`, and
+  `kubectl config view --minify`; see
+  [`docs/k8s.md`](../k8s.md#kubectl-times-out-dial-tcp-105026443-io-timeout-kubernetes-api-unreachable).
 - **Recreated cluster: Graphite/Grafana answers no queries or dashboards are
   empty:** `make destroy-infra` removed ArgoCD, the platform observability
   stack, the Graphite stack, and all ClickHouse data; `make deploy-infra` only
@@ -439,7 +453,9 @@ host-specific evidence) alongside:
   check `docker ps -a --filter name=talos-local`, inspect the worker with
   `talosctl -n <worker-ip> health` / `logs kubelet` / `dmesg`,
   restart/recreate via `talos-observability-stack` (`make deploy-infra` /
-  `make bootstrap`), and re-export kubeconfig (`make kubeconfig`). See
+  `make bootstrap`), and re-export kubeconfig (`make kubeconfig`, which
+  validates API reachability and falls back to the Docker-published localhost
+  port). See
   [`docs/k8s.md`](../k8s.md#troubleshooting).
 - **Probe timeouts across many pods, restarts, and ClickHouse `Running` but
   never Ready:** the local Talos node containers are undersized (2 GiB default

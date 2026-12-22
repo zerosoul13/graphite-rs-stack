@@ -251,7 +251,23 @@ def nodes_not_ready() -> list[str]:
         capture=True,
         check=False,
     )
-    if result.returncode != 0 or not result.stdout.strip():
+    if result.returncode != 0:
+        detail_lines = (result.stderr or result.stdout or "").strip().splitlines()
+        reason = detail_lines[-1] if detail_lines else f"kubectl exited {result.returncode}"
+        raise K8sError(
+            f"Kubernetes API is not reachable: `kubectl get nodes` failed ({reason}). "
+            "Check the active context and API server with `kubectl config current-context` "
+            "and `kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}'`. "
+            "For the local Talos cluster, confirm its containers are running "
+            "(`docker ps -a --filter name=talos-local`) and that `make deploy-infra` "
+            "finished. On WSL2/Docker Desktop the control-plane bridge IP "
+            "(10.5.0.2:6443) may not be routable; the Docker-published localhost port "
+            "(`docker port talos-local-controlplane-1 6443/tcp`) is the working endpoint. "
+            "Run `make kubeconfig` in talos-observability-stack to re-export and validate "
+            "the endpoint (it falls back to the published port), then retry. "
+            "Set K8S_SKIP_PREFLIGHT=1 to bypass."
+        )
+    if not result.stdout.strip():
         return []
     try:
         payload = json.loads(result.stdout)

@@ -326,6 +326,51 @@ were changed by this Kubernetes packaging.
 
 ## Troubleshooting
 
+### `kubectl` times out (`dial tcp 10.5.0.2:6443: i/o timeout`): Kubernetes API unreachable
+
+If `kubectl get pods`/`kubectl get nodes` (and therefore `make k8s-up`) fails
+with an i/o timeout to the control-plane IP after recreating the local Talos
+cluster, the cluster's Kubernetes API is not reachable from the host — no
+Graphite stack is deployed yet and queries cannot answer. `talosctl kubeconfig`
+writes the control-plane Docker bridge IP (`https://10.5.0.2:6443`) as the
+server; on WSL2 with Docker Desktop that bridge IP may not be routable from the
+WSL distro even when the cluster is healthy. Confirm the containers are up and
+which endpoints exist:
+
+```bash
+docker ps -a --filter name=talos-local
+docker port talos-local-controlplane-1 6443/tcp
+docker inspect --format '{{.Name}} memory={{.HostConfig.Memory}} nanocpus={{.HostConfig.NanoCpus}}' \
+  talos-local-controlplane-1 talos-local-worker-1
+docker stats --no-stream talos-local-controlplane-1 talos-local-worker-1
+kubectl config current-context
+kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}{"\n"}'
+```
+
+Then, in `talos-observability-stack` on a revision with the endpoint-validation
+fix, re-export kubeconfig:
+
+```bash
+make kubeconfig
+kubectl get nodes -o wide
+```
+
+`make kubeconfig` verifies the API with `/readyz`; if the configured node IP is
+unreachable it switches the kubeconfig cluster server to the Docker-published
+localhost port (`https://127.0.0.1:<mapped-6443>`) and exits non-zero with
+`docker ps`, container-resource, and `talosctl health` diagnostics if neither
+endpoint answers. `make k8s-up` now also fails fast with these hints when
+`kubectl get nodes` cannot reach the API.
+
+If the containers are missing/stopped, or `make deploy-infra` did not reach
+`Talos Cluster Ready!`, check the host memory/CPU available to Docker/WSL2
+(each node requests 8192 MiB / 4 CPUs by default; lower `TALOS_MEMORY` /
+`TALOS_CPUS` or raise `.wslconfig` limits) and recreate with
+`make destroy-infra && make deploy-infra`. Remember `make destroy-infra` wipes
+both stacks and all ClickHouse data; after the API is reachable again, redeploy
+`make bootstrap` (platform observability) and `make k8s-up K8S_ARGS="--talos"`
+(Graphite stack).
+
 ### Rollout times out; replacements Pending and old pods Terminating
 
 Check cluster node health first:
@@ -353,7 +398,9 @@ with `talosctl -n <worker-ip> health`, `talosctl -n <worker-ip> logs kubelet`,
 and `talosctl -n <worker-ip> dmesg`. Restart/recreate the cluster from
 `talos-observability-stack` (`make deploy-infra`, or `make destroy-infra` then
 `make deploy-infra` / `make bootstrap`), then re-export kubeconfig
-(`make kubeconfig`) before re-running `make k8s-up K8S_ARGS="--talos"`.
+(`make kubeconfig`, which validates API reachability and falls back to the
+Docker-published localhost port) before re-running
+`make k8s-up K8S_ARGS="--talos"`.
 If the node is `Ready` and a pod is still stuck Terminating, inspect its
 finalizers/events with `kubectl -n graphite describe pod <name>`; only delete it
 with `--force --grace-period=0` after confirming the old pod/container is gone,
@@ -389,6 +436,11 @@ make destroy-infra && make deploy-infra
 make kubeconfig
 kubectl get nodes -o wide
 ```
+
+If `kubectl get nodes` times out on `10.5.0.2:6443`, see
+[`kubectl` times out (`dial tcp 10.5.0.2:6443: i/o timeout`)](#kubectl-times-out-dial-tcp-105026443-io-timeout-kubernetes-api-unreachable):
+`make kubeconfig` validates reachability and falls back to the Docker-published
+`127.0.0.1:<mapped-6443>` endpoint.
 
 Then bring the platform observability layer back with `make bootstrap`
 (reuses the healthy cluster) or `make deploy-observability`, and re-run
