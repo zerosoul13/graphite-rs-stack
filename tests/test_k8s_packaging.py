@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.server
 import json
 import os
 import shutil
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import threading
 import unittest
 from pathlib import Path
 
@@ -752,6 +754,417 @@ class KubernetesDriverTests(unittest.TestCase):
         self.assertEqual(["apply", "-f", "-"], commands[1])
         self.assertIn("kind: Secret", entries[1]["stdin"])
         self.assertFalse(Path(str(commands[0][6]).split("=", 1)[1]).exists())
+
+    def _write_fake_engine(self) -> Path:
+        tool = self.fake.tmp / "fake-engine"
+        tool.write_text(
+            f"#!{sys.executable}\n"
+            "import json, os, sys\n"
+            "from pathlib import Path\n"
+            "args = sys.argv[1:]\n"
+            "with Path(os.environ['FAKE_ENGINE_LOG']).open('a', encoding='utf-8') as handle:\n"
+            "    handle.write(json.dumps(args) + '\\n')\n"
+            "fail_match = os.environ.get('FAKE_ENGINE_FAIL_MATCH', '')\n"
+            "if fail_match and fail_match in ' '.join(args):\n"
+            "    sys.stderr.write('simulated engine failure: ' + ' '.join(args) + '\\n')\n"
+            "    sys.exit(1)\n"
+            "if 'build' in args or args[:1] in (['tag'], ['push'], ['start'], ['run'], ['logs']):\n"
+            "    if args[:1] == ['run']:\n"
+            "        sys.stdout.write('container-id\\n')\n"
+            "    sys.exit(0)\n"
+            "if args[:2] == ['image', 'inspect']:\n"
+            "    if os.environ.get('FAKE_ENGINE_MISSING_IMAGE') == args[2]:\n"
+            "        sys.stderr.write('Error response from daemon: No such image: ' + args[2] + '\\n')\n"
+            "        sys.exit(1)\n"
+            "    sys.exit(0)\n"
+            "if args[:1] == ['inspect']:\n"
+            "    name = args[1]\n"
+            "    registry_name = os.environ.get('FAKE_ENGINE_REGISTRY_NAME', 'graphite-rs-stack-registry')\n"
+            "    if name == registry_name:\n"
+            "        if os.environ.get('FAKE_ENGINE_REGISTRY_MISSING', '') == '1':\n"
+            "            sys.stderr.write('Error: No such object: ' + name + '\\n')\n"
+            "            sys.exit(1)\n"
+            "        running = os.environ.get('FAKE_ENGINE_REGISTRY_RUNNING', 'true') == 'true'\n"
+            "        sys.stdout.write(json.dumps([{'State': {'Running': running}}]))\n"
+            "    else:\n"
+            "        gateway = os.environ.get('FAKE_ENGINE_GATEWAY', '10.5.0.1')\n"
+            "        node_ip = os.environ.get('FAKE_ENGINE_NODE_IP', '10.5.0.3')\n"
+            "        sys.stdout.write(json.dumps([{'NetworkSettings': {'Networks': {'talos-local': {'Gateway': gateway, 'IPAddress': node_ip}}}}]))\n"
+            "    sys.exit(0)\n"
+            "if args[:1] == ['port']:\n"
+            "    port = os.environ.get('FAKE_ENGINE_PORT', '5000')\n"
+            "    lines = os.environ.get('FAKE_ENGINE_PORT_LINES')\n"
+            "    if lines is None:\n"
+            "        lines = f'0.0.0.0:{port}\\n[::]:{port}\\n'\n"
+            "    sys.stdout.write(lines)\n"
+            "    sys.exit(0)\n"
+            "sys.stderr.write('unexpected fake engine args: ' + ' '.join(args) + '\\n')\n"
+            "sys.exit(2)\n",
+            encoding="utf-8",
+        )
+        tool.chmod(0o755)
+        return tool
+
+    def _write_fake_talosctl(self) -> Path:
+        tool = self.fake.tmp / "fake-talosctl"
+        tool.write_text(
+            f"#!{sys.executable}\n"
+            "import json, os, sys\n"
+            "from pathlib import Path\n"
+            "args = sys.argv[1:]\n"
+            "with Path(os.environ['FAKE_TALOS_LOG']).open('a', encoding='utf-8') as handle:\n"
+            "    handle.write(json.dumps(args) + '\\n')\n"
+            "fail_match = os.environ.get('FAKE_TALOS_FAIL_MATCH', '')\n"
+            "if fail_match and fail_match in ' '.join(args):\n"
+            "    sys.stderr.write('simulated talosctl failure: ' + ' '.join(args) + '\\n')\n"
+            "    sys.exit(1)\n"
+            "if 'get' in args and 'machineconfig' in args:\n"
+            "    sys.stdout.write(os.environ.get('FAKE_TALOS_CONFIG_JSON', '{\"spec\": {\"version\": \"v1alpha1\", \"machine\": {}}}'))\n"
+            "    sys.exit(0)\n"
+            "if 'patch' in args and 'machineconfig' in args:\n"
+            "    sys.stdout.write('patched mc\\n')\n"
+            "    sys.exit(0)\n"
+            "sys.stderr.write('unexpected fake talosctl args: ' + ' '.join(args) + '\\n')\n"
+            "sys.exit(2)\n",
+            encoding="utf-8",
+        )
+        tool.chmod(0o755)
+        return tool
+
+    def _start_registry_server(self) -> int:
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, format: str, *args: object) -> None:
+                return
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.shutdown)
+        self.addCleanup(server.server_close)
+        return int(server.server_address[1])
+
+    def _talos_nodes_json(self, *, os_image: str = "Talos (v1.9.6)") -> str:
+        nodes = []
+        for name, ip in (
+            ("talos-local-controlplane-1", "10.5.0.2"),
+            ("talos-local-worker-1", "10.5.0.3"),
+        ):
+            nodes.append(
+                {
+                    "metadata": {"name": name},
+                    "status": {
+                        "addresses": [{"type": "InternalIP", "address": ip}],
+                        "conditions": [{"type": "Ready", "status": "True"}],
+                        "nodeInfo": {"osImage": os_image},
+                    },
+                }
+            )
+        return json.dumps({"items": nodes})
+
+    def _talos_env(
+        self,
+        engine: Path,
+        talosctl: Path,
+        port: int,
+        *,
+        nodes_json: str | None = None,
+        **extra: str,
+    ) -> dict[str, str]:
+        env = {
+            "K8S_IMAGE_ENGINE": str(engine),
+            "K8S_REGISTRY_ENGINE": str(engine),
+            "TALOSCTL": str(talosctl),
+            "K8S_REGISTRY_PORT": str(port),
+            "FAKE_ENGINE_LOG": str(self.fake.tmp / "engine.jsonl"),
+            "FAKE_ENGINE_PORT": str(port),
+            "FAKE_ENGINE_REGISTRY_NAME": "graphite-rs-stack-registry",
+            "FAKE_ENGINE_REGISTRY_MISSING": "1",
+            "FAKE_ENGINE_GATEWAY": "10.5.0.1",
+            "FAKE_ENGINE_NODE_IP": "10.5.0.3",
+            "FAKE_TALOS_LOG": str(self.fake.tmp / "talosctl.jsonl"),
+            "FAKE_KUBECTL_NODES_JSON": nodes_json or self._talos_nodes_json(),
+        }
+        env.update(extra)
+        return env
+
+    def _engine_entries(self) -> list[list[str]]:
+        log = self.fake.tmp / "engine.jsonl"
+        if not log.is_file():
+            return []
+        return [
+            json.loads(line)
+            for line in log.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+
+    def _talos_entries(self) -> list[list[str]]:
+        log = self.fake.tmp / "talosctl.jsonl"
+        if not log.is_file():
+            return []
+        return [
+            json.loads(line)
+            for line in log.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+
+    def test_talos_up_builds_pushes_and_configures_local_registry_mirror(self) -> None:
+        engine = self._write_fake_engine()
+        talosctl = self._write_fake_talosctl()
+        port = self._start_registry_server()
+        result = self._run(
+            "up",
+            "--timeout",
+            "5s",
+            **self._talos_env(engine, talosctl, port),
+        )
+        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+        self.assertIn("Preparing local images for Talos nodes", result.stdout)
+        self.assertIn("Building local images with:", result.stdout)
+        self.assertIn("Starting local registry container graphite-rs-stack-registry", result.stdout)
+        self.assertIn("Local registry endpoint for Talos nodes: http://10.5.0.1:", result.stdout)
+        self.assertIn("Kubernetes stack applied.", result.stdout)
+
+        engine_commands = self._engine_entries()
+        builds = [args for args in engine_commands if "build" in args]
+        self.assertEqual(6, len(builds))
+        built_images = {args[args.index("-t") + 1] for args in builds}
+        self.assertIn("localhost/brownfield/carbon-relay:local", built_images)
+        self.assertIn("localhost/brownfield/go-carbon-rs:local", built_images)
+        run_commands = [args for args in engine_commands if args and args[0] == "run"]
+        self.assertEqual(1, len(run_commands))
+        self.assertIn(f"0.0.0.0:{port}:5000", run_commands[0])
+        pushes = [args for args in engine_commands if args and args[0] == "push"]
+        self.assertEqual(6, len(pushes))
+        self.assertIn(
+            f"localhost:{port}/brownfield/carbon-relay:local",
+            [args[1] for args in pushes],
+        )
+
+        talos_commands = self._talos_entries()
+        patches = [
+            args
+            for args in talos_commands
+            if "patch" in args and "machineconfig" in args
+        ]
+        self.assertEqual(2, len(patches))
+        for args in patches:
+            self.assertIn("--mode=no-reboot", args)
+            self.assertIn("10.5.0.1", args[args.index("-p") + 1])
+            self.assertIn(f"http://10.5.0.1:{port}", args[args.index("-p") + 1])
+            patch = json.loads(args[args.index("-p") + 1])
+            self.assertEqual("add", patch[0]["op"])
+            self.assertEqual(
+                {"mirrors": {"localhost": {"endpoints": [f"http://10.5.0.1:{port}"]}}},
+                patch[0]["value"],
+            )
+            self.assertIn("--nodes", args)
+        nodes_patched = {args[args.index("--nodes") + 1] for args in patches}
+        self.assertEqual({"10.5.0.2", "10.5.0.3"}, nodes_patched)
+
+        kubectl_commands = [entry["args"] for entry in self.fake.entries()]
+        self.assertEqual(["get", "nodes", "-o", "json"], kubectl_commands[0])
+        self.assertEqual(
+            ["apply", "-k", str(ROOT / "deploy")],
+            [row for row in kubectl_commands if "apply" in row and "-k" in row][0],
+        )
+
+    def test_talos_up_reuses_registry_and_skips_matching_mirror(self) -> None:
+        engine = self._write_fake_engine()
+        talosctl = self._write_fake_talosctl()
+        port = self._start_registry_server()
+        endpoint = f"http://10.5.0.1:{port}"
+        config = {
+            "node": "10.5.0.3",
+            "spec": (
+                "version: v1alpha1\n"
+                "machine:\n"
+                "    type: worker\n"
+                "    registries:\n"
+                "        mirrors:\n"
+                "            localhost:\n"
+                "                endpoints:\n"
+                f"                    - {endpoint}\n"
+            ),
+        }
+        result = self._run(
+            "up",
+            "--no-wait",
+            **self._talos_env(
+                engine,
+                talosctl,
+                port,
+                FAKE_ENGINE_REGISTRY_MISSING="0",
+                FAKE_ENGINE_REGISTRY_RUNNING="true",
+                FAKE_TALOS_CONFIG_JSON=json.dumps(config),
+            ),
+        )
+        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+        self.assertIn("Reusing local registry graphite-rs-stack-registry", result.stdout)
+        self.assertIn("already mirrors localhost", result.stdout)
+        engine_commands = self._engine_entries()
+        self.assertEqual([], [args for args in engine_commands if args and args[0] == "run"])
+        self.assertEqual([], [args for args in engine_commands if args and args[0] == "start"])
+        talos_commands = self._talos_entries()
+        self.assertEqual(
+            [],
+            [args for args in talos_commands if "patch" in args and "machineconfig" in args],
+        )
+        kubectl_commands = [entry["args"] for entry in self.fake.entries()]
+        rollouts = [row for row in kubectl_commands if "rollout" in row]
+        self.assertEqual([], rollouts)
+        self.assertEqual(
+            ["apply", "-k", str(ROOT / "deploy")],
+            [row for row in kubectl_commands if "apply" in row and "-k" in row][0],
+        )
+
+    def test_talos_up_patches_yaml_string_spec_from_real_talos_output(self) -> None:
+        engine = self._write_fake_engine()
+        talosctl = self._write_fake_talosctl()
+        port = self._start_registry_server()
+        endpoint = f"http://10.5.0.1:{port}"
+        config = {
+            "node": "10.5.0.2",
+            "metadata": {"namespace": "config", "id": "v1alpha1"},
+            "spec": "version: v1alpha1\nmachine:\n    type: controlplane\n",
+        }
+        result = self._run(
+            "up",
+            "--no-wait",
+            **self._talos_env(
+                engine,
+                talosctl,
+                port,
+                FAKE_TALOS_CONFIG_JSON=json.dumps(config),
+            ),
+        )
+        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+        patches = [
+            args
+            for args in self._talos_entries()
+            if "patch" in args and "machineconfig" in args
+        ]
+        self.assertEqual(2, len(patches))
+        for args in patches:
+            payload = json.loads(args[args.index("-p") + 1])
+            self.assertEqual(
+                {
+                    "machine": {
+                        "registries": {
+                            "mirrors": {
+                                "localhost": {"endpoints": [endpoint]}
+                            }
+                        }
+                    }
+                },
+                payload,
+            )
+
+    def test_talos_up_preserves_existing_localhost_mirror_fields(self) -> None:
+        engine = self._write_fake_engine()
+        talosctl = self._write_fake_talosctl()
+        port = self._start_registry_server()
+        endpoint = f"http://10.5.0.1:{port}"
+        config = {
+            "spec": {
+                "version": "v1alpha1",
+                "machine": {
+                    "registries": {
+                        "mirrors": {
+                            "localhost": {
+                                "endpoints": ["https://old.example:5000"],
+                                "skipFallback": True,
+                            }
+                        }
+                    }
+                },
+            }
+        }
+        single_node = json.dumps(
+            {
+                "items": [
+                    {
+                        "metadata": {"name": "talos-local-worker-1"},
+                        "status": {
+                            "addresses": [
+                                {"type": "InternalIP", "address": "10.5.0.3"}
+                            ],
+                            "conditions": [{"type": "Ready", "status": "True"}],
+                            "nodeInfo": {"osImage": "Talos (v1.9.6)"},
+                        },
+                    }
+                ]
+            }
+        )
+        result = self._run(
+            "up",
+            "--no-wait",
+            **self._talos_env(
+                engine,
+                talosctl,
+                port,
+                nodes_json=single_node,
+                FAKE_TALOS_CONFIG_JSON=json.dumps(config),
+            ),
+        )
+        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+        patches = [
+            args
+            for args in self._talos_entries()
+            if "patch" in args and "machineconfig" in args
+        ]
+        self.assertEqual(1, len(patches))
+        patch = json.loads(patches[0][patches[0].index("-p") + 1])
+        self.assertEqual(
+            {
+                "endpoints": [endpoint, "https://old.example:5000"],
+                "skipFallback": True,
+            },
+            patch[0]["value"],
+        )
+
+    def test_talos_up_missing_talosctl_has_actionable_error(self) -> None:
+        engine = self._write_fake_engine()
+        port = self._start_registry_server()
+        result = self._run(
+            "up",
+            "--no-wait",
+            **self._talos_env(
+                engine,
+                self.fake.tmp / "no-such-talosctl",
+                port,
+                FAKE_ENGINE_REGISTRY_MISSING="0",
+                FAKE_ENGINE_REGISTRY_RUNNING="true",
+            ),
+        )
+        self.assertEqual(1, result.returncode)
+        self.assertIn("could not run", result.stderr)
+        self.assertIn("talosctl", result.stderr)
+        self.assertIn("TALOSCTL", result.stderr)
+        self.assertNotIn("Kubernetes stack applied.", result.stdout)
+
+    def test_talos_up_mirror_patch_failure_reports_node_and_command(self) -> None:
+        engine = self._write_fake_engine()
+        talosctl = self._write_fake_talosctl()
+        port = self._start_registry_server()
+        result = self._run(
+            "up",
+            "--no-wait",
+            **self._talos_env(
+                engine,
+                talosctl,
+                port,
+                FAKE_TALOS_FAIL_MATCH="patch machineconfig",
+            ),
+        )
+        self.assertEqual(1, result.returncode)
+        self.assertIn("failed to configure the Talos registry mirror", result.stderr)
+        self.assertIn("talos-local-controlplane-1", result.stderr)
+        self.assertIn("10.5.0.2", result.stderr)
+        self.assertIn("simulated talosctl failure", result.stderr)
 
     def test_status_and_missing_kubectl_errors(self) -> None:
         status = self._run("status")

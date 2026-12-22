@@ -19,10 +19,15 @@ does **not** change any drop-in or proof-capability status.
 | --- | --- | --- | --- |
 | Podman/Docker Compose | **Yes** | `make demo`; `compose.yaml`, `compose.persist.yaml` | Normal local demo, CI, and every existing workflow |
 | Talos + ArgoCD GitOps | No (opt-in) | `talos-observability-stack`: `make bootstrap`, then `make gitops-bootstrap`; stack Application path `deploy/k8s/overlays/local` into namespace `graphite` | Demonstrating Git push → image publish → digest commit → ArgoCD sync → rolling update |
-| Talos direct deploy | No (opt-in) | `graphite-rs-stack`: `make k8s-up K8S_ARGS="--talos"`; applies the same `deploy/k8s/overlays/local` overlay | Deploying the GHCR-backed stack on Talos without ArgoCD |
+| Talos direct deploy (local images) | No (opt-in) | `graphite-rs-stack`: `make k8s-up` on a Talos cluster; builds/pushes the local images to `graphite-rs-stack-registry` and patches each node's `localhost` registry mirror before applying the base | Deploying the standalone eight-service base with locally built images on Talos |
+| Talos direct deploy (GHCR) | No (opt-in) | `graphite-rs-stack`: `make k8s-up K8S_ARGS="--talos"`; applies the same `deploy/k8s/overlays/local` overlay | Deploying the GHCR-backed stack on Talos without ArgoCD |
 
-Talos nodes cannot use the standalone `localhost/brownfield/*:local` images.
-The supported Talos image path is the pinned GHCR digests in
+Talos nodes cannot see images in the host Docker daemon. The default
+`make k8s-up` builds the six `localhost/brownfield/*:local` images, pushes them
+to a local registry container, and configures each Talos node's containerd
+`localhost` mirror via `talosctl patch machineconfig`; see
+[Local image flow on Talos](../k8s.md#local-image-flow-on-talos-default-make-k8s-up).
+The Argo CD/GHCR path uses the pinned GHCR digests in
 `deploy/k8s/overlays/local/images.env` (public `ghcr.io`, with `docker.io` for
 ClickHouse). The Talos path is ephemeral `emptyDir` storage only — no
 StorageClass or PVC is required or created, and `--persist` cannot be combined
@@ -478,9 +483,12 @@ host-specific evidence) alongside:
   right after apply:** ClickHouse is still initializing. Wait for
   `clickhouse-0` to become Ready; the dependent workloads retry and recover.
   If it never becomes Ready, check node sizing above.
-- **`ImagePullBackOff` for `localhost/brownfield/*:local` on Talos:** the base
-  standalone overlay uses local images that Talos nodes cannot pull; use the
-  GHCR-backed `deploy/k8s/overlays/local` via ArgoCD or
+- **`ImagePullBackOff` for `localhost/brownfield/*:local` on Talos:** the
+  default `make k8s-up` should push the images to
+  `graphite-rs-stack-registry` and patch each node's `localhost` mirror. Check
+  the registry container, `K8S_REGISTRY_HOST`, and the Talos mirror config in
+  [docs/k8s.md](../k8s.md#imagepullbackoff-on-talos-nodes-localhostbrownfieldlocal),
+  or use the GHCR-backed `deploy/k8s/overlays/local` via Argo CD or
   `make k8s-up K8S_ARGS="--talos"`.
 - **`graphite-stack` is OutOfSync with missing resources:** confirm the
   `graphite-stack` Application points at path `deploy/k8s/overlays/local` on
