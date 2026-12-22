@@ -40,12 +40,14 @@ names to the public GHCR repositories whose digests G3 publishes.
   (`localhost/brownfield/*:local`) must be present in the cluster's container
   runtime. `make build` builds them with the Compose engine; load them into
   clusters such as kind or k3s with the cluster's normal image-loading command,
-  or mirror them to a registry and update the image refs. The
-  `deploy/k8s/overlays/local` overlay instead references the GHCR images
+  or mirror them to a registry and update the image refs. On a local Talos
+  cluster, the default `make k8s-up` performs the build/push/mirror flow
+  automatically (see [Local image flow on Talos](#local-image-flow-on-talos-default-make-k8s-up)).
+  The `deploy/k8s/overlays/local` overlay instead references the GHCR images
   (`ghcr.io/zerosoul13/*`) updated by G3.
-- For a Talos cluster, use the GHCR-backed `deploy/k8s/overlays/local` overlay
-  (see [Talos deployment path](#talos-deployment-path-supported)); Talos nodes
-  cannot use `localhost/brownfield/*:local` images.
+- A Talos cluster supports either the default local-registry image flow or the
+  GHCR-backed `deploy/k8s/overlays/local` overlay (`--talos` / Argo CD); see
+  [Talos deployment path](#talos-deployment-path-supported).
 - The cluster's default StorageClass is used by the optional persistence
   overlay (no `storageClassName` is hardcoded). The supported Talos path uses
   only `emptyDir` and needs no StorageClass.
@@ -85,14 +87,56 @@ local secrets file path. `MONITORING_NAMESPACE` overrides the target namespace
 for `observability-secret` (default `monitoring`). `K8S_SKIP_PREFLIGHT=1`
 skips the cluster node-readiness check before `up`.
 
+## Local image flow on Talos (default `make k8s-up`)
+
+On a local Talos cluster the default `make k8s-up`/`./scripts/k8s.sh up`
+prepares the standalone base's `localhost/brownfield/*:local` images without
+manual steps:
+
+1. Builds the six local images with `scripts/build_local_images.py` using
+   `K8S_IMAGE_ENGINE` (falling back to `CONTAINER_ENGINE`, then `docker` or
+   `podman`).
+2. Starts or reuses a local Docker registry container named
+   `graphite-rs-stack-registry` (`K8S_REGISTRY_CONTAINER`), image
+   `docker.io/library/registry:2` (`K8S_REGISTRY_IMAGE`), published on
+   `0.0.0.0:<port>` (prefers port 5000, otherwise an ephemeral port;
+   `K8S_REGISTRY_PORT` overrides). The registry runtime uses
+   `K8S_REGISTRY_ENGINE` (falling back to `DOCKER`, then `docker`).
+3. Tags and pushes each image to
+   `localhost:<port>/brownfield/<name>:local`; the registry holds them under
+   `brownfield/<name>`.
+4. Resolves the host gateway of the Talos Docker network by inspecting the
+   Talos node containers with Docker (for example `10.5.0.1`), or uses
+   `K8S_REGISTRY_HOST` when explicitly set.
+5. Patches every Talos node's machine configuration with
+   `talosctl --nodes <InternalIP> patch machineconfig --mode=no-reboot` to add
+   `machine.registries.mirrors.localhost.endpoints:
+   ["http://<gateway>:<port>"]`. The mirror is applied immediately by the Talos
+   CRI registry controller; the patch is skipped when the endpoint is already
+   present, so reruns are idempotent. `TALOSCTL`, `TALOS_CONTEXT`, and
+   `TALOS_ENDPOINTS` select the CLI/config/endpoints.
+6. Applies the standalone base manifests with their existing
+   `localhost/brownfield/*:local` image names and `imagePullPolicy: IfNotPresent`,
+   restarts any Deployments whose pods are already stuck in
+   `ImagePullBackOff`/`ErrImagePull` from an earlier failed run, then waits for
+   the eight rollouts (with pods/events diagnostics on failure).
+
+The flow activates automatically when the cluster looks like Talos (a node name
+or `status.nodeInfo.osImage` contains `talos`); force or disable detection with
+`K8S_LOCAL_IMAGE_FLOW=1`/`0`. `K8S_SKIP_IMAGE_BUILD=1` reuses existing local
+images, and `K8S_SKIP_IMAGE_PUSH=1` skips tag/push. Failures stop before
+manifests are applied with the failed command and remediation; rollout failures
+still print `kubectl get pods -o wide` and recent events.
+
 ## Talos deployment path (supported)
 
-Talos nodes are immutable and pull images from registries; there is no local
-image store for `localhost/brownfield/*:local`. The supported Talos deploy path
-is `deploy/k8s/overlays/local`:
+Talos nodes cannot pull `localhost/brownfield/*:local` from the host directly.
+Two direct paths work: the default local-registry flow above (all eight base
+workloads with locally built images) and the GHCR overlay below (six stack
+workloads with platform Prometheus/Grafana):
 
-- **Image requirements:** the six stack images come from public GHCR
-  (`ghcr.io/zerosoul13/*` at the digests in
+- **GHCR image requirements (`--talos` / Argo CD):** the six stack images come
+  from public GHCR (`ghcr.io/zerosoul13/*` at the digests in
   `deploy/k8s/overlays/local/images.env`) and ClickHouse pulls
   `docker.io/clickhouse/clickhouse-server:26.3.78.119`. Nodes need outbound
   access to `ghcr.io` and `docker.io`; no `make build` or node image loading is
@@ -516,11 +560,35 @@ first sync (see [Secrets and ConfigMaps](#secrets-and-configmaps) and the
 Bootstrap section of [`docs/deploy/talos-gitops.md`](deploy/talos-gitops.md)).
 The direct `make k8s-up K8S_ARGS="--talos"` path creates it automatically.
 
-### Workers Pending after switching from standalone to Talos
+### `ImagePullBackOff` on Talos nodes (`localhost/brownfield/*:local`)
 
-The standalone base uses `localhost/brownfield/*:local`. Talos nodes cannot
-pull those; use the GHCR overlay (`--talos` or Argo CD
-`deploy/k8s/overlays/local`) instead of the base.
+Talos nodes cannot see images in the host Docker daemon. The default
+`make k8s-up` now builds the images, pushes them to the local registry container
+`graphite-rs-stack-registry`, and patches each node's `localhost` registry
+mirror; check the registry, mirror config, and logs:
+
+```bash
+docker ps --filter name=graphite-rs-stack-registry
+docker port graphite-rs-stack-registry 5000/tcp
+docker logs --tail 50 graphite-rs-stack-registry
+talosctl -n <worker-internal-ip> get machineconfig -o yaml
+kubectl -n graphite describe pod <pod-in-backoff>
+```
+
+Common causes and fixes:
+
+- `K8S_REGISTRY_HOST`/detected gateway is not reachable from the Talos nodes:
+  set `K8S_REGISTRY_HOST` to the Talos Docker network gateway (usually
+  `10.5.0.1`) or the host IP reachable from the nodes and rerun
+  `make k8s-up`.
+- The registry container was created with a non-wildcard bind: remove it with
+  `docker rm -f graphite-rs-stack-registry` and rerun `make k8s-up`.
+- The Talos mirror was not applied (`talosctl config info` shows the wrong
+  context/endpoint): set `TALOS_CONTEXT`/`TALOS_ENDPOINTS` or regenerate
+  kubeconfig/talosconfig, then rerun.
+- If `talosctl`/Docker is unavailable, use the GHCR overlay
+  (`make k8s-up K8S_ARGS="--talos"` or Argo CD
+  `deploy/k8s/overlays/local`) instead of the base.
 
 ### PVCs stay Pending with `--persist`
 

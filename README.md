@@ -180,16 +180,20 @@ contract is `deploy/k8s/overlays/local` on `main` into namespace `graphite`,
 managed by the root app-of-apps in
 `zerosoul13/talos-observability-stack` (`infrastructure/gitops/`).
 
-On Talos, use that GitOps overlay path: Talos nodes pull images from registries
-and cannot run the standalone `localhost/brownfield/*:local` images. The
-supported Talos deployment is `deploy/k8s/overlays/local` (GHCR images pinned
-in `deploy/k8s/overlays/local/images.env`, six stack workloads, platform
-Prometheus/Grafana in `monitoring`) via Argo CD, or the equivalent direct
-`make k8s-up K8S_ARGS="--talos"`. It needs network access to `ghcr.io` (public)
-and `docker.io` (ClickHouse), no StorageClass, and only ephemeral `emptyDir`
-storage (data is lost when pods are replaced). See
-[docs/k8s.md](docs/k8s.md#talos-deployment-path-supported) for full
-requirements, PodSecurity settings, and troubleshooting.
+On a local Talos cluster, the default `make k8s-up` builds the six
+`localhost/brownfield/*:local` images, starts or reuses a local Docker registry
+container (`graphite-rs-stack-registry`), pushes the images, configures each
+Talos node's containerd registry mirror for `localhost` with
+`talosctl patch machineconfig`, then applies the standalone base (all eight
+workloads). It requires `docker` and `talosctl` on the host and a Talos network
+gateway reachable from the nodes; reruns reuse the registry and skip the mirror
+patch when the endpoint is already configured. The GHCR-backed
+`deploy/k8s/overlays/local` overlay remains the alternative Talos path (six
+stack workloads, platform Prometheus/Grafana in `monitoring`) via Argo CD or
+`make k8s-up K8S_ARGS="--talos"`, needing public `ghcr.io`/`docker.io` access
+and only ephemeral `emptyDir` storage (data is lost when pods are replaced).
+See [docs/k8s.md](docs/k8s.md#talos-deployment-path-supported) for image-flow
+details, overrides, requirements, PodSecurity settings, and troubleshooting.
 
 ## Cutover kit
 
@@ -564,11 +568,26 @@ Kubernetes package.
 
 ### Talos deployment path (supported)
 
-Talos nodes are immutable and have no local image store, so the standalone
-base's `localhost/brownfield/*:local` images cannot run there. The supported
-Talos deploy path is `deploy/k8s/overlays/local`:
+Talos nodes cannot pull `localhost/brownfield/*:local` from the host directly.
+Two supported paths work:
 
-- **Images:** `ghcr.io/zerosoul13/*` digests from
+- **Default `make k8s-up` (local images):** builds the six local images, starts
+  or reuses a local registry container (`graphite-rs-stack-registry`, default
+  `docker.io/library/registry:2` on host port 5000 or an ephemeral port),
+  pushes `localhost:<port>/brownfield/*:local`, and configures each node's
+  containerd `localhost` registry mirror to the host gateway
+  (`http://<talos-network-gateway>:<port>`) via `talosctl patch machineconfig`.
+  It then applies the standalone base with all eight workloads. Requires
+  `docker` and `talosctl` (and a Talos Docker network gateway reachable from
+  the nodes). Reruns are idempotent: the registry is reused and the mirror is
+  not patched again when the endpoint is already present. Override the engine
+  with `K8S_IMAGE_ENGINE`/`K8S_REGISTRY_ENGINE`, the registry with
+  `K8S_REGISTRY_CONTAINER`/`K8S_REGISTRY_IMAGE`/`K8S_REGISTRY_PORT`/
+  `K8S_REGISTRY_HOST`, and skip rebuild/push with `K8S_SKIP_IMAGE_BUILD=1` /
+  `K8S_SKIP_IMAGE_PUSH=1`; `TALOSCTL`, `TALOS_CONTEXT`, and `TALOS_ENDPOINTS`
+  select the Talos CLI/config/endpoint.
+- **GHCR overlay (`--talos` or Argo CD):** `deploy/k8s/overlays/local` uses
+  `ghcr.io/zerosoul13/*` digests from
   `deploy/k8s/overlays/local/images.env` (public GHCR; outbound network access
   to `ghcr.io` plus `docker.io` for `clickhouse/clickhouse-server`). No
   `make build` or image loading on nodes is needed. Argo CD is the recommended

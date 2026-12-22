@@ -33,6 +33,18 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
 
 ### Fixed
 
+- Talos default `make k8s-up` local image flow (BRO-310): `scripts/k8s.sh up`
+  now auto-detects Talos clusters and builds the six local images, starts or
+  reuses a local registry container (`graphite-rs-stack-registry`), pushes
+  `localhost/brownfield/*:local` images to it, and configures each Talos node's
+  containerd `localhost` registry mirror via `talosctl patch machineconfig`
+  before applying the standalone base. Reruns reuse the registry and skip the
+  mirror patch when already configured; failures stop before apply or print
+  rollout pods/events diagnostics. README and `docs/k8s.md` document the image
+  flow and overrides (`K8S_IMAGE_ENGINE`, `K8S_REGISTRY_*`,
+  `K8S_SKIP_IMAGE_BUILD`, `K8S_SKIP_IMAGE_PUSH`, `TALOSCTL`,
+  `TALOS_CONTEXT`, `TALOS_ENDPOINTS`). The GHCR `--talos`/Argo CD overlay
+  remains available.
 - Talos Kubernetes deployment stabilization (BRO-291): all eight base workloads
   now set PodSecurity `restricted`-compliant pod and container securityContexts
   (`runAsNonRoot`, explicit non-root UID/GID/fsGroup, `RuntimeDefault` seccomp,
