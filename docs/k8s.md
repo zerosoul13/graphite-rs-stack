@@ -138,6 +138,17 @@ is `deploy/k8s/overlays/local`:
      `make k8s-up K8S_ARGS="--talos"`, then `make k8s-status`; tear down with
      `make k8s-down K8S_ARGS="--talos"`. This path creates the namespace and
      `graphite-secrets` before applying manifests.
+- **Recreating the cluster wipes everything:** from `talos-observability-stack`,
+  `make destroy-infra && make deploy-infra` destroys the cluster (observability
+  stack, Argo CD, Graphite stack, and all `emptyDir` data) and creates only an
+  empty cluster. After it, bring the platform observability layer back with
+  `make bootstrap` (reuses the healthy cluster and deploys
+  Prometheus/Loki/Grafana/Alloy) or `make deploy-observability`, then deploy the
+  Graphite stack with `make k8s-up K8S_ARGS="--talos"` (or re-run
+  `make gitops-bootstrap` and pre-create `graphite-secrets`). The Argo CD
+  `graphite-stack` Application tracks `main`, so a manifest fix that exists only
+  on a branch is not deployed until it is merged; verify `main` contains the
+  current manifests or use the direct `--talos` path from the branch.
 - **Startup order and dependencies:** wait for `clickhouse-0` to become Ready
   before expecting the surrounding services. `ingest` retries until ClickHouse
   accepts connections, `carbon-relay` and `graphite-api` fail startup/readiness
@@ -379,7 +390,57 @@ make kubeconfig
 kubectl get nodes -o wide
 ```
 
-Then re-run `make k8s-up K8S_ARGS="--talos"` from `graphite-rs-stack`.
+Then bring the platform observability layer back with `make bootstrap`
+(reuses the healthy cluster) or `make deploy-observability`, and re-run
+`make k8s-up K8S_ARGS="--talos"` from `graphite-rs-stack`.
+
+### Recreated cluster: queries return empty results or nothing answers
+
+`make destroy-infra` deletes the whole cluster, including the platform
+observability stack (Prometheus/Loki/Grafana/Alloy), Argo CD, the Graphite
+stack, and all ClickHouse data (`emptyDir`). `make deploy-infra` creates only a
+bare cluster; it does not redeploy either stack. If queries or Grafana
+dashboards do not answer after recreating the cluster, check what is deployed:
+
+```bash
+kubectl get nodes -o wide
+kubectl get pods -A -o wide
+```
+
+Then redeploy both layers:
+
+```bash
+# in talos-observability-stack (reuses the existing healthy cluster)
+make bootstrap                 # or: make deploy-observability
+
+# in graphite-rs-stack (branch with the current manifests)
+make k8s-up K8S_ARGS="--talos"
+make k8s-status
+```
+
+A fresh ClickHouse has no rows, so the seeded `golden.*` metrics used by the
+Grafana dashboards stay empty until data is ingested. With
+`make k8s-port-forward` running in another terminal, verify the query path:
+
+```bash
+curl -fsS http://127.0.0.1:8123/ping
+curl -fsS http://127.0.0.1:8080/readyz
+curl -fsS 'http://127.0.0.1:8000/metrics/find?format=json&query=*'
+printf 'k8s.smoke 1 %s\n' "$(date +%s)" | nc 127.0.0.1 2003
+curl -fsS 'http://127.0.0.1:8080/render?target=k8s.smoke&format=json&from=-5min'
+```
+
+To repopulate the Grafana golden fixtures through the same port-forwards:
+
+```bash
+export CLICKHOUSE_PASSWORD="$(sed -n 's/^CLICKHOUSE_PASSWORD=//p' deploy/k8s/.local-secrets.env)"
+python3 scripts/seed.py
+```
+
+If `make k8s-up` has not been run (or the Argo CD `graphite-stack` Application
+is not installed), no Graphite pods exist and every Graphite query fails. On
+the Argo CD path, confirm the Application is `Synced`/`Healthy` and remember it
+tracks `main`, not an unmerged branch.
 
 ### `graphite-web` CrashLoopBackOff: `No such file or directory: '/var/lib/graphite/log/webapp/info.log'`
 
