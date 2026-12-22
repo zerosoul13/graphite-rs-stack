@@ -330,10 +330,6 @@ Run in the stack repository unless noted:
 
 | Command | Result |
 | --- | --- |
-| `cargo fmt --all -- --check` (historical crates, pre-retirement) | Passed; crates are now retired and excluded from the workspace (not validation gates) |
-| `cargo clippy --workspace --all-targets -- -D warnings` (historical crates, pre-retirement) | Passed; crates are now retired and excluded from the workspace (not validation gates) |
-| `cargo test --workspace` (historical crates, pre-retirement) | Historical run passed (12 graphite-api + 6 ingest tests); crates are now retired, excluded from the workspace, and not validation gates |
-| `cargo build --release --bins` (historical crates, pre-retirement) | Historical binaries `brownfield-ingest`, `brownfield-graphite-api`; not deployed or gated |
 | `cd deploy/graphite-web-exporter && python3 -m unittest -v test_exporter.py` | Passed: 7/7 |
 | `/tmp/tools/prometheus/promtool check config deploy/prometheus/prometheus.yml` | `SUCCESS: ... is valid prometheus config file syntax` |
 | `python3 -m py_compile scripts/*.py deploy/graphite-web-exporter/*.py` | Passed |
@@ -344,6 +340,14 @@ Run in the stack repository unless noted:
 | `cargo test -p carbon-relay` and `cargo clippy -p carbon-relay --all-targets -- -D warnings` in `carbon-relay-rs` | Passed: 33 unit + 1 Prometheus integration test |
 | `python3 -m unittest discover -s tests` (conformance suite) | Passed: 39 tests |
 | `python3 scripts/metric_smoke.py --prometheus ... --carbon-port ... --render-url ...` against the live stack | Passed: 35/35 checks (7/7 jobs up, required metrics present, workload counters moved) |
+
+Historical pre-retirement crate checks are not stack validation: before they
+were retired under BRO-217, `cargo fmt`, `cargo clippy`, and
+`cargo build --release --bins` passed for the historical crates, and
+`cargo test --workspace` ran 18 tests (12 `graphite-api` + 6 `ingest`). Those
+crates are now excluded from the root Cargo workspace (`members = []`) and
+retained only for historical reference; their 18 tests are not counted in
+validation or proof claims (see `crates/README.md`).
 
 ### Live integration proof (native processes, remapped ports)
 
@@ -601,11 +605,14 @@ re-run at `7935366`), ClickHouse
 | `python3 scripts/metric_smoke.py --url http://127.0.0.1:9100/metrics --send 127.0.0.1:2003` (`go-carbon-rs`) | Passed: 7/7 checks |
 | `python3 -m conformance run --target <local combined target> --no-lifecycle --report reports/local/go-carbon-rs.json` (this repo, profile `graphite-web`, all six capabilities) | `16 passed, 0 failed, 0 errored, 0 skipped (16 total)`, exit `0` |
 | `lake build` in `proofs/lean` | Build completed successfully (9 jobs) |
-| `cargo test --workspace --offline` (this repo; historical crates, pre-retirement) | Historical run passed; `crates/ingest` and `crates/graphite-api` are now retired, excluded from the Cargo workspace, and not validation gates |
 | `python3 -m unittest discover -s tests -v` (this repo) | Passed: 39 tests |
 | `python3 -m conformance list --target targets/graphite-rs-stack.json` | All 16 starter signals applicable |
 
-Lean 4 model proofs are checked; implementation-refinement proofs are not
-proven, so drop-in status remains **partial/unproven**. Container Compose build
+Historical pre-retirement `cargo test --workspace --offline` covered only the
+retired `crates/ingest` and `crates/graphite-api` (18 tests); those crates are
+excluded from the workspace and their tests are not validation gates. Lean 4
+model-level specification checks are checked; only `DROP-CFG-02` has an
+implementation-refinement proof (`refines_DROP_CFG_02`), so drop-in status
+remains **partial/unproven** for all other clauses. Container Compose build
 and run (`docker/go-carbon-rs.Dockerfile`, `docker/graphite-api.Dockerfile`,
 `compose.yaml`) are verified in CI ([green main run](https://github.com/zerosoul13/graphite-rs-stack/actions/runs/50169059541)).

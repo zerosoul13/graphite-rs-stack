@@ -805,6 +805,9 @@ class ProofFreshnessTests(unittest.TestCase):
         self.assertEqual(code, 0, output)
         code, output = self.fx.check()
         self.assertEqual(code, 0, output)
+        readme = (self.fx.stack / "README.md").read_text(encoding="utf-8")
+        self.assertIn("implementation refinement proved for `C1` only", readme)
+        self.assertIn("model-level specification checks", readme)
 
     def test_clause_table_proven_stale_source_hash_fails(self) -> None:
         self.test_clause_table_proven_with_refinement_manifest_passes()
