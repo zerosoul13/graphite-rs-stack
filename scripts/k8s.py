@@ -924,6 +924,64 @@ def ensure_talos_local_images(payload: Mapping[str, Any]) -> None:
     configure_talos_registry_mirror(payload, registry_host, port)
 
 
+def restart_image_pull_backoff_deployments() -> None:
+    result = run_command(
+        kubectl_cmd() + ["-n", NAMESPACE, "get", "pods", "-o", "json"],
+        capture=True,
+        check=False,
+    )
+    if result.returncode != 0 or not result.stdout.strip():
+        return
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return
+    deployments = {
+        name for kind, name in WORKLOADS if kind == "deployment"
+    }
+    affected: dict[str, list[str]] = {}
+    for item in payload.get("items", []):
+        if not isinstance(item, Mapping):
+            continue
+        metadata = item.get("metadata") or {}
+        pod_name = str(metadata.get("name") or "<unknown>")
+        labels = metadata.get("labels") or {}
+        deployment = str(labels.get("app.kubernetes.io/name") or "")
+        if deployment not in deployments:
+            continue
+        statuses = []
+        status = item.get("status") or {}
+        for key in ("initContainerStatuses", "containerStatuses"):
+            statuses.extend(status.get(key) or [])
+        waiting = False
+        for container_status in statuses:
+            if not isinstance(container_status, Mapping):
+                continue
+            state = container_status.get("state") or {}
+            waiting_state = state.get("waiting") or {}
+            if waiting_state.get("reason") in ("ImagePullBackOff", "ErrImagePull"):
+                waiting = True
+                break
+        if waiting:
+            affected.setdefault(deployment, []).append(pod_name)
+    for deployment in sorted(affected):
+        pods = ", ".join(sorted(affected[deployment]))
+        print(
+            f"Restarting deployment/{deployment} to recover image pull errors on {pods}...",
+            flush=True,
+        )
+        run_command(
+            kubectl_cmd()
+            + [
+                "-n",
+                NAMESPACE,
+                "rollout",
+                "restart",
+                f"deployment/{deployment}",
+            ]
+        )
+
+
 def collect_rollout_diagnostics() -> None:
     print("Rollout did not complete; collecting diagnostics...", file=sys.stderr)
     for label, extra in (
@@ -1067,14 +1125,18 @@ def command_observability_secret(_args: argparse.Namespace) -> int:
 def command_up(args: argparse.Namespace) -> int:
     overlay = overlay_for(args.persist, args.nodeport, talos=args.talos)
     nodes_payload = preflight_cluster()
+    local_images_prepared = False
     if not args.talos and is_talos_cluster(nodes_payload):
         ensure_talos_local_images(nodes_payload)
+        local_images_prepared = True
     print(f"Applying namespace {NAMESPACE}...", flush=True)
     ensure_namespace()
     print(f"Applying secret {SECRET_NAME} from local values...", flush=True)
     apply_secret()
     print(f"Applying manifests from {overlay.relative_to(ROOT)}...", flush=True)
     run_command(kubectl_cmd() + ["apply", "-k", str(overlay)])
+    if local_images_prepared and not args.no_wait:
+        restart_image_pull_backoff_deployments()
     if not args.no_wait:
         print("Waiting for workloads to roll out...", flush=True)
         try:
