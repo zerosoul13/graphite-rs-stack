@@ -1,0 +1,4 @@
+[ok] carbon-relay-rs: docker/carbon-relay.Dockerfile: CARBON_RELAY_REF=a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd matches reviewed main (a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd)
+[ok] go-carbon-rs: docker/go-carbon-rs.Dockerfile: GO_CARBON_RS_REF=f81b7760a42d86b0d79a19d0144af453350cd799 matches reviewed main (f81b7760a42d86b0d79a19d0144af453350cd799)
+[ok] graphite-api-rs: docker/graphite-api.Dockerfile: GRAPHITE_API_REF=bc2200eb23840a77c8a46a9eff3384eaa8b566db matches reviewed main (bc2200eb23840a77c8a46a9eff3384eaa8b566db)
+component pin freshness check ok (3 component pins fresh)
