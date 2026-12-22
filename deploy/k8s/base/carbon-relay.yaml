@@ -45,11 +45,21 @@ spec:
         app.kubernetes.io/part-of: graphite-rs-stack
     spec:
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
         fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: carbon-relay
           image: localhost/brownfield/carbon-relay:local
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           ports:
             - name: carbon
               containerPort: 2003

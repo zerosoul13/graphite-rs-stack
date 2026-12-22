@@ -43,8 +43,12 @@ names to the public GHCR repositories whose digests G3 publishes.
   or mirror them to a registry and update the image refs. The
   `deploy/k8s/overlays/local` overlay instead references the GHCR images
   (`ghcr.io/zerosoul13/*`) updated by G3.
+- For a Talos cluster, use the GHCR-backed `deploy/k8s/overlays/local` overlay
+  (see [Talos deployment path](#talos-deployment-path-supported)); Talos nodes
+  cannot use `localhost/brownfield/*:local` images.
 - The cluster's default StorageClass is used by the optional persistence
-  overlay (no `storageClassName` is hardcoded).
+  overlay (no `storageClassName` is hardcoded). The supported Talos path uses
+  only `emptyDir` and needs no StorageClass.
 
 ## Commands
 
@@ -56,18 +60,20 @@ make k8s-up                             # create namespace + Secret, apply, wait
 make k8s-up K8S_ARGS="--persist"        # add PVCs for persistent state
 make k8s-up K8S_ARGS="--nodeport"       # expose NodePort Services
 make k8s-up K8S_ARGS="--persist --nodeport"
+make k8s-up K8S_ARGS="--talos"          # Talos: apply deploy/k8s/overlays/local (GHCR images)
 make k8s-status
 make k8s-port-forward                   # localhost forwards for UI/API/ingest/Prometheus/ClickHouse
 make k8s-down                           # delete the applied Kustomize resources
 make k8s-down K8S_ARGS="--persist"      # same; PVCs are deleted with the namespace
+make k8s-down K8S_ARGS="--talos"        # Talos: delete the same overlay
 ```
 
 The scripts are also callable directly:
 
 ```bash
-./scripts/k8s.sh render [--persist] [--nodeport]
-./scripts/k8s.sh up [--persist] [--nodeport] [--no-wait] [--timeout 300s]
-./scripts/k8s.sh down [--persist] [--nodeport]
+./scripts/k8s.sh render [--persist] [--nodeport] [--talos]
+./scripts/k8s.sh up [--persist] [--nodeport] [--talos] [--no-wait] [--timeout 300s]
+./scripts/k8s.sh down [--persist] [--nodeport] [--talos]
 ./scripts/k8s.sh secrets
 ./scripts/k8s.sh observability-secret
 ./scripts/k8s.sh status
@@ -76,7 +82,52 @@ The scripts are also callable directly:
 
 Set `KUBECTL` if `kubectl` is not on `PATH`. `K8S_SECRETS_FILE` overrides the
 local secrets file path. `MONITORING_NAMESPACE` overrides the target namespace
-for `observability-secret` (default `monitoring`).
+for `observability-secret` (default `monitoring`). `K8S_SKIP_PREFLIGHT=1`
+skips the cluster node-readiness check before `up`.
+
+## Talos deployment path (supported)
+
+Talos nodes are immutable and pull images from registries; there is no local
+image store for `localhost/brownfield/*:local`. The supported Talos deploy path
+is `deploy/k8s/overlays/local`:
+
+- **Image requirements:** the six stack images come from public GHCR
+  (`ghcr.io/zerosoul13/*` at the digests in
+  `deploy/k8s/overlays/local/images.env`) and ClickHouse pulls
+  `docker.io/clickhouse/clickhouse-server:26.3.78.119`. Nodes need outbound
+  access to `ghcr.io` and `docker.io`; no `make build` or node image loading is
+  required.
+- **Storage requirements:** `emptyDir` only. No StorageClass or PVC is required
+  or created. ClickHouse and all other state are ephemeral and lost when a pod
+  is replaced (matching the local demo cluster limits). `--persist` uses the
+  standalone base overlay, which needs a default StorageClass and locally
+  loaded images; it is rejected when combined with `--talos`.
+- **Workloads:** six stack workloads (ClickHouse StatefulSet plus ingest,
+  carbon-relay, graphite-api, graphite-web, graphite-web-exporter Deployments).
+  Platform Prometheus/Grafana in `monitoring` are owned by
+  `talos-observability-stack`.
+- **PodSecurity:** every workload is restricted-PodSecurity compliant — pod-level
+  `runAsNonRoot: true`, explicit non-root `runAsUser`/`runAsGroup`/`fsGroup`
+  matching the image user (101 ClickHouse, 10001 stack Rust/graphite-web, 65534
+  exporter/Prometheus, 472 Grafana), `seccompProfile: RuntimeDefault`, and
+  container-level `allowPrivilegeEscalation: false` with
+  `capabilities.drop: [ALL]`. The namespace manifest does not set PSA labels;
+  Talos's default `restricted` warnings are clear and the workloads also pass
+  if the namespace enforces `restricted`.
+- **Deploy options:**
+  1. **Argo CD GitOps (recommended):** from `talos-observability-stack`, run
+     `make bootstrap`, pre-create `graphite-secrets` in `graphite` (and
+     optionally `monitoring/clickhouse-grafana` via
+     `make k8s-observability-secret`), then `make gitops-bootstrap`. The
+     `graphite-stack` Application syncs `deploy/k8s/overlays/local`.
+  2. **Direct apply of the same overlay:** from `graphite-rs-stack`, run
+     `make k8s-up K8S_ARGS="--talos"`, then `make k8s-status`; tear down with
+     `make k8s-down K8S_ARGS="--talos"`.
+
+Before applying, `up` checks for cluster nodes in `Ready != True` and fails
+fast with remediation instead of waiting for a rollout timeout. It also warns
+about pods still `Terminating` in `graphite`. If a rollout still fails, it
+prints `kubectl get pods -o wide` and the latest namespace events.
 
 ## Secrets and ConfigMaps
 
@@ -238,3 +289,48 @@ curl -fsS 'http://127.0.0.1:8080/render?target=k8s.smoke&format=json&from=-5min'
 
 The Compose quickstart remains `make demo`; none of the Compose files or targets
 were changed by this Kubernetes packaging.
+
+## Troubleshooting
+
+### Rollout times out; replacements Pending and old pods Terminating
+
+Check cluster node health first:
+
+```bash
+kubectl get nodes -o wide
+kubectl get pods -n graphite -o wide
+kubectl get events -n graphite --sort-by=.lastTimestamp | tail -40
+kubectl -n graphite describe pod <pending-or-terminating-pod>
+kubectl get namespace graphite --show-labels
+```
+
+A node that is not `Ready` gets the `node.kubernetes.io/not-ready:NoSchedule`
+taint, so replacement pods stay `Pending`, while old pods on that node stay
+`Terminating` because the node cannot confirm deletion. A StatefulSet such as
+`clickhouse` does not create a new pod while its old pod object is still
+Terminating, so `rollout status statefulset/clickhouse` times out even though no
+new ClickHouse pod is listed. `scripts/k8s.py up` now fails fast with this
+diagnosis when a node is not `Ready` (bypass with `K8S_SKIP_PREFLIGHT=1`) and
+prints pods/events when any rollout fails.
+
+For the local Talos Docker cluster, inspect the node containers
+(`docker ps -a --filter name=talos-local`) and restart/recreate the cluster from
+`talos-observability-stack` (`make deploy-infra`, or `make destroy-infra` then
+`make deploy-infra` / `make bootstrap`), then re-export kubeconfig
+(`make kubeconfig`) before re-running `make k8s-up K8S_ARGS="--talos"`.
+If the node is `Ready` and a pod is still stuck Terminating, inspect its
+finalizers/events with `kubectl -n graphite describe pod <name>`; only delete it
+with `--force --grace-period=0` after confirming the old pod/container is gone,
+because a forced delete of a live pod can cause duplicate instances.
+
+### Workers Pending after switching from standalone to Talos
+
+The standalone base uses `localhost/brownfield/*:local`. Talos nodes cannot
+pull those; use the GHCR overlay (`--talos` or Argo CD
+`deploy/k8s/overlays/local`) instead of the base.
+
+### PVCs stay Pending with `--persist`
+
+The persistence overlay relies on the cluster's default StorageClass. A local
+Talos cluster has no storage provisioner by default; either install a default
+StorageClass or use the supported ephemeral Talos path (`--talos` / Argo CD).
