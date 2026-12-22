@@ -31,6 +31,21 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   (`make demo`) and all Compose files are unchanged. See `docs/k8s.md`. Alloy
   and Alertmanager are not part of this eight-service package.
 
+### Fixed
+
+- Talos Kubernetes deployment stabilization (BRO-291): all eight base workloads
+  now set PodSecurity `restricted`-compliant pod and container securityContexts
+  (`runAsNonRoot`, explicit non-root UID/GID/fsGroup, `RuntimeDefault` seccomp,
+  `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`). `scripts/k8s.sh`
+  adds a Talos path (`--talos`) that applies the GHCR-backed
+  `deploy/k8s/overlays/local` overlay (pinned digests, six stack workloads, no
+  `localhost/brownfield/*:local` images), fails fast when a cluster node is not
+  `Ready`, warns about Terminating pods, and prints pods/events when a rollout
+  fails. README, `docs/k8s.md`, and `docs/deploy/talos-gitops.md` document the
+  supported Talos deploy path, image/storage requirements (public GHCR +
+  `docker.io`, ephemeral `emptyDir`, no StorageClass), and troubleshooting for
+  Pending/Terminating pods and ClickHouse rollout timeouts.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added

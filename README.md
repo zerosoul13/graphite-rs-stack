@@ -174,10 +174,22 @@ covered by the go-carbon-rs parity harness.
 
 Compose (`make up` / `make demo`) remains the default deployment. An optional
 Kubernetes + Argo CD path for the local Talos demo cluster is documented in
-[docs/gitops.md](docs/gitops.md); its Application contract is
-`deploy/k8s/overlays/local` on `main` into namespace `graphite`, managed by
-the root app-of-apps in
+[docs/gitops.md](docs/gitops.md) and
+[docs/deploy/talos-gitops.md](docs/deploy/talos-gitops.md); its Application
+contract is `deploy/k8s/overlays/local` on `main` into namespace `graphite`,
+managed by the root app-of-apps in
 `zerosoul13/talos-observability-stack` (`infrastructure/gitops/`).
+
+On Talos, use that GitOps overlay path: Talos nodes pull images from registries
+and cannot run the standalone `localhost/brownfield/*:local` images. The
+supported Talos deployment is `deploy/k8s/overlays/local` (GHCR images pinned
+in `deploy/k8s/overlays/local/images.env`, six stack workloads, platform
+Prometheus/Grafana in `monitoring`) via Argo CD, or the equivalent direct
+`make k8s-up K8S_ARGS="--talos"`. It needs network access to `ghcr.io` (public)
+and `docker.io` (ClickHouse), no StorageClass, and only ephemeral `emptyDir`
+storage (data is lost when pods are replaced). See
+[docs/k8s.md](docs/k8s.md#talos-deployment-path-supported) for full
+requirements, PodSecurity settings, and troubleshooting.
 
 ## Cutover kit
 
@@ -531,9 +543,11 @@ make k8s-observability-secret           # mirror ClickHouse grafana password to 
 make k8s-up                             # apply, wait for rollout
 make k8s-up K8S_ARGS="--persist"        # optional PVC overlay
 make k8s-up K8S_ARGS="--nodeport"       # optional NodePort services
+make k8s-up K8S_ARGS="--talos"          # Talos: apply deploy/k8s/overlays/local (GHCR images)
 make k8s-port-forward                   # localhost access to UI/API/ingest/metrics
 make k8s-status
 make k8s-down
+make k8s-down K8S_ARGS="--talos"        # Talos: delete the same overlay
 ```
 
 Secrets are generated into the gitignored `deploy/k8s/.local-secrets.env`
@@ -543,9 +557,39 @@ plaintext Secret is committed. ConfigMaps are generated from the existing
 `deploy/k8s/overlays/local` is the Argo CD/GitOps overlay: it consumes G3's
 `images.env` GHCR digest ledger and runs no stack-local Prometheus/Grafana
 (platform observability owns that layer). See [docs/k8s.md](docs/k8s.md) for prerequisites (including loading the
-local `localhost/brownfield/*:local` images into the cluster), access ports,
-G5 `monitoring/clickhouse-grafana` secret setup, and smoke checks. Grafana
-Alloy and Alertmanager are not part of the eight-service Kubernetes package.
+standalone `localhost/brownfield/*:local` images into a non-Talos cluster),
+access ports, G5 `monitoring/clickhouse-grafana` secret setup, and smoke
+checks. Grafana Alloy and Alertmanager are not part of the eight-service
+Kubernetes package.
+
+### Talos deployment path (supported)
+
+Talos nodes are immutable and have no local image store, so the standalone
+base's `localhost/brownfield/*:local` images cannot run there. The supported
+Talos deploy path is `deploy/k8s/overlays/local`:
+
+- **Images:** `ghcr.io/zerosoul13/*` digests from
+  `deploy/k8s/overlays/local/images.env` (public GHCR; outbound network access
+  to `ghcr.io` plus `docker.io` for `clickhouse/clickhouse-server`). No
+  `make build` or image loading on nodes is needed. Argo CD is the recommended
+  deployer; `make k8s-up K8S_ARGS="--talos"` applies the same overlay directly.
+- **Storage:** ephemeral `emptyDir` only; no StorageClass or PVC is required or
+  used. ClickHouse data is lost when its pod is replaced. `--persist` is a
+  standalone-base overlay that needs a default StorageClass and locally loaded
+  images, so it cannot be combined with `--talos`.
+- **Workloads:** the six stack services only (ClickHouse StatefulSet plus
+  ingest, carbon-relay, graphite-api, graphite-web, graphite-web-exporter
+  Deployments); Prometheus and Grafana are owned by the Talos platform
+  observability layer in namespace `monitoring`.
+- **PodSecurity:** every workload sets a restricted-compliant securityContext
+  (non-root UID/GID matching the image, `seccompProfile: RuntimeDefault`,
+  `allowPrivilegeEscalation: false`, `drop: [ALL]`), so Talos's default
+  `restricted` warnings are clear even if the namespace enforces restricted.
+- **Rollout failures:** `make k8s-up` fails fast when a node is NotReady and
+  prints pods and events when a rollout times out. If replacements are Pending
+  and old pods are Terminating, inspect `kubectl get nodes -o wide` and
+  `kubectl -n graphite describe pod <name>` first; see
+  [docs/k8s.md](docs/k8s.md#troubleshooting).
 
 ## Configuration
 

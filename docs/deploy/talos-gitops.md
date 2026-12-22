@@ -19,6 +19,17 @@ does **not** change any drop-in or proof-capability status.
 | --- | --- | --- | --- |
 | Podman/Docker Compose | **Yes** | `make demo`; `compose.yaml`, `compose.persist.yaml` | Normal local demo, CI, and every existing workflow |
 | Talos + ArgoCD GitOps | No (opt-in) | `talos-observability-stack`: `make bootstrap`, then `make gitops-bootstrap`; stack Application path `deploy/k8s/overlays/local` into namespace `graphite` | Demonstrating Git push → image publish → digest commit → ArgoCD sync → rolling update |
+| Talos direct deploy | No (opt-in) | `graphite-rs-stack`: `make k8s-up K8S_ARGS="--talos"`; applies the same `deploy/k8s/overlays/local` overlay | Deploying the GHCR-backed stack on Talos without ArgoCD |
+
+Talos nodes cannot use the standalone `localhost/brownfield/*:local` images.
+The supported Talos image path is the pinned GHCR digests in
+`deploy/k8s/overlays/local/images.env` (public `ghcr.io`, with `docker.io` for
+ClickHouse). The Talos path is ephemeral `emptyDir` storage only — no
+StorageClass or PVC is required or created, and `--persist` cannot be combined
+with `--talos`. All workloads carry restricted-PodSecurity-compliant
+securityContexts (non-root, `RuntimeDefault` seccomp, dropped capabilities, no
+privilege escalation). See [`docs/k8s.md`](../k8s.md#talos-deployment-path-supported)
+for the full requirements and troubleshooting.
 
 Switching modes is a choice of workflow, not a repository setting: nothing in
 `compose.yaml`, `scripts/up.sh`, `scripts/verify.sh`, or the `make demo` target
@@ -390,6 +401,21 @@ host-specific evidence) alongside:
 
 ## Troubleshooting
 
+- **Rollout times out; replacement pods `Pending` and old pods `Terminating`,
+  or no replacement ClickHouse pod appears:** first check
+  `kubectl get nodes -o wide`. A NotReady node taints itself NoSchedule
+  (`Pending` replacements) and leaves old pods stuck `Terminating`; a
+  StatefulSet will not create a new pod while its old pod object is still
+  Terminating. `make k8s-up K8S_ARGS="--talos"` fails fast on NotReady nodes
+  and prints pods/events on rollout failure. On the local Talos Docker cluster,
+  check `docker ps -a --filter name=talos-local`, restart/recreate via
+  `talos-observability-stack` (`make deploy-infra` / `make bootstrap`), and
+  re-export kubeconfig (`make kubeconfig`). See
+  [`docs/k8s.md`](../k8s.md#troubleshooting).
+- **`ImagePullBackOff` for `localhost/brownfield/*:local` on Talos:** the base
+  standalone overlay uses local images that Talos nodes cannot pull; use the
+  GHCR-backed `deploy/k8s/overlays/local` via ArgoCD or
+  `make k8s-up K8S_ARGS="--talos"`.
 - **`graphite-stack` is OutOfSync with missing resources:** confirm the
   `graphite-stack` Application points at path `deploy/k8s/overlays/local` on
   `main` (G2 contract) and that the digest commit was pushed. Check
