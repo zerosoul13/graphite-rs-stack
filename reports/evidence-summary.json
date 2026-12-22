@@ -100,8 +100,8 @@
       "lean_theorem_count": 130,
       "name": "go-carbon-rs",
       "oracle": "go-carbon",
-      "pinned_code_commit": "eca3a0e77ff9812a7f02ee7cf7aade2f55bb8990",
-      "readme_ref": "eca3a0e77ff9812a7f02ee7cf7aade2f55bb8990",
+      "pinned_code_commit": "f81b7760a42d86b0d79a19d0144af453350cd799",
+      "readme_ref": "f81b7760a42d86b0d79a19d0144af453350cd799",
       "readme_sha256": "b2a76e0ff6106c210b446fb288815e7bde1ce3097bf1427a2d419458c6820890",
       "repo": "zerosoul13/go-carbon-rs",
       "row_count": 16,
@@ -169,8 +169,8 @@
       "lean_theorem_count": 78,
       "name": "graphite-api-rs",
       "oracle": "Graphite-web",
-      "pinned_code_commit": "f0fc5352cd4d909ab5126725dce00d392063bbe9",
-      "readme_ref": "f0fc5352cd4d909ab5126725dce00d392063bbe9",
+      "pinned_code_commit": "bc2200eb23840a77c8a46a9eff3384eaa8b566db",
+      "readme_ref": "bc2200eb23840a77c8a46a9eff3384eaa8b566db",
       "readme_sha256": "e81928203c00e813fa1caed5d0f7e448242c1432c319987245ca973ed9cbb8f4",
       "repo": "zerosoul13/graphite-api-rs",
       "row_count": 29,
@@ -184,11 +184,11 @@
     }
   },
   "fingerprints": {
-    "behavior": "83453315c5c1cccf9b6614f9196f556a7df6e350d00d96d3b4a386631c7ca151",
+    "behavior": "5a087e825fbd1a83e431a67d130eace91cfbe35e7e0dfcb22356ffd47f8ba17d",
     "lean": "46308862542bb8988ba3035a4592f64e9c7eb42b656b1338525cdda221307c26",
-    "reports": "364647d76b39e8626964f86ec724b28ac5f56fa6f3860ab842fd928eddd0c981"
+    "reports": "4361a8edc8291792817a592d33741f608d21a7ec2cd20f41d3d41847afc2d110"
   },
-  "generated_at": "2026-12-21T19:09:50Z",
+  "generated_at": "2026-12-22T16:09:09Z",
   "generated_by": "scripts/proof_freshness.py",
   "lean": {
     "implementation_refinement": true,
@@ -579,12 +579,12 @@
     "go-carbon-rs": {
       "arg": "GO_CARBON_RS_REF",
       "dockerfile": "docker/go-carbon-rs.Dockerfile",
-      "value": "eca3a0e77ff9812a7f02ee7cf7aade2f55bb8990"
+      "value": "f81b7760a42d86b0d79a19d0144af453350cd799"
     },
     "graphite-api-rs": {
       "arg": "GRAPHITE_API_REF",
       "dockerfile": "docker/graphite-api.Dockerfile",
-      "value": "f0fc5352cd4d909ab5126725dce00d392063bbe9"
+      "value": "bc2200eb23840a77c8a46a9eff3384eaa8b566db"
     }
   },
   "reports": [
@@ -596,7 +596,7 @@
       "id": "api-graphite-web",
       "kind": "golden",
       "path": "reports/local/bro4-local-graphite-web.json",
-      "sha256": "84b2be32aca2a7651f0a388936dcf17e33036c229e27bf343de4e7ef67a6d5b0",
+      "sha256": "21e462143f093b42210871ddf848cc1402805971ab4208d686edc180ce174396",
       "signals": {},
       "summary": null,
       "target_oracles": {}
@@ -808,5 +808,5 @@
     }
   ],
   "schema_version": 1,
-  "verified_at": "2026-12-21"
+  "verified_at": "2026-12-22"
 }
