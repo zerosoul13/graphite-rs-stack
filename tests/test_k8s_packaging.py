@@ -1126,6 +1126,59 @@ class KubernetesDriverTests(unittest.TestCase):
             patch[0]["value"],
         )
 
+    def test_talos_up_restarts_deployments_stuck_in_image_pull_backoff(self) -> None:
+        engine = self._write_fake_engine()
+        talosctl = self._write_fake_talosctl()
+        port = self._start_registry_server()
+        pods = json.dumps(
+            {
+                "items": [
+                    {
+                        "metadata": {
+                            "name": "ingest-abc123",
+                            "labels": {"app.kubernetes.io/name": "ingest"},
+                        },
+                        "status": {
+                            "containerStatuses": [
+                                {
+                                    "state": {
+                                        "waiting": {"reason": "ImagePullBackOff"}
+                                    }
+                                }
+                            ]
+                        },
+                    }
+                ]
+            }
+        )
+        result = self._run(
+            "up",
+            "--timeout",
+            "5s",
+            **self._talos_env(
+                engine,
+                talosctl,
+                port,
+                FAKE_KUBECTL_PODS_JSON=pods,
+            ),
+        )
+        self.assertEqual(0, result.returncode, result.stderr + result.stdout)
+        self.assertIn(
+            "Restarting deployment/ingest to recover image pull errors on ingest-abc123",
+            result.stdout,
+        )
+        kubectl_commands = [entry["args"] for entry in self.fake.entries()]
+        self.assertIn(
+            [
+                "-n",
+                "graphite",
+                "rollout",
+                "restart",
+                "deployment/ingest",
+            ],
+            kubectl_commands,
+        )
+
     def test_talos_up_missing_talosctl_has_actionable_error(self) -> None:
         engine = self._write_fake_engine()
         port = self._start_registry_server()

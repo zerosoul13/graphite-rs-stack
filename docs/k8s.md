@@ -117,7 +117,9 @@ manual steps:
    `TALOS_ENDPOINTS` select the CLI/config/endpoints.
 6. Applies the standalone base manifests with their existing
    `localhost/brownfield/*:local` image names and `imagePullPolicy: IfNotPresent`,
-   then waits for the eight rollouts (with pods/events diagnostics on failure).
+   restarts any Deployments whose pods are already stuck in
+   `ImagePullBackOff`/`ErrImagePull` from an earlier failed run, then waits for
+   the eight rollouts (with pods/events diagnostics on failure).
 
 The flow activates automatically when the cluster looks like Talos (a node name
 or `status.nodeInfo.osImage` contains `talos`); force or disable detection with
