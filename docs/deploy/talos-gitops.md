@@ -408,9 +408,10 @@ host-specific evidence) alongside:
   StatefulSet will not create a new pod while its old pod object is still
   Terminating. `make k8s-up K8S_ARGS="--talos"` fails fast on NotReady nodes
   and prints pods/events on rollout failure. On the local Talos Docker cluster,
-  check `docker ps -a --filter name=talos-local`, restart/recreate via
-  `talos-observability-stack` (`make deploy-infra` / `make bootstrap`), and
-  re-export kubeconfig (`make kubeconfig`). See
+  check `docker ps -a --filter name=talos-local`, inspect the worker with
+  `talosctl -n <worker-ip> health` / `logs kubelet` / `dmesg`,
+  restart/recreate via `talos-observability-stack` (`make deploy-infra` /
+  `make bootstrap`), and re-export kubeconfig (`make kubeconfig`). See
   [`docs/k8s.md`](../k8s.md#troubleshooting).
 - **`ImagePullBackOff` for `localhost/brownfield/*:local` on Talos:** the base
   standalone overlay uses local images that Talos nodes cannot pull; use the

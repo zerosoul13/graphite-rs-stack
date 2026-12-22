@@ -314,7 +314,9 @@ diagnosis when a node is not `Ready` (bypass with `K8S_SKIP_PREFLIGHT=1`) and
 prints pods/events when any rollout fails.
 
 For the local Talos Docker cluster, inspect the node containers
-(`docker ps -a --filter name=talos-local`) and restart/recreate the cluster from
+(`docker ps -a --filter name=talos-local`) and check why a worker is NotReady
+with `talosctl -n <worker-ip> health`, `talosctl -n <worker-ip> logs kubelet`,
+and `talosctl -n <worker-ip> dmesg`. Restart/recreate the cluster from
 `talos-observability-stack` (`make deploy-infra`, or `make destroy-infra` then
 `make deploy-infra` / `make bootstrap`), then re-export kubeconfig
 (`make kubeconfig`) before re-running `make k8s-up K8S_ARGS="--talos"`.
