@@ -292,9 +292,9 @@ target/debug/go-carbon-parity \
 
 # graphite-api-rs:
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cargo build --bin graphite-api
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo build --locked --bin graphite-api
 # start graphite-api against ClickHouse on :18123, then:
 python3 scripts/verify_live.py
 STACK_DIR=../graphite-rs-stack python3 scripts/verify_stack_suite.py
