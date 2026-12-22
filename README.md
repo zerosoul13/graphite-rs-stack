@@ -585,6 +585,23 @@ Talos deploy path is `deploy/k8s/overlays/local`:
   (non-root UID/GID matching the image, `seccompProfile: RuntimeDefault`,
   `allowPrivilegeEscalation: false`, `drop: [ALL]`), so Talos's default
   `restricted` warnings are clear even if the namespace enforces restricted.
+- **Node sizing:** give each local Talos Docker node at least 8 GiB RAM and
+  4 CPUs. Kubernetes advertises the WSL host's memory while Docker caps the node
+  container, so the default 2 GiB node containers let the scheduler
+  oversubscribe the single untainted worker (ClickHouse alone allows 2Gi, plus
+  platform monitoring, Argo CD, and kube-system pods) and every probe starts
+  timing out. `talos-observability-stack` now creates nodes with
+  `--memory 8192 --memory-workers 8192 --cpus 4 --cpus-workers 4` (override with
+  `TALOS_MEMORY`, `TALOS_MEMORY_WORKERS`, `TALOS_CPUS`, `TALOS_CPUS_WORKERS`);
+  recreate an existing smaller cluster with `make destroy-infra && make
+  deploy-infra` from `talos-observability-stack`. Also allow at least 16 GB RAM
+  and 8 CPUs for Docker/WSL2 when running both nodes and the platform stack.
+- **Secrets and startup order:** `make k8s-up K8S_ARGS="--talos"` creates
+  `graphite-secrets` automatically; on the Argo CD path, pre-create it in
+  namespace `graphite` before the first sync (pods otherwise stay in
+  `CreateContainerConfigError`). ClickHouse must become Ready first; ingest,
+  carbon-relay, and graphite-api retry or fail probes until it does, which is
+  expected on a fresh sync.
 - **Rollout failures:** `make k8s-up` fails fast when a node is NotReady and
   prints pods and events when a rollout times out. If replacements are Pending
   and old pods are Terminating, inspect `kubectl get nodes -o wide` and

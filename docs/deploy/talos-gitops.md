@@ -111,9 +111,15 @@ exists.
 
 On the host that will run the local demo:
 
-- Docker (or a Docker-compatible runtime) with at least 8 GB RAM and 4 CPUs
-  available; `talosctl`, `kubectl`, `helm`, `jq`, `git`, `python3` (3.9+), and
-  `make` (optional).
+- Docker (or a Docker-compatible runtime) with enough RAM/CPU for both Talos
+  nodes and the platform + Graphite stacks. `talos-observability-stack` creates
+  each node with 8 GiB RAM and 4 CPUs by default
+  (`TALOS_MEMORY`/`TALOS_MEMORY_WORKERS`/`TALOS_CPUS`/`TALOS_CPUS_WORKERS` can
+  override this); allow at least 16 GB RAM and 8 CPUs in Docker/WSL2 when
+  running everything together. Nodes sized at 2 GiB cause probe timeouts
+  across all pods and stall ClickHouse startup while Kubernetes advertises the
+  WSL host's ~29 GiB. `talosctl`, `kubectl`, `helm`, `jq`, `git`, `python3`
+  (3.9+), and `make` (optional).
 - `gh` or another way to push a change to a component repository and trigger
   its publish workflow.
 - Network access for the first image pulls/builds and GHCR pushes.
@@ -413,6 +419,27 @@ host-specific evidence) alongside:
   restart/recreate via `talos-observability-stack` (`make deploy-infra` /
   `make bootstrap`), and re-export kubeconfig (`make kubeconfig`). See
   [`docs/k8s.md`](../k8s.md#troubleshooting).
+- **Probe timeouts across many pods, restarts, and ClickHouse `Running` but
+  never Ready:** the local Talos node containers are undersized (2 GiB default
+  in older `deploy-talos-native.sh`). Kubernetes advertises the WSL host's
+  memory (~29 GiB) while Docker caps the containers, so the scheduler
+  oversubscribes the single untainted worker. Recreate the cluster with the
+  current 8192 MiB / 4 CPU node defaults (`make destroy-infra && make
+  deploy-infra`); check with `docker inspect`/`docker stats`. See
+  [`docs/k8s.md`](../k8s.md#troubleshooting).
+- **`graphite-web` CrashLoopBackOff with `FileNotFoundError` for
+  `/var/lib/graphite/log/webapp/info.log`:** the data `emptyDir` shadowed the
+  image's log directory; the manifest now mounts a separate `emptyDir` at
+  `/var/lib/graphite/log/webapp`. On an older revision, pull the fix or add that
+  mount.
+- **Fresh cluster sync pods in `CreateContainerConfigError`:
+  `secret "graphite-secrets" not found`:** pre-create `graphite-secrets` in
+  `graphite` before the Argo CD sync (see Bootstrap above); `make k8s-up
+  K8S_ARGS="--talos"` creates it directly.
+- **`ingest` CrashLoopBackOff / `carbon-relay` and `graphite-api` probe 503
+  right after apply:** ClickHouse is still initializing. Wait for
+  `clickhouse-0` to become Ready; the dependent workloads retry and recover.
+  If it never becomes Ready, check node sizing above.
 - **`ImagePullBackOff` for `localhost/brownfield/*:local` on Talos:** the base
   standalone overlay uses local images that Talos nodes cannot pull; use the
   GHCR-backed `deploy/k8s/overlays/local` via ArgoCD or

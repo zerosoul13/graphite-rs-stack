@@ -20,3 +20,5 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: graphite-web-data
+        - name: log
+          emptyDir: {}

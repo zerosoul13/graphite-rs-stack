@@ -114,15 +114,38 @@ is `deploy/k8s/overlays/local`:
   `capabilities.drop: [ALL]`. The namespace manifest does not set PSA labels;
   Talos's default `restricted` warnings are clear and the workloads also pass
   if the namespace enforces `restricted`.
+- **Node sizing:** each local Talos Docker node needs at least 8 GiB RAM and
+  4 CPUs. Talos reads the WSL host's memory and advertises it to Kubernetes
+  (~29 GiB), while Docker caps each node container; with the old 2 GiB container
+  defaults the scheduler oversubscribed the single untainted worker (26 pods,
+  including ClickHouse's 2Gi limit, platform monitoring, Argo CD, and
+  kube-system), probes timed out cluster-wide, and ClickHouse never finished
+  starting. `talos-observability-stack` defaults to
+  `--memory 8192 --memory-workers 8192 --cpus 4 --cpus-workers 4`
+  (`TALOS_MEMORY`, `TALOS_MEMORY_WORKERS`, `TALOS_CPUS`,
+  `TALOS_CPUS_WORKERS` override them). An existing smaller cluster must be
+  recreated (`make destroy-infra && make deploy-infra`) because sizing is fixed
+  at creation.
 - **Deploy options:**
   1. **Argo CD GitOps (recommended):** from `talos-observability-stack`, run
      `make bootstrap`, pre-create `graphite-secrets` in `graphite` (and
      optionally `monitoring/clickhouse-grafana` via
      `make k8s-observability-secret`), then `make gitops-bootstrap`. The
-     `graphite-stack` Application syncs `deploy/k8s/overlays/local`.
+     `graphite-stack` Application syncs `deploy/k8s/overlays/local`. Create the
+     Secret before the first sync: `graphite-stack` does not create it, and
+     pods stay in `CreateContainerConfigError` until it exists.
   2. **Direct apply of the same overlay:** from `graphite-rs-stack`, run
      `make k8s-up K8S_ARGS="--talos"`, then `make k8s-status`; tear down with
-     `make k8s-down K8S_ARGS="--talos"`.
+     `make k8s-down K8S_ARGS="--talos"`. This path creates the namespace and
+     `graphite-secrets` before applying manifests.
+- **Startup order and dependencies:** wait for `clickhouse-0` to become Ready
+  before expecting the surrounding services. `ingest` retries until ClickHouse
+  accepts connections, `carbon-relay` and `graphite-api` fail startup/readiness
+  probes while ClickHouse is unavailable, and `graphite-web-exporter` reports
+  502 until `graphite-web` is up. These clear once ClickHouse is Ready.
+  `graphite-web` mounts a dedicated `emptyDir` at
+  `/var/lib/graphite/log/webapp` for its log directory (the base data volume
+  would otherwise shadow the image's pre-created directory).
 
 Before applying, `up` checks for cluster nodes in `Ready != True` and fails
 fast with remediation instead of waiting for a rollout timeout. It also warns
@@ -324,6 +347,61 @@ If the node is `Ready` and a pod is still stuck Terminating, inspect its
 finalizers/events with `kubectl -n graphite describe pod <name>`; only delete it
 with `--force --grace-period=0` after confirming the old pod/container is gone,
 because a forced delete of a live pod can cause duplicate instances.
+
+### Pods restart with probe timeouts; ClickHouse never becomes Ready
+
+Symptoms: `context deadline exceeded` readiness/liveness probes across many
+pods (including `monitoring`, `argocd`, and `kube-system`), `exit 143` restarts,
+and `clickhouse-0` `Running` but `0/1` for many minutes while still in its
+init script. This is node memory/CPU starvation, not a workload bug: the local
+Talos node containers are too small. Check the container limits:
+
+```bash
+docker inspect --format '{{.Name}} memory={{.HostConfig.Memory}} nanocpus={{.HostConfig.NanoCpus}}' \
+  talos-local-controlplane-1 talos-local-worker-1
+docker stats --no-stream talos-local-worker-1
+kubectl get nodes -o wide
+```
+
+`deploy-talos-native.sh` in `talos-observability-stack` previously used
+`talosctl` defaults (`--memory 2048 --memory-workers 2048 --cpus 2.0`), while
+Kubernetes advertises the WSL host's memory (~29 GiB), so the scheduler packed
+the whole platform and stack onto the single untainted worker. Recreate the
+cluster with the current defaults (`--memory 8192 --memory-workers 8192 --cpus
+4 --cpus-workers 4`, overridable via `TALOS_MEMORY`, `TALOS_MEMORY_WORKERS`,
+`TALOS_CPUS`, `TALOS_CPUS_WORKERS`) and make sure Docker/WSL2 has enough
+memory/CPU for both nodes:
+
+```bash
+# in talos-observability-stack
+make destroy-infra && make deploy-infra
+make kubeconfig
+kubectl get nodes -o wide
+```
+
+Then re-run `make k8s-up K8S_ARGS="--talos"` from `graphite-rs-stack`.
+
+### `graphite-web` CrashLoopBackOff: `No such file or directory: '/var/lib/graphite/log/webapp/info.log'`
+
+The base data `emptyDir` mounted at `/var/lib/graphite` hid the log directory
+baked into the image, so Django/gunicorn could not open
+`/var/lib/graphite/log/webapp/info.log` and CrashLooped independently of
+ClickHouse. The manifest now mounts a separate `emptyDir` at
+`/var/lib/graphite/log/webapp` (in both the base and the `--persist` overlay).
+Confirm the pod shows that mount:
+
+```bash
+kubectl -n graphite get deployment graphite-web -o jsonpath='{range .spec.template.spec.volumes[*]}{.name}{"\n"}{end}'
+kubectl -n graphite describe pod -l app.kubernetes.io/name=graphite-web
+```
+
+### Pods `CreateContainerConfigError`: `secret "graphite-secrets" not found`
+
+On a fresh cluster, Argo CD syncs `deploy/k8s/overlays/local` without creating
+the Secret. Pre-create `graphite-secrets` in namespace `graphite` before the
+first sync (see [Secrets and ConfigMaps](#secrets-and-configmaps) and the
+Bootstrap section of [`docs/deploy/talos-gitops.md`](deploy/talos-gitops.md)).
+The direct `make k8s-up K8S_ARGS="--talos"` path creates it automatically.
 
 ### Workers Pending after switching from standalone to Talos
 

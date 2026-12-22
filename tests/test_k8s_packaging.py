@@ -220,6 +220,17 @@ class KubernetesManifestTests(unittest.TestCase):
             self.assertIn("drop:", text, service)
             self.assertIn("- ALL", text, service)
 
+    def test_graphite_web_mounts_writable_log_directory(self) -> None:
+        text = _text(BASE_DIR / WORKLOAD_FILES["graphite-web"])
+        data_mount = text.index("mountPath: /var/lib/graphite\n")
+        log_mount = text.index("mountPath: /var/lib/graphite/log/webapp")
+        self.assertLess(data_mount, log_mount, "parent data mount must precede the log mount")
+        self.assertIn("- name: log\n              mountPath: /var/lib/graphite/log/webapp", text)
+        self.assertIn("- name: log\n          emptyDir: {}", text)
+        persist = _text(OVERLAY_DIR / "persist" / "patch-graphite-web.yaml")
+        self.assertIn("claimName: graphite-web-data", persist)
+        self.assertIn("- name: log\n          emptyDir: {}", persist)
+
     def test_secret_is_not_committed_and_local_values_are_ignored(self) -> None:
         self.assertIn("deploy/k8s/.local-secrets.env", _text(ROOT / ".gitignore"))
         for directory in (ROOT / "deploy" / "k8s", OVERLAY_DIR):

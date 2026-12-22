@@ -44,7 +44,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   fails. README, `docs/k8s.md`, and `docs/deploy/talos-gitops.md` document the
   supported Talos deploy path, image/storage requirements (public GHCR +
   `docker.io`, ephemeral `emptyDir`, no StorageClass), and troubleshooting for
-  Pending/Terminating pods and ClickHouse rollout timeouts.
+  Pending/Terminating pods and ClickHouse rollout timeouts. A dedicated
+  `emptyDir` is now mounted at `/var/lib/graphite/log/webapp` for `graphite-web`
+  (base and `--persist`) so the data volume no longer shadows the log directory
+  and CrashLoops on `info.log`. Docs add the node-sizing requirement (8 GiB /
+  4 CPUs per Talos node; Kubernetes advertises host memory while Docker caps the
+  node container) and the fresh-sync `graphite-secrets` / ClickHouse startup
+  ordering notes.
 
 ## [0.1.0] - 2026-12-20
 
