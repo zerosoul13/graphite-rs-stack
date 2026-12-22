@@ -42,10 +42,22 @@ spec:
         app.kubernetes.io/instance: graphite-rs-stack
         app.kubernetes.io/part-of: graphite-rs-stack
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: graphite-web-exporter
           image: localhost/brownfield/graphite-web-exporter:local
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           ports:
             - name: http
               containerPort: 8000

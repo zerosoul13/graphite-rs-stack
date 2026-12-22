@@ -31,6 +31,36 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   (`make demo`) and all Compose files are unchanged. See `docs/k8s.md`. Alloy
   and Alertmanager are not part of this eight-service package.
 
+### Fixed
+
+- Talos Kubernetes deployment stabilization (BRO-291): all eight base workloads
+  now set PodSecurity `restricted`-compliant pod and container securityContexts
+  (`runAsNonRoot`, explicit non-root UID/GID/fsGroup, `RuntimeDefault` seccomp,
+  `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`). `scripts/k8s.sh`
+  adds a Talos path (`--talos`) that applies the GHCR-backed
+  `deploy/k8s/overlays/local` overlay (pinned digests, six stack workloads, no
+  `localhost/brownfield/*:local` images), fails fast when a cluster node is not
+  `Ready`, warns about Terminating pods, and prints pods/events when a rollout
+  fails. README, `docs/k8s.md`, and `docs/deploy/talos-gitops.md` document the
+  supported Talos deploy path, image/storage requirements (public GHCR +
+  `docker.io`, ephemeral `emptyDir`, no StorageClass), and troubleshooting for
+  Pending/Terminating pods and ClickHouse rollout timeouts. A dedicated
+  `emptyDir` is now mounted at `/var/lib/graphite/log/webapp` for `graphite-web`
+  (base and `--persist`) so the data volume no longer shadows the log directory
+  and CrashLoops on `info.log`. Docs add the node-sizing requirement (8 GiB /
+  4 CPUs per Talos node; Kubernetes advertises host memory while Docker caps the
+  node container), the fresh-sync `graphite-secrets` / ClickHouse startup
+  ordering notes, and troubleshooting for a recreated cluster (destroying the
+  cluster wipes observability, Argo CD, the stack, and ClickHouse data;
+  `deploy-infra` creates only an empty cluster and the stack and platform
+  observability must be redeployed before queries return data). The cluster
+  preflight now fails fast with endpoint/container diagnostics when
+  `kubectl get nodes` cannot reach the Kubernetes API (for example
+  `dial tcp 10.5.0.2:6443: i/o timeout` on WSL2/Docker Desktop, where the
+  Docker-published localhost API port is the reachable endpoint), and docs
+  cover re-exporting/validating kubeconfig with `make kubeconfig` from
+  `talos-observability-stack`.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added
