@@ -53,7 +53,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   ordering notes, and troubleshooting for a recreated cluster (destroying the
   cluster wipes observability, Argo CD, the stack, and ClickHouse data;
   `deploy-infra` creates only an empty cluster and the stack and platform
-  observability must be redeployed before queries return data).
+  observability must be redeployed before queries return data). The cluster
+  preflight now fails fast with endpoint/container diagnostics when
+  `kubectl get nodes` cannot reach the Kubernetes API (for example
+  `dial tcp 10.5.0.2:6443: i/o timeout` on WSL2/Docker Desktop, where the
+  Docker-published localhost API port is the reachable endpoint), and docs
+  cover re-exporting/validating kubeconfig with `make kubeconfig` from
+  `talos-observability-stack`.
 
 ## [0.1.0] - 2026-12-20
 

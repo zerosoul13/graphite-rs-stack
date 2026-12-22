@@ -677,6 +677,17 @@ class KubernetesDriverTests(unittest.TestCase):
         self.assertEqual(1, len(entries))
         self.assertEqual(["get", "nodes", "-o", "json"], entries[0]["args"])
 
+    def test_preflight_rejects_unreachable_api(self) -> None:
+        result = self._run("up", FAKE_KUBECTL_FAIL_MATCH="get nodes")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("Kubernetes API is not reachable", result.stderr)
+        self.assertIn("simulated kubectl failure", result.stderr)
+        self.assertIn("make kubeconfig", result.stderr)
+        self.assertIn("K8S_SKIP_PREFLIGHT=1", result.stderr)
+        entries = self.fake.entries()
+        self.assertEqual(1, len(entries))
+        self.assertEqual(["get", "nodes", "-o", "json"], entries[0]["args"])
+
     def test_preflight_warns_about_terminating_pods(self) -> None:
         pods = json.dumps(
             {
