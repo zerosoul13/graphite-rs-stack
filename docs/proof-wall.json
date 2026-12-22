@@ -40,7 +40,9 @@
       "f494596b7db832002caf4a42b52fe054658b4c64": "2026-12-20T19:49:17Z",
       "4b646ca55150459287f4de63e526b01648c511cc": "2026-12-20T20:30:01Z",
       "f0fc5352cd4d909ab5126725dce00d392063bbe9": "2026-12-20T20:50:17Z",
-      "bc2200eb23840a77c8a46a9eff3384eaa8b566db": "2026-12-21T19:22:28Z"
+      "bc2200eb23840a77c8a46a9eff3384eaa8b566db": "2026-12-21T19:22:28Z",
+      "27e6276e1e3fa0ee350d60125928405cc28f578f": "2026-12-22T16:19:00Z",
+      "8f09afba7fe1658564c8ed9ca5960e4519b44e4a": "2026-12-22T16:23:31Z"
     }
   },
   "oracles": {
@@ -289,11 +291,11 @@
       "id": "api",
       "name": "graphite-api-rs",
       "repo": "zerosoul13/graphite-api-rs",
-      "readme_ref": "bc2200eb23840a77c8a46a9eff3384eaa8b566db",
+      "readme_ref": "8f09afba7fe1658564c8ed9ca5960e4519b44e4a",
       "code_pin": {
         "dockerfile": "docker/graphite-api.Dockerfile",
         "arg": "GRAPHITE_API_REF",
-        "value": "bc2200eb23840a77c8a46a9eff3384eaa8b566db"
+        "value": "8f09afba7fe1658564c8ed9ca5960e4519b44e4a"
       },
       "oracle": "Graphite-web",
       "oracle_display": "Graphite-web",

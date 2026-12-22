@@ -4,9 +4,9 @@
   "component": "graphite-api-rs",
   "commit": "fb6a8463c226a5b96fd2b426fae3833f0836b67e",
   "pin_refresh": {
-    "current_pin": "bc2200eb23840a77c8a46a9eff3384eaa8b566db",
+    "current_pin": "8f09afba7fe1658564c8ed9ca5960e4519b44e4a",
     "status": "not-rerun",
-    "note": "Historical golden re-run at graphite-api-rs fb6a846 (CI run 50661868518); not re-run for bc2200e (BRO-250 pins the release workflow to the moving release-gate tag; no graphite-api-rs binary change). Results below remain the fb6a846 evidence."
+    "note": "Historical golden re-run at graphite-api-rs fb6a846 (CI run 50661868518); not re-run for 8f09afb (commits since the historical run are BRO-215 CI/workflow gates and BRO-220 documentation/proof-scope labeling; no graphite-api-rs binary change). Results below remain the fb6a846 evidence."
   },
   "component_pins": {
     "go-carbon-rs": "15ffb0eee43cff757da46c61ef0bfd30292b1cf2",
