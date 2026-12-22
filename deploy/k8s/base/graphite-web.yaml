@@ -93,6 +93,8 @@ spec:
               readOnly: true
             - name: data
               mountPath: /var/lib/graphite
+            - name: log
+              mountPath: /var/lib/graphite/log/webapp
           readinessProbe:
             httpGet:
               path: /metrics/find?format=json&query=*
@@ -135,4 +137,6 @@ spec:
               - key: dashboard.conf
                 path: dashboard.conf
         - name: data
+          emptyDir: {}
+        - name: log
           emptyDir: {}
