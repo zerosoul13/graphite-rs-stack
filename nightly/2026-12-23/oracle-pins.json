@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-23T14:58:14Z",
+  "manifest": "/home/runner/work/graphite-rs-stack/graphite-rs-stack/oracles/pins.json",
+  "status": "ok",
+  "errors": [],
+  "checks": [
+    {
+      "name": "manifest",
+      "ok": true,
+      "detail": "5 pins, 2 profiles, ADR present"
+    },
+    {
+      "name": "contract section 2.1",
+      "ok": true,
+      "detail": "matches manifest"
+    },
+    {
+      "name": "contract section 2.2",
+      "ok": true,
+      "detail": "matches manifest"
+    },
+    {
+      "name": "matrix",
+      "ok": true,
+      "detail": "matches manifest"
+    },
+    {
+      "name": "target targets/reference-graphite.json",
+      "ok": true,
+      "detail": "oracle metadata matches manifest"
+    },
+    {
+      "name": "target targets/legacy-graphite-api.json",
+      "ok": true,
+      "detail": "oracle metadata matches manifest"
+    },
+    {
+      "name": "target targets/legacy-graphite-api.example.json",
+      "ok": true,
+      "detail": "oracle metadata matches manifest"
+    },
+    {
+      "name": "dockerfile go-carbon",
+      "ok": true,
+      "detail": "version and digest match"
+    },
+    {
+      "name": "dockerfile graphite-web",
+      "ok": true,
+      "detail": "versions and digests match"
+    },
+    {
+      "name": "dockerfile legacy-graphite-api",
+      "ok": true,
+      "detail": "source commit matches"
+    },
+    {
+      "name": "component carbon-relay-rs",
+      "ok": true,
+      "detail": "scripts/build-oracle.sh pins e1c18be (matches carbon-relay-ng)"
+    },
+    {
+      "name": "component go-carbon-rs",
+      "ok": true,
+      "detail": "scripts/build-oracle.sh pins 9a857e8fb988b2ca75d15669d789f617ab014328 (matches go-carbon)"
+    }
+  ],
+  "upstream": [
+    {
+      "pin": "carbon-relay-ng",
+      "upstream": "grafana/carbon-relay-ng",
+      "pinned": "v1.5.22",
+      "latest": "v1.5.22",
+      "pinned_tag_present": true,
+      "status": "pinned",
+      "detail": "latest stable tag is v1.5.22"
+    },
+    {
+      "pin": "go-carbon",
+      "upstream": "go-graphite/go-carbon",
+      "pinned": "v0.19.1",
+      "latest": "v0.19.1",
+      "pinned_tag_present": true,
+      "status": "pinned",
+      "detail": "latest stable tag is v0.19.1"
+    },
+    {
+      "pin": "graphite-web",
+      "upstream": "graphite-project/graphite-web",
+      "pinned": "1.1.10",
+      "latest": "1.1.10",
+      "pinned_tag_present": true,
+      "status": "pinned",
+      "detail": "latest stable tag is 1.1.10"
+    },
+    {
+      "pin": "graphite-api",
+      "upstream": "brutasse/graphite-api",
+      "pinned": "1.1.3",
+      "latest": "1.1.3",
+      "pinned_tag_present": true,
+      "status": "pinned",
+      "detail": "latest stable tag is 1.1.3"
+    },
+    {
+      "pin": "whisper",
+      "upstream": "graphite-project/whisper",
+      "pinned": "1.1.10",
+      "latest": "1.1.10",
+      "pinned_tag_present": true,
+      "status": "pinned",
+      "detail": "latest stable tag is 1.1.10"
+    }
+  ],
+  "upstream_drift": []
+}
