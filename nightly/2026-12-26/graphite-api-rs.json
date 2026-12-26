@@ -1,0 +1,1767 @@
+{
+  "schema": 1,
+  "suite_version": "0.1.0",
+  "generated_at": "2026-12-26T14:17:48Z",
+  "target": {
+    "name": "graphite-api-rs-ci",
+    "description": "graphite-api-rs main + go-carbon-rs main shipped ingest path + ClickHouse",
+    "profile": "graphite-web",
+    "oracles": {
+      "expected": "reference-graphite",
+      "clickhouse": "26.3.78.119"
+    },
+    "capabilities": [
+      "ingest.plaintext",
+      "render",
+      "storage",
+      "tags"
+    ]
+  },
+  "timebase": {
+    "base": 1798287000,
+    "base_iso": "2026-12-26T12:10:00Z",
+    "alignment_seconds": 600,
+    "lookback_seconds": 7200
+  },
+  "execution": {
+    "lifecycle_managed": false,
+    "selected_signals": [
+      "clickhouse-stored-values",
+      "config-invalid",
+      "config-valid",
+      "function-combine",
+      "function-counter",
+      "function-gaps",
+      "function-moving-average",
+      "function-summarize",
+      "function-transforms",
+      "future-clipped",
+      "malformed-lines",
+      "out-of-retention",
+      "pickle-ingest",
+      "plaintext-gauge",
+      "tags-normalization",
+      "timestamp-duplicates"
+    ],
+    "duration_ms": 17207
+  },
+  "summary": {
+    "total": 16,
+    "passed": 13,
+    "failed": 0,
+    "skipped": 3,
+    "errored": 0
+  },
+  "signals": [
+    {
+      "id": "clickhouse-stored-values",
+      "title": "ClickHouse stores the last duplicate value",
+      "status": "passed",
+      "duration_ms": 1003,
+      "observations": [
+        {
+          "id": "stored",
+          "kind": "storage",
+          "status": "passed",
+          "duration_ms": 3,
+          "diffs": [],
+          "expected": {
+            "rows": [
+              [
+                -120,
+                1.25
+              ],
+              [
+                -60,
+                3.75
+              ]
+            ]
+          },
+          "actual": {
+            "rows": [
+              [
+                -120,
+                1.25
+              ],
+              [
+                -60,
+                3.75
+              ]
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "storage",
+        "clickhouse",
+        "duplicates"
+      ]
+    },
+    {
+      "id": "config-invalid",
+      "title": "Invalid go-carbon write strategy is rejected",
+      "status": "skipped",
+      "duration_ms": 0,
+      "observations": [],
+      "tags": [
+        "config",
+        "reject",
+        "reference"
+      ],
+      "reason": "target lacks required capabilities: config.check"
+    },
+    {
+      "id": "config-valid",
+      "title": "Reference go-carbon configuration is accepted",
+      "status": "skipped",
+      "duration_ms": 0,
+      "observations": [],
+      "tags": [
+        "config",
+        "reference"
+      ],
+      "reason": "target lacks required capabilities: config.check"
+    },
+    {
+      "id": "function-combine",
+      "title": "Starter combine functions",
+      "status": "passed",
+      "duration_ms": 1023,
+      "observations": [
+        {
+          "id": "combine",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 23,
+          "diffs": [],
+          "expected": {
+            "order": "exact",
+            "series": [
+              {
+                "name": "sumSeries(gold.function.a,gold.function.b)",
+                "points": [
+                  [
+                    -180,
+                    33
+                  ],
+                  [
+                    -120,
+                    35
+                  ],
+                  [
+                    -60,
+                    37
+                  ],
+                  [
+                    0,
+                    24
+                  ]
+                ]
+              },
+              {
+                "name": "averageSeries(gold.function.a,gold.function.b)",
+                "points": [
+                  [
+                    -180,
+                    16.5
+                  ],
+                  [
+                    -120,
+                    17.5
+                  ],
+                  [
+                    -60,
+                    18.5
+                  ],
+                  [
+                    0,
+                    24
+                  ]
+                ]
+              },
+              {
+                "name": "maxSeries(gold.function.a,gold.function.b)",
+                "points": [
+                  [
+                    -180,
+                    21
+                  ],
+                  [
+                    -120,
+                    22
+                  ],
+                  [
+                    -60,
+                    23
+                  ],
+                  [
+                    0,
+                    24
+                  ]
+                ]
+              },
+              {
+                "name": "diffSeries(gold.function.a,gold.function.b)",
+                "points": [
+                  [
+                    -180,
+                    -9
+                  ],
+                  [
+                    -120,
+                    -9
+                  ],
+                  [
+                    -60,
+                    -9
+                  ],
+                  [
+                    0,
+                    24
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "sumSeries(gold.function.a,gold.function.b)",
+                "points": [
+                  [
+                    -180,
+                    33.0
+                  ],
+                  [
+                    -120,
+                    35.0
+                  ],
+                  [
+                    -60,
+                    37.0
+                  ],
+                  [
+                    0,
+                    24.0
+                  ]
+                ],
+                "tags": {
+                  "aggregatedBy": "sum",
+                  "name": "sumSeries(gold.function.a,gold.function.b)"
+                }
+              },
+              {
+                "name": "averageSeries(gold.function.a,gold.function.b)",
+                "points": [
+                  [
+                    -180,
+                    16.5
+                  ],
+                  [
+                    -120,
+                    17.5
+                  ],
+                  [
+                    -60,
+                    18.5
+                  ],
+                  [
+                    0,
+                    24.0
+                  ]
+                ],
+                "tags": {
+                  "aggregatedBy": "average",
+                  "name": "averageSeries(gold.function.a,gold.function.b)"
+                }
+              },
+              {
+                "name": "maxSeries(gold.function.a,gold.function.b)",
+                "points": [
+                  [
+                    -180,
+                    21.0
+                  ],
+                  [
+                    -120,
+                    22.0
+                  ],
+                  [
+                    -60,
+                    23.0
+                  ],
+                  [
+                    0,
+                    24.0
+                  ]
+                ],
+                "tags": {
+                  "aggregatedBy": "max",
+                  "name": "maxSeries(gold.function.a,gold.function.b)"
+                }
+              },
+              {
+                "name": "diffSeries(gold.function.a,gold.function.b)",
+                "points": [
+                  [
+                    -180,
+                    -9.0
+                  ],
+                  [
+                    -120,
+                    -9.0
+                  ],
+                  [
+                    -60,
+                    -9.0
+                  ],
+                  [
+                    0,
+                    24.0
+                  ]
+                ],
+                "tags": {
+                  "aggregatedBy": "diff",
+                  "name": "diffSeries(gold.function.a,gold.function.b)"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "functions",
+        "combine"
+      ]
+    },
+    {
+      "id": "function-counter",
+      "title": "Counter derivative and reset handling",
+      "status": "passed",
+      "duration_ms": 1007,
+      "observations": [
+        {
+          "id": "derivative",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 7,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "nonNegativeDerivative(gold.function.counter)",
+                "points": [
+                  [
+                    -240,
+                    null
+                  ],
+                  [
+                    -180,
+                    10
+                  ],
+                  [
+                    -120,
+                    null
+                  ],
+                  [
+                    -60,
+                    15
+                  ],
+                  [
+                    0,
+                    10
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "nonNegativeDerivative(gold.function.counter)",
+                "points": [
+                  [
+                    -240,
+                    null
+                  ],
+                  [
+                    -180,
+                    10.0
+                  ],
+                  [
+                    -120,
+                    null
+                  ],
+                  [
+                    -60,
+                    15.0
+                  ],
+                  [
+                    0,
+                    10.0
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.function.counter",
+                  "nonNegativeDerivative": "1"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "counter",
+        "functions"
+      ]
+    },
+    {
+      "id": "function-gaps",
+      "title": "Starter gap-filling functions",
+      "status": "passed",
+      "duration_ms": 1010,
+      "observations": [
+        {
+          "id": "gaps",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 9,
+          "diffs": [],
+          "expected": {
+            "order": "exact",
+            "series": [
+              {
+                "name": "keepLastValue(gold.function.gaps)",
+                "points": [
+                  [
+                    -240,
+                    10
+                  ],
+                  [
+                    -180,
+                    10
+                  ],
+                  [
+                    -120,
+                    20
+                  ],
+                  [
+                    -60,
+                    20
+                  ],
+                  [
+                    0,
+                    30
+                  ]
+                ]
+              },
+              {
+                "name": "transformNull(gold.function.gaps,-1)",
+                "points": [
+                  [
+                    -240,
+                    10
+                  ],
+                  [
+                    -180,
+                    -1
+                  ],
+                  [
+                    -120,
+                    20
+                  ],
+                  [
+                    -60,
+                    -1
+                  ],
+                  [
+                    0,
+                    30
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "keepLastValue(gold.function.gaps)",
+                "points": [
+                  [
+                    -240,
+                    10.0
+                  ],
+                  [
+                    -180,
+                    10.0
+                  ],
+                  [
+                    -120,
+                    20.0
+                  ],
+                  [
+                    -60,
+                    20.0
+                  ],
+                  [
+                    0,
+                    30.0
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.function.gaps"
+                }
+              },
+              {
+                "name": "transformNull(gold.function.gaps,-1)",
+                "points": [
+                  [
+                    -240,
+                    10.0
+                  ],
+                  [
+                    -180,
+                    -1.0
+                  ],
+                  [
+                    -120,
+                    20.0
+                  ],
+                  [
+                    -60,
+                    -1.0
+                  ],
+                  [
+                    0,
+                    30.0
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.function.gaps",
+                  "transformNull": "-1.0"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "functions",
+        "gaps"
+      ]
+    },
+    {
+      "id": "function-moving-average",
+      "title": "Moving average over a two-point window",
+      "status": "passed",
+      "duration_ms": 1035,
+      "observations": [
+        {
+          "id": "moving",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 35,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "movingAverage(gold.moving.counter,2)",
+                "points": [
+                  [
+                    -240,
+                    100
+                  ],
+                  [
+                    -180,
+                    105
+                  ],
+                  [
+                    -120,
+                    107.5
+                  ],
+                  [
+                    -60,
+                    112.5
+                  ],
+                  [
+                    0,
+                    125
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "movingAverage(gold.moving.counter,2)",
+                "points": [
+                  [
+                    -240,
+                    100.0
+                  ],
+                  [
+                    -180,
+                    105.0
+                  ],
+                  [
+                    -120,
+                    107.5
+                  ],
+                  [
+                    -60,
+                    112.5
+                  ],
+                  [
+                    0,
+                    125.0
+                  ]
+                ],
+                "tags": {
+                  "movingAverage": "2",
+                  "name": "gold.moving.counter"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "functions",
+        "moving-average"
+      ]
+    },
+    {
+      "id": "function-summarize",
+      "title": "Summarize into aligned two-minute buckets",
+      "status": "passed",
+      "duration_ms": 1007,
+      "observations": [
+        {
+          "id": "summarize",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 6,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "summarize(gold.summarize.counter, \"2min\", \"sum\")",
+                "points": [
+                  [
+                    -240,
+                    210
+                  ],
+                  [
+                    -120,
+                    225
+                  ],
+                  [
+                    0,
+                    130
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "summarize(gold.summarize.counter, \"2min\", \"sum\")",
+                "points": [
+                  [
+                    -240,
+                    210.0
+                  ],
+                  [
+                    -120,
+                    225.0
+                  ],
+                  [
+                    0,
+                    130.0
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.summarize.counter",
+                  "summarize": "2min",
+                  "summarizeFunction": "sum"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "functions",
+        "summarize"
+      ]
+    },
+    {
+      "id": "function-transforms",
+      "title": "Starter value and alias transforms",
+      "status": "passed",
+      "duration_ms": 1014,
+      "observations": [
+        {
+          "id": "transforms",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 14,
+          "diffs": [],
+          "expected": {
+            "order": "exact",
+            "series": [
+              {
+                "name": "scale(gold.function.gauge,2)",
+                "points": [
+                  [
+                    -180,
+                    20
+                  ],
+                  [
+                    -120,
+                    40
+                  ],
+                  [
+                    -60,
+                    60
+                  ],
+                  [
+                    0,
+                    80
+                  ]
+                ]
+              },
+              {
+                "name": "offset(gold.function.gauge,5)",
+                "points": [
+                  [
+                    -180,
+                    15
+                  ],
+                  [
+                    -120,
+                    25
+                  ],
+                  [
+                    -60,
+                    35
+                  ],
+                  [
+                    0,
+                    45
+                  ]
+                ]
+              },
+              {
+                "name": "gold",
+                "points": [
+                  [
+                    -180,
+                    10
+                  ],
+                  [
+                    -120,
+                    20
+                  ],
+                  [
+                    -60,
+                    30
+                  ],
+                  [
+                    0,
+                    40
+                  ]
+                ]
+              },
+              {
+                "name": "function",
+                "points": [
+                  [
+                    -180,
+                    10
+                  ],
+                  [
+                    -120,
+                    20
+                  ],
+                  [
+                    -60,
+                    30
+                  ],
+                  [
+                    0,
+                    40
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "scale(gold.function.gauge,2)",
+                "points": [
+                  [
+                    -180,
+                    20.0
+                  ],
+                  [
+                    -120,
+                    40.0
+                  ],
+                  [
+                    -60,
+                    60.0
+                  ],
+                  [
+                    0,
+                    80.0
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.function.gauge",
+                  "scale": "2.0"
+                }
+              },
+              {
+                "name": "offset(gold.function.gauge,5)",
+                "points": [
+                  [
+                    -180,
+                    15.0
+                  ],
+                  [
+                    -120,
+                    25.0
+                  ],
+                  [
+                    -60,
+                    35.0
+                  ],
+                  [
+                    0,
+                    45.0
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.function.gauge",
+                  "offset": "5.0"
+                }
+              },
+              {
+                "name": "gold",
+                "points": [
+                  [
+                    -180,
+                    10.0
+                  ],
+                  [
+                    -120,
+                    20.0
+                  ],
+                  [
+                    -60,
+                    30.0
+                  ],
+                  [
+                    0,
+                    40.0
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.function.gauge"
+                }
+              },
+              {
+                "name": "function",
+                "points": [
+                  [
+                    -180,
+                    10.0
+                  ],
+                  [
+                    -120,
+                    20.0
+                  ],
+                  [
+                    -60,
+                    30.0
+                  ],
+                  [
+                    0,
+                    40.0
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.function.gauge"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "functions",
+        "transforms"
+      ]
+    },
+    {
+      "id": "future-clipped",
+      "title": "Future points are not visible through render queries",
+      "status": "passed",
+      "duration_ms": 2008,
+      "observations": [
+        {
+          "id": "recent",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 7,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.future.gauge",
+                "points": [
+                  [
+                    -60,
+                    5
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.future.gauge",
+                "points": [
+                  [
+                    -60,
+                    5.0
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.future.gauge"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "future-window",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 0,
+          "diffs": [],
+          "expected": {
+            "series": []
+          },
+          "actual": {
+            "status": 200,
+            "series": []
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "future",
+        "query"
+      ]
+    },
+    {
+      "id": "malformed-lines",
+      "title": "Malformed plaintext lines are dropped individually",
+      "status": "passed",
+      "duration_ms": 1020,
+      "observations": [
+        {
+          "id": "valid-series",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 7,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.malformed.valid",
+                "points": [
+                  [
+                    -180,
+                    1
+                  ],
+                  [
+                    -120,
+                    null
+                  ],
+                  [
+                    -60,
+                    3
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.malformed.valid",
+                "points": [
+                  [
+                    -180,
+                    1.0
+                  ],
+                  [
+                    -120,
+                    null
+                  ],
+                  [
+                    -60,
+                    3.0
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.malformed.valid"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "bad-value-series",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 3,
+          "diffs": [],
+          "expected": {
+            "series": []
+          },
+          "actual": {
+            "status": 200,
+            "series": []
+          }
+        },
+        {
+          "id": "bad-timestamp-series",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 3,
+          "diffs": [],
+          "expected": {
+            "series": []
+          },
+          "actual": {
+            "status": 200,
+            "series": []
+          }
+        },
+        {
+          "id": "fractional-timestamp-series",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 5,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.malformed.floatts",
+                "points": [
+                  [
+                    -60,
+                    5
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.malformed.floatts",
+                "points": [
+                  [
+                    -60,
+                    5.0
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.malformed.floatts"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "reject",
+        "malformed",
+        "fractional-timestamp"
+      ]
+    },
+    {
+      "id": "out-of-retention",
+      "title": "Out-of-retention writes do not replace stored samples",
+      "status": "passed",
+      "duration_ms": 4007,
+      "observations": [
+        {
+          "id": "recent",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 6,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.retention.survivor",
+                "points": [
+                  [
+                    -120,
+                    9
+                  ],
+                  [
+                    -60,
+                    7
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.retention.survivor",
+                "points": [
+                  [
+                    -120,
+                    9.0
+                  ],
+                  [
+                    -60,
+                    7.0
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.retention.survivor"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "old-window",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 0,
+          "diffs": [],
+          "expected": {
+            "series": []
+          },
+          "actual": {
+            "status": 200,
+            "series": []
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "retention"
+      ]
+    },
+    {
+      "id": "pickle-ingest",
+      "title": "Pickle protocol 2 ingestion and latest duplicate",
+      "status": "skipped",
+      "duration_ms": 0,
+      "observations": [],
+      "tags": [
+        "ingest",
+        "pickle",
+        "gauge",
+        "duplicates"
+      ],
+      "reason": "target lacks required capabilities: ingest.pickle"
+    },
+    {
+      "id": "plaintext-gauge",
+      "title": "Plaintext gauge ingestion and query windows",
+      "status": "passed",
+      "duration_ms": 1018,
+      "observations": [
+        {
+          "id": "window",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 7,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.plain.gauge",
+                "points": [
+                  [
+                    -240,
+                    15
+                  ],
+                  [
+                    -180,
+                    10
+                  ],
+                  [
+                    -120,
+                    20
+                  ],
+                  [
+                    -60,
+                    30
+                  ],
+                  [
+                    0,
+                    40
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.plain.gauge",
+                "points": [
+                  [
+                    -240,
+                    15.0
+                  ],
+                  [
+                    -180,
+                    10.0
+                  ],
+                  [
+                    -120,
+                    20.0
+                  ],
+                  [
+                    -60,
+                    30.0
+                  ],
+                  [
+                    0,
+                    40.0
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.plain.gauge"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "start-boundary",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 5,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.plain.gauge",
+                "points": [
+                  [
+                    -180,
+                    10
+                  ],
+                  [
+                    -120,
+                    20
+                  ],
+                  [
+                    -60,
+                    30
+                  ],
+                  [
+                    0,
+                    40
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.plain.gauge",
+                "points": [
+                  [
+                    -180,
+                    10.0
+                  ],
+                  [
+                    -120,
+                    20.0
+                  ],
+                  [
+                    -60,
+                    30.0
+                  ],
+                  [
+                    0,
+                    40.0
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.plain.gauge"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "trailing-gap",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 5,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.plain.gauge",
+                "points": [
+                  [
+                    -240,
+                    15
+                  ],
+                  [
+                    -180,
+                    10
+                  ],
+                  [
+                    -120,
+                    20
+                  ],
+                  [
+                    -60,
+                    30
+                  ],
+                  [
+                    0,
+                    40
+                  ],
+                  [
+                    60,
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.plain.gauge",
+                "points": [
+                  [
+                    -240,
+                    15.0
+                  ],
+                  [
+                    -180,
+                    10.0
+                  ],
+                  [
+                    -120,
+                    20.0
+                  ],
+                  [
+                    -60,
+                    30.0
+                  ],
+                  [
+                    0,
+                    40.0
+                  ],
+                  [
+                    60,
+                    null
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.plain.gauge"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "gauge",
+        "query"
+      ]
+    },
+    {
+      "id": "tags-normalization",
+      "title": "Tagged series canonicalization and seriesByTag",
+      "status": "passed",
+      "duration_ms": 1021,
+      "observations": [
+        {
+          "id": "by-tag",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 7,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.tagged.cpu;host=web1;region=us",
+                "tags": {
+                  "host": "web1",
+                  "region": "us",
+                  "name": "gold.tagged.cpu"
+                },
+                "points": [
+                  [
+                    -120,
+                    10
+                  ],
+                  [
+                    -60,
+                    12
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.tagged.cpu;host=web1;region=us",
+                "points": [
+                  [
+                    -120,
+                    10.0
+                  ],
+                  [
+                    -60,
+                    12.0
+                  ]
+                ],
+                "tags": {
+                  "host": "web1",
+                  "name": "gold.tagged.cpu",
+                  "region": "us"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "all-tagged",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 5,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.tagged.cpu;host=web1;region=us",
+                "tags": {
+                  "host": "web1",
+                  "region": "us",
+                  "name": "gold.tagged.cpu"
+                },
+                "points": [
+                  [
+                    -120,
+                    10
+                  ],
+                  [
+                    -60,
+                    12
+                  ]
+                ]
+              },
+              {
+                "name": "gold.tagged.cpu;host=web2;region=us",
+                "tags": {
+                  "host": "web2",
+                  "region": "us",
+                  "name": "gold.tagged.cpu"
+                },
+                "points": [
+                  [
+                    -120,
+                    20
+                  ],
+                  [
+                    -60,
+                    22
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.tagged.cpu;host=web1;region=us",
+                "points": [
+                  [
+                    -120,
+                    10.0
+                  ],
+                  [
+                    -60,
+                    12.0
+                  ]
+                ],
+                "tags": {
+                  "host": "web1",
+                  "name": "gold.tagged.cpu",
+                  "region": "us"
+                }
+              },
+              {
+                "name": "gold.tagged.cpu;host=web2;region=us",
+                "points": [
+                  [
+                    -120,
+                    20.0
+                  ],
+                  [
+                    -60,
+                    22.0
+                  ]
+                ],
+                "tags": {
+                  "host": "web2",
+                  "name": "gold.tagged.cpu",
+                  "region": "us"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "direct",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 5,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.tagged.cpu;host=web1;region=us",
+                "tags": {
+                  "host": "web1",
+                  "region": "us",
+                  "name": "gold.tagged.cpu"
+                },
+                "points": [
+                  [
+                    -120,
+                    10
+                  ],
+                  [
+                    -60,
+                    12
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.tagged.cpu;host=web1;region=us",
+                "points": [
+                  [
+                    -120,
+                    10.0
+                  ],
+                  [
+                    -60,
+                    12.0
+                  ]
+                ],
+                "tags": {
+                  "host": "web1",
+                  "name": "gold.tagged.cpu",
+                  "region": "us"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "invalid-series",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 2,
+          "diffs": [],
+          "expected": {
+            "series": []
+          },
+          "actual": {
+            "status": 200,
+            "series": []
+          }
+        }
+      ],
+      "profiles": [
+        "graphite-web"
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "tags",
+        "graphite-web"
+      ]
+    },
+    {
+      "id": "timestamp-duplicates",
+      "title": "Out-of-order and duplicate timestamps",
+      "status": "passed",
+      "duration_ms": 1008,
+      "observations": [
+        {
+          "id": "duplicates-window",
+          "kind": "render",
+          "status": "passed",
+          "duration_ms": 7,
+          "diffs": [],
+          "expected": {
+            "series": [
+              {
+                "name": "gold.dups.gauge",
+                "points": [
+                  [
+                    -180,
+                    20
+                  ],
+                  [
+                    -120,
+                    30
+                  ],
+                  [
+                    -60,
+                    null
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ]
+              }
+            ]
+          },
+          "actual": {
+            "status": 200,
+            "series": [
+              {
+                "name": "gold.dups.gauge",
+                "points": [
+                  [
+                    -180,
+                    20.0
+                  ],
+                  [
+                    -120,
+                    30.0
+                  ],
+                  [
+                    -60,
+                    null
+                  ],
+                  [
+                    0,
+                    null
+                  ]
+                ],
+                "tags": {
+                  "name": "gold.dups.gauge"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "ingest",
+        "plaintext",
+        "ordering",
+        "duplicates"
+      ]
+    }
+  ],
+  "exit_code": 0
+}

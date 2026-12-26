@@ -1,0 +1,18 @@
+[ok] manifest: 5 pins, 2 profiles, ADR present
+[ok] contract section 2.1: matches manifest
+[ok] contract section 2.2: matches manifest
+[ok] matrix: matches manifest
+[ok] target targets/reference-graphite.json: oracle metadata matches manifest
+[ok] target targets/legacy-graphite-api.json: oracle metadata matches manifest
+[ok] target targets/legacy-graphite-api.example.json: oracle metadata matches manifest
+[ok] dockerfile go-carbon: version and digest match
+[ok] dockerfile graphite-web: versions and digests match
+[ok] dockerfile legacy-graphite-api: source commit matches
+[ok] component carbon-relay-rs: scripts/build-oracle.sh pins e1c18be (matches carbon-relay-ng)
+[ok] component go-carbon-rs: scripts/build-oracle.sh pins 9a857e8fb988b2ca75d15669d789f617ab014328 (matches go-carbon)
+[upstream] carbon-relay-ng: pinned - latest stable tag is v1.5.22
+[upstream] go-carbon: pinned - latest stable tag is v0.19.1
+[upstream] graphite-web: pinned - latest stable tag is 1.1.10
+[upstream] graphite-api: pinned - latest stable tag is 1.1.3
+[upstream] whisper: pinned - latest stable tag is 1.1.10
+oracle pin check ok; 0 upstream drift item(s)
