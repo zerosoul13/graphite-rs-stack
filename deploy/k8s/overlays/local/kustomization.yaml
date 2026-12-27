@@ -107,7 +107,7 @@ replacements:
 images:
   - name: ghcr.io/zerosoul13/go-carbon-rs
     newName: ghcr.io/zerosoul13/go-carbon-rs
-    digest: sha256:c82e7ec4ab5ec845f45ae73547790ffe6c6bfb55713ac0ecfd4297526b76fc44
+    digest: sha256:415491bfc2a7d9d8dbc035d687520137fb228d7351c5f22398df040b7d1f4859
   - name: ghcr.io/zerosoul13/graphite-api-rs
     newName: ghcr.io/zerosoul13/graphite-api-rs
     digest: sha256:da7c38f80f9f045e0bae071a15923269d3b3ac7716b6ef0f78d5dd3143cbc279
