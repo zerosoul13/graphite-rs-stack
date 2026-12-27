@@ -109,6 +109,40 @@ the component status banner, README compatibility matrix and gap sections
 verbatim (linked back to the README matrix), so a release cannot advertise more
 than its proof.
 
+## PR-time component gate (BRO-233)
+
+The release gate above proves a component **at tag time**. The pre-merge gap is
+closed by [`.github/workflows/component-conformance.yml`](../.github/workflows/component-conformance.yml),
+a second reusable workflow that component PR CI calls with the PR head commit.
+It has two jobs, which are the check names branch protection must require:
+
+| Check | What it proves |
+| --- | --- |
+| `stack-conformance` | The full Compose stack is built with the component's `*_REF` build arg overridden to the PR head SHA (`GO_CARBON_RS_REF` for `ingest`, `GRAPHITE_API_REF` for `graphite-api`), brought up, readied, seeded and verified, then `python3 -m conformance run --target targets/graphite-rs-stack.json --no-lifecycle` must pass. The job also asserts the resolved Compose config carries the PR head SHA, so a silently ignored override cannot go green. |
+| `proof-freshness` | `proof_freshness.py` checks the component's README proof wall against evidence (with the PR base ref for the behaviour-drift check), then the shared Lean contract model builds, and for `graphite-api-rs` its component Lean model builds too. |
+
+Caller shape (`go-carbon-rs` and `graphite-api-rs` `ci.yml`):
+
+```yaml
+stack-conformance:
+  uses: zerosoul13/graphite-rs-stack/.github/workflows/component-conformance.yml@main
+  with:
+    component: go-carbon-rs
+    ref: ${{ github.event.pull_request.head.sha || github.sha }}
+    base-ref: ${{ github.event.pull_request.base.ref }}
+```
+
+Because the caller job id is `stack-conformance` and the reusable job is also
+named `stack-conformance`, the required status check context is
+`stack-conformance / stack-conformance` (likewise `stack-conformance /
+proof-freshness`). Nothing here publishes: no tokens beyond `contents: read`.
+
+Known limits: the stack Dockerfiles `git clone` the component, so `ref` must be
+fetchable from GitHub (same-repository PR branches and pushes; fork PR heads are
+not). `carbon-relay-rs` is not wired yet (follow-up). Callers float on `@main`
+by design for PR-time feedback; the tag-time gate keeps its stricter
+`release-gate` pinning.
+
 ## Release procedure
 
 ### Component release (`carbon-relay-rs`, `go-carbon-rs`, `graphite-api-rs`)

@@ -1,0 +1,222 @@
+name: component PR conformance gate
+
+# Reusable PR-time gate for component repositories (BRO-233, Sequencing B).
+# Callers: zerosoul13/{go-carbon-rs,graphite-api-rs} on pull_request / push.
+#
+# The release gate (component-release.yml) already proves a component at tag
+# time. This workflow closes the pre-merge hole: it builds the full Compose
+# stack with the component swapped for the PR head commit, runs the stack's
+# authoritative golden-signal conformance against it, and re-checks the
+# component's proof-freshness wall and the Lean build. No publish happens here.
+#
+# Callers pass the PR head commit explicitly and require the job names
+# `stack-conformance` and `proof-freshness` in branch protection:
+#   jobs:
+#     stack-conformance:
+#       uses: zerosoul13/graphite-rs-stack/.github/workflows/component-conformance.yml@main
+#       with:
+#         component: go-carbon-rs
+#         ref: ${{ github.event.pull_request.head.sha || github.sha }}
+#         base-ref: ${{ github.event.pull_request.base.ref }}
+#
+# Limitation: the stack Dockerfiles `git clone` the component and check out
+# `ref`, so `ref` must be fetchable from github.com/zerosoul13/<component>
+# (same-repository PR branches and pushes to main; fork PR heads are not).
+
+on:
+  workflow_call:
+    inputs:
+      component:
+        description: Component repository under test (go-carbon-rs or graphite-api-rs)
+        required: true
+        type: string
+      ref:
+        description: Component commit to prove (PR head SHA)
+        required: true
+        type: string
+      stack-ref:
+        description: graphite-rs-stack ref holding the Compose stack and conformance suite
+        required: false
+        default: main
+        type: string
+      base-ref:
+        description: Base branch of the PR, for the proof-freshness behaviour-drift check
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  stack-conformance:
+    name: stack-conformance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      COMPONENT: ${{ inputs.component }}
+      COMPONENT_REF: ${{ inputs.ref }}
+      STACK_DIR: ${{ github.workspace }}/stack
+      CLICKHOUSE_USER: brownfield
+      CLICKHOUSE_PASSWORD: brownfield-demo
+      CLICKHOUSE_DATABASE: graphite
+    steps:
+      - name: Validate inputs
+        run: |
+          set -euo pipefail
+          case "$COMPONENT" in
+            go-carbon-rs|graphite-api-rs) ;;
+            *) echo "unsupported component: $COMPONENT" >&2; exit 1 ;;
+          esac
+          if ! printf '%s' "$COMPONENT_REF" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "ref must be a 40-hex commit SHA, got: $COMPONENT_REF" >&2
+            exit 1
+          fi
+
+      - name: Check out graphite-rs-stack
+        uses: actions/checkout@v4
+        with:
+          repository: zerosoul13/graphite-rs-stack
+          ref: ${{ inputs.stack-ref }}
+          path: stack
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare artifact directory
+        run: mkdir -p "$GITHUB_WORKSPACE/artifacts"
+
+      - name: Override the stack build to the component PR head
+        working-directory: stack
+        run: |
+          set -euo pipefail
+          # The stack Dockerfiles clone the component and `git checkout --detach`
+          # the ARG ref; override only the ARG for the component under test.
+          case "$COMPONENT" in
+            go-carbon-rs) service=ingest;       arg=GO_CARBON_RS_REF ;;
+            graphite-api-rs) service=graphite-api; arg=GRAPHITE_API_REF ;;
+          esac
+          cat > compose.pr-override.yaml <<EOF
+          services:
+            ${service}:
+              build:
+                args:
+                  ${arg}: ${COMPONENT_REF}
+          EOF
+          cat compose.pr-override.yaml
+
+      - name: Build and start the Compose stack with the component at the PR head
+        working-directory: stack
+        run: |
+          set -euo pipefail
+          docker compose -f compose.yaml -f compose.pr-override.yaml up -d --build
+          python3 scripts/ready.py
+          python3 scripts/seed.py
+          ./scripts/verify.sh
+
+      - name: Prove the component image was built from the PR head
+        working-directory: stack
+        run: |
+          set -euo pipefail
+          # Guard against a silent no-op override: the resolved build arg must
+          # carry the PR head SHA for the component under test.
+          docker compose -f compose.yaml -f compose.pr-override.yaml config \
+            | tee "$GITHUB_WORKSPACE/artifacts/compose-resolved.yaml" \
+            | grep -q "$COMPONENT_REF"
+
+      - name: Golden-signal conformance
+        working-directory: stack
+        run: |
+          set -euo pipefail
+          python3 -m conformance run \
+            --target targets/graphite-rs-stack.json \
+            --no-lifecycle \
+            --report "$GITHUB_WORKSPACE/artifacts/graphite-rs-stack.json" \
+            | tee "$GITHUB_WORKSPACE/artifacts/conformance.log"
+
+      - name: Collect diagnostics
+        if: always()
+        working-directory: stack
+        run: |
+          docker compose -f compose.yaml -f compose.pr-override.yaml ps -a > "$GITHUB_WORKSPACE/artifacts/compose-ps.txt" 2>&1 || true
+          docker compose -f compose.yaml -f compose.pr-override.yaml logs --no-color --timestamps --tail=2000 > "$GITHUB_WORKSPACE/artifacts/container-logs.txt" 2>&1 || true
+
+      - name: Stop the Compose stack
+        if: always()
+        working-directory: stack
+        run: docker compose -f compose.yaml -f compose.pr-override.yaml down -v --remove-orphans || true
+
+      - name: Upload conformance reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stack-conformance-${{ inputs.component }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 30
+
+  proof-freshness:
+    name: proof-freshness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      COMPONENT: ${{ inputs.component }}
+      BASE_REF: ${{ inputs.base-ref }}
+    steps:
+      - name: Resolve proof-wall component id
+        id: wall
+        run: |
+          set -euo pipefail
+          case "$COMPONENT" in
+            go-carbon-rs) id=cache ;;
+            graphite-api-rs) id=api ;;
+            *) echo "unsupported component: $COMPONENT" >&2; exit 1 ;;
+          esac
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Check out component at the PR head
+        uses: actions/checkout@v4
+        with:
+          repository: zerosoul13/${{ inputs.component }}
+          ref: ${{ inputs.ref }}
+          path: component
+          fetch-depth: 0
+
+      - name: Check out graphite-rs-stack
+        uses: actions/checkout@v4
+        with:
+          repository: zerosoul13/graphite-rs-stack
+          ref: ${{ inputs.stack-ref }}
+          path: stack
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install elan (Lean 4)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          bash "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: README proof wall matches evidence
+        run: |
+          set -euo pipefail
+          args="--stack-dir stack --component ${{ steps.wall.outputs.id }} --component-dir ${{ steps.wall.outputs.id }}=component --offline"
+          if [ -n "${BASE_REF:-}" ]; then
+            git -C component fetch --no-tags --quiet origin "refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+            args="$args --base-ref origin/${BASE_REF}"
+          fi
+          python3 stack/scripts/proof_freshness.py $args
+
+      - name: Lean proofs build and proof manifest (shared contract model)
+        run: |
+          set -euo pipefail
+          python3 stack/scripts/setup_refinement_toolchain.py --lean-only
+          python3 stack/scripts/proof_freshness.py --stack-dir stack --lean-only --require-lean-build
+
+      - name: Lean proofs build (graphite-api-rs component model)
+        if: inputs.component == 'graphite-api-rs'
+        working-directory: component/proofs/lean
+        run: lake build
