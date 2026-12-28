@@ -1,0 +1,3 @@
+[ok] carbon-relay-rs: docker/carbon-relay.Dockerfile: CARBON_RELAY_REF=a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd matches reviewed main (a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd)
+[FAIL] go-carbon-rs: stale pin: docker/go-carbon-rs.Dockerfile:GO_CARBON_RS_REF=983c06069ed29cb71c192da774fb7284d7db83ce is 1 commit(s) behind reviewed main (ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a); update the pin to ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a and refresh the proof wall
+[FAIL] graphite-api-rs: stale pin: docker/graphite-api.Dockerfile:GRAPHITE_API_REF=038621ecb93727bb2bc25cde72d809fa2088847e is 2 commit(s) behind reviewed main (dcb1a59cfb309b554d9d3e5c85ce3467f2646f95); update the pin to dcb1a59cfb309b554d9d3e5c85ce3467f2646f95 and refresh the proof wall
