@@ -1,11 +1,11 @@
 # Nightly parity & conformance drift watch — 2026-12-28
 
-- Overall: **regression**
+- Overall: **pass**
 - Regression: **no**
-- Pin mismatch: **yes**
+- Pin mismatch: **no**
 - Upstream drift: **no**
-- Workflow run: https://github.com/zerosoul13/graphite-rs-stack/actions/runs/52215055511
-- Commit: `67cdfe59673f140289945a4bc1bb60c303bb524d`
+- Workflow run: https://github.com/zerosoul13/graphite-rs-stack/actions/runs/52222630473
+- Commit: `1faf801a88b965eaa7dceff8e88fb069e9ad2946`
 
 | Check | Status | Summary |
 | --- | --- | --- |
@@ -16,16 +16,12 @@
 | `go-carbon-parity` | passed | 11/11 in-contract, 0 unexpected |
 | `carbon-relay-parity` | passed | exit 0 |
 | `oracle-pins` | passed | errors=0, checks=12, upstream drift=0 |
-| `component-pins` | failed | errors=2, checks=3; go-carbon-rs: stale pin: docker/go-carbon-rs.Dockerfile:GO_CARBON_RS_REF=983c06069ed29cb71c192da774fb7284d7db83ce is 1 commit(s) behind reviewed main (ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a); upd... |
+| `component-pins` | passed | errors=0, checks=3 |
 | `adversarial` | passed | checked=234, unexpected=0, tracked=27, deliberate=1 |
 
 ## Details
 
-### Component pin freshness (reviewed component mains) — FAILED
-
-- Error: `go-carbon-rs: stale pin: docker/go-carbon-rs.Dockerfile:GO_CARBON_RS_REF=983c06069ed29cb71c192da774fb7284d7db83ce is 1 commit(s) behind reviewed main (ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a); update the pin to ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a and refresh the proof wall; graphite-api-rs: stale pin: docker/graphite-api.Dockerfile:GRAPHITE_API_REF=038621ecb93727bb2bc25cde72d809fa2088847e is 2 commit(s) behind reviewed main (dcb1a59cfb309b554d9d3e5c85ce3467f2646f95); update the pin to dcb1a59cfb309b554d9d3e5c85ce3467f2646f95 and refresh the proof wall`
-- go-carbon-rs: stale pin: docker/go-carbon-rs.Dockerfile:GO_CARBON_RS_REF=983c06069ed29cb71c192da774fb7284d7db83ce is 1 commit(s) behind reviewed main (ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a); update the pin to ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a and refresh the proof wall
-- graphite-api-rs: stale pin: docker/graphite-api.Dockerfile:GRAPHITE_API_REF=038621ecb93727bb2bc25cde72d809fa2088847e is 2 commit(s) behind reviewed main (dcb1a59cfb309b554d9d3e5c85ce3467f2646f95); update the pin to dcb1a59cfb309b554d9d3e5c85ce3467f2646f95 and refresh the proof wall
+All scheduled conformance and oracle parity checks passed.
 
 ## Report history and artifacts
 

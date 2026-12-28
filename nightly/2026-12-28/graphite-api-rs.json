@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "suite_version": "0.1.0",
-  "generated_at": "2026-12-28T03:14:07Z",
+  "generated_at": "2026-12-28T04:16:13Z",
   "target": {
     "name": "graphite-api-rs-ci",
     "description": "graphite-api-rs main + go-carbon-rs main shipped ingest path + ClickHouse",
@@ -18,8 +18,8 @@
     ]
   },
   "timebase": {
-    "base": 1798420200,
-    "base_iso": "2026-12-28T01:10:00Z",
+    "base": 1798423800,
+    "base_iso": "2026-12-28T02:10:00Z",
     "alignment_seconds": 600,
     "lookback_seconds": 7200
   },
@@ -43,7 +43,7 @@
       "tags-normalization",
       "timestamp-duplicates"
     ],
-    "duration_ms": 17221
+    "duration_ms": 17207
   },
   "summary": {
     "total": 16,
@@ -128,13 +128,13 @@
       "id": "function-combine",
       "title": "Starter combine functions",
       "status": "passed",
-      "duration_ms": 1025,
+      "duration_ms": 1023,
       "observations": [
         {
           "id": "combine",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 24,
+          "duration_ms": 23,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -427,7 +427,7 @@
       "id": "function-gaps",
       "title": "Starter gap-filling functions",
       "status": "passed",
-      "duration_ms": 1011,
+      "duration_ms": 1010,
       "observations": [
         {
           "id": "gaps",
@@ -649,7 +649,7 @@
       "id": "function-summarize",
       "title": "Summarize into aligned two-minute buckets",
       "status": "passed",
-      "duration_ms": 1007,
+      "duration_ms": 1008,
       "observations": [
         {
           "id": "summarize",
@@ -718,7 +718,7 @@
       "id": "function-transforms",
       "title": "Starter value and alias transforms",
       "status": "passed",
-      "duration_ms": 1016,
+      "duration_ms": 1015,
       "observations": [
         {
           "id": "transforms",
@@ -931,13 +931,13 @@
       "id": "future-clipped",
       "title": "Future points are not visible through render queries",
       "status": "passed",
-      "duration_ms": 2018,
+      "duration_ms": 2009,
       "observations": [
         {
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 16,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1004,7 +1004,7 @@
       "id": "malformed-lines",
       "title": "Malformed plaintext lines are dropped individually",
       "status": "passed",
-      "duration_ms": 1021,
+      "duration_ms": 1020,
       "observations": [
         {
           "id": "valid-series",
@@ -1099,7 +1099,7 @@
           "id": "fractional-timestamp-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 5,
           "diffs": [],
           "expected": {
             "series": [
@@ -1253,7 +1253,7 @@
           "id": "window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1468,7 +1468,7 @@
       "id": "tags-normalization",
       "title": "Tagged series canonicalization and seriesByTag",
       "status": "passed",
-      "duration_ms": 1022,
+      "duration_ms": 1021,
       "observations": [
         {
           "id": "by-tag",
@@ -1666,7 +1666,7 @@
           "id": "invalid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 2,
           "diffs": [],
           "expected": {
             "series": []
@@ -1691,13 +1691,13 @@
       "id": "timestamp-duplicates",
       "title": "Out-of-order and duplicate timestamps",
       "status": "passed",
-      "duration_ms": 1008,
+      "duration_ms": 1007,
       "observations": [
         {
           "id": "duplicates-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
