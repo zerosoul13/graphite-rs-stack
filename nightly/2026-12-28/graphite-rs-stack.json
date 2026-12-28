@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "suite_version": "0.1.0",
-  "generated_at": "2026-12-28T04:18:57Z",
+  "generated_at": "2026-12-28T18:00:02Z",
   "target": {
     "name": "graphite-rs-stack",
     "description": "Brownfield graphite-rs-stack Compose deployment: go-carbon-rs ingestion port (pinned via docker/go-carbon-rs.Dockerfile), graphite-api-rs Graphite query/render API (pinned via docker/graphite-api.Dockerfile), ClickHouse, graphite-web, Prometheus, and Grafana. Claims plaintext and pickle ingest, render, tags/seriesByTag, ClickHouse storage, and go-carbon-rs config checks.",
@@ -21,8 +21,8 @@
     ]
   },
   "timebase": {
-    "base": 1798423800,
-    "base_iso": "2026-12-28T02:10:00Z",
+    "base": 1798473000,
+    "base_iso": "2026-12-28T15:50:00Z",
     "alignment_seconds": 600,
     "lookback_seconds": 7200
   },
@@ -46,7 +46,7 @@
       "tags-normalization",
       "timestamp-duplicates"
     ],
-    "duration_ms": 35103
+    "duration_ms": 35151
   },
   "summary": {
     "total": 16,
@@ -60,13 +60,13 @@
       "id": "clickhouse-stored-values",
       "title": "ClickHouse stores the last duplicate value",
       "status": "passed",
-      "duration_ms": 2006,
+      "duration_ms": 2007,
       "observations": [
         {
           "id": "stored",
           "kind": "storage",
           "status": "passed",
-          "duration_ms": 4,
+          "duration_ms": 5,
           "diffs": [],
           "expected": {
             "rows": [
@@ -106,13 +106,13 @@
       "id": "config-invalid",
       "title": "Invalid go-carbon write strategy is rejected",
       "status": "passed",
-      "duration_ms": 576,
+      "duration_ms": 634,
       "observations": [
         {
           "id": "rejects",
           "kind": "config_check",
           "status": "passed",
-          "duration_ms": 575,
+          "duration_ms": 634,
           "diffs": [],
           "expected": {
             "accepted": false,
@@ -139,13 +139,13 @@
       "id": "config-valid",
       "title": "Reference go-carbon configuration is accepted",
       "status": "passed",
-      "duration_ms": 276,
+      "duration_ms": 247,
       "observations": [
         {
           "id": "accepts",
           "kind": "config_check",
           "status": "passed",
-          "duration_ms": 276,
+          "duration_ms": 247,
           "diffs": [],
           "expected": {
             "accepted": true
@@ -167,13 +167,13 @@
       "id": "function-combine",
       "title": "Starter combine functions",
       "status": "passed",
-      "duration_ms": 2052,
+      "duration_ms": 2048,
       "observations": [
         {
           "id": "combine",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 51,
+          "duration_ms": 47,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -382,13 +382,13 @@
       "id": "function-counter",
       "title": "Counter derivative and reset handling",
       "status": "passed",
-      "duration_ms": 2009,
+      "duration_ms": 2011,
       "observations": [
         {
           "id": "derivative",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 9,
           "diffs": [],
           "expected": {
             "series": [
@@ -466,13 +466,13 @@
       "id": "function-gaps",
       "title": "Starter gap-filling functions",
       "status": "passed",
-      "duration_ms": 2013,
+      "duration_ms": 2016,
       "observations": [
         {
           "id": "gaps",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 11,
+          "duration_ms": 14,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -604,7 +604,7 @@
       "id": "function-moving-average",
       "title": "Moving average over a two-point window",
       "status": "passed",
-      "duration_ms": 2011,
+      "duration_ms": 2009,
       "observations": [
         {
           "id": "moving",
@@ -757,13 +757,13 @@
       "id": "function-transforms",
       "title": "Starter value and alias transforms",
       "status": "passed",
-      "duration_ms": 2019,
+      "duration_ms": 2017,
       "observations": [
         {
           "id": "transforms",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 17,
+          "duration_ms": 15,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -976,7 +976,7 @@
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 9,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1043,13 +1043,13 @@
       "id": "malformed-lines",
       "title": "Malformed plaintext lines are dropped individually",
       "status": "passed",
-      "duration_ms": 2024,
+      "duration_ms": 2028,
       "observations": [
         {
           "id": "valid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 10,
           "diffs": [],
           "expected": {
             "series": [
@@ -1110,7 +1110,7 @@
           "id": "bad-value-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": []
@@ -1192,13 +1192,13 @@
       "id": "out-of-retention",
       "title": "Out-of-retention writes do not replace stored samples",
       "status": "passed",
-      "duration_ms": 6013,
+      "duration_ms": 6017,
       "observations": [
         {
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 11,
           "diffs": [],
           "expected": {
             "series": [
@@ -1251,7 +1251,7 @@
           "id": "old-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 0,
+          "duration_ms": 1,
           "diffs": [],
           "expected": {
             "series": []
@@ -1272,13 +1272,13 @@
       "id": "pickle-ingest",
       "title": "Pickle protocol 2 ingestion and latest duplicate",
       "status": "passed",
-      "duration_ms": 2010,
+      "duration_ms": 2009,
       "observations": [
         {
           "id": "pickle-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1347,7 +1347,7 @@
       "id": "plaintext-gauge",
       "title": "Plaintext gauge ingestion and query windows",
       "status": "passed",
-      "duration_ms": 2021,
+      "duration_ms": 2025,
       "observations": [
         {
           "id": "window",
@@ -1422,7 +1422,7 @@
           "id": "start-boundary",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -1483,7 +1483,7 @@
           "id": "trailing-gap",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -1568,13 +1568,13 @@
       "id": "tags-normalization",
       "title": "Tagged series canonicalization and seriesByTag",
       "status": "passed",
-      "duration_ms": 2027,
+      "duration_ms": 2033,
       "observations": [
         {
           "id": "by-tag",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1626,7 +1626,7 @@
           "id": "all-tagged",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "series": [
@@ -1714,7 +1714,7 @@
           "id": "direct",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 8,
           "diffs": [],
           "expected": {
             "series": [
@@ -1766,7 +1766,7 @@
           "id": "invalid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 5,
           "diffs": [],
           "expected": {
             "series": []
@@ -1791,7 +1791,7 @@
       "id": "timestamp-duplicates",
       "title": "Out-of-order and duplicate timestamps",
       "status": "passed",
-      "duration_ms": 2010,
+      "duration_ms": 2011,
       "observations": [
         {
           "id": "duplicates-window",
