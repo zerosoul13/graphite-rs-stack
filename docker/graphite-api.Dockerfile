@@ -2,7 +2,7 @@
 # stack repository stays self-contained. Update GRAPHITE_API_REF when the
 # graphite-api-rs repository publishes a newer reviewed revision.
 FROM docker.io/library/rust:1.100.1-bookworm AS builder
-ARG GRAPHITE_API_REF=038621ecb93727bb2bc25cde72d809fa2088847e
+ARG GRAPHITE_API_REF=dcb1a59cfb309b554d9d3e5c85ce3467f2646f95
 RUN apt-get -o APT::Sandbox::User=root update \
  && apt-get -o APT::Sandbox::User=root install -y --no-install-recommends ca-certificates git \
  && rm -rf /var/lib/apt/lists/*
