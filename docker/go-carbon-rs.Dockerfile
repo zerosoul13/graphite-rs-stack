@@ -2,7 +2,7 @@
 # the stack repository stays self-contained. Update GO_CARBON_RS_REF when the
 # port repository publishes a newer reviewed revision.
 FROM docker.io/library/rust:1.100.1-bookworm AS builder
-ARG GO_CARBON_RS_REF=983c06069ed29cb71c192da774fb7284d7db83ce
+ARG GO_CARBON_RS_REF=ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a
 RUN apt-get -o APT::Sandbox::User=root update \
  && apt-get -o APT::Sandbox::User=root install -y --no-install-recommends ca-certificates git \
  && rm -rf /var/lib/apt/lists/*
