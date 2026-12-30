@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-30T15:17:59Z",
+  "policy": "/home/runner/work/graphite-rs-stack/graphite-rs-stack/component-pins.json",
+  "status": "ok",
+  "errors": [],
+  "checks": [
+    {
+      "component": "carbon-relay-rs",
+      "repo": "zerosoul13/carbon-relay-rs",
+      "dockerfile": "docker/carbon-relay.Dockerfile",
+      "arg": "CARBON_RELAY_REF",
+      "reviewed_ref": "main",
+      "pin": "a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd",
+      "reviewed_commit": "a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd",
+      "commits_behind": 0,
+      "status": "fresh",
+      "detail": "docker/carbon-relay.Dockerfile: CARBON_RELAY_REF=a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd matches reviewed main (a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd)"
+    },
+    {
+      "component": "go-carbon-rs",
+      "repo": "zerosoul13/go-carbon-rs",
+      "dockerfile": "docker/go-carbon-rs.Dockerfile",
+      "arg": "GO_CARBON_RS_REF",
+      "reviewed_ref": "main",
+      "pin": "ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a",
+      "reviewed_commit": "ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a",
+      "commits_behind": 0,
+      "status": "fresh",
+      "detail": "docker/go-carbon-rs.Dockerfile: GO_CARBON_RS_REF=ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a matches reviewed main (ee3ce44fed30779994ac8e1d1af8c9a91b4faa3a)"
+    },
+    {
+      "component": "graphite-api-rs",
+      "repo": "zerosoul13/graphite-api-rs",
+      "dockerfile": "docker/graphite-api.Dockerfile",
+      "arg": "GRAPHITE_API_REF",
+      "reviewed_ref": "main",
+      "pin": "dcb1a59cfb309b554d9d3e5c85ce3467f2646f95",
+      "reviewed_commit": "dcb1a59cfb309b554d9d3e5c85ce3467f2646f95",
+      "commits_behind": 0,
+      "status": "fresh",
+      "detail": "docker/graphite-api.Dockerfile: GRAPHITE_API_REF=dcb1a59cfb309b554d9d3e5c85ce3467f2646f95 matches reviewed main (dcb1a59cfb309b554d9d3e5c85ce3467f2646f95)"
+    }
+  ]
+}

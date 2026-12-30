@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-29T16:01:45Z",
-  "date": "2026-12-29",
-  "run_url": "https://github.com/zerosoul13/graphite-rs-stack/actions/runs/52556887308",
-  "run_id": "52556887308",
+  "generated_at": "2026-12-30T15:28:00Z",
+  "date": "2026-12-30",
+  "run_url": "https://github.com/zerosoul13/graphite-rs-stack/actions/runs/52778953725",
+  "run_id": "52778953725",
   "commit": "1faf801a88b965eaa7dceff8e88fb069e9ad2946",
-  "overall": "pass",
+  "overall": "drift",
   "regression": false,
   "pin_mismatch": false,
-  "upstream_drift": false,
-  "needs_attention": false,
-  "issue_title": "[drift-watch] Nightly drift watch passed on 2026-12-29",
+  "upstream_drift": true,
+  "needs_attention": true,
+  "issue_title": "[drift-watch] Oracle pin drift on 2026-12-30: carbon-relay-ng",
   "checks": [
     {
       "id": "reference-graphite",
@@ -149,17 +149,17 @@
         "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
         "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s",
         "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.06s",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 199.77s",
-        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.53s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.02s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 199.65s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.52s",
         "test witness_connection_thread_scaling_differs ... ok",
         "test witness_outage_burst_intake_differs ... ok",
-        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.73s",
-        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.30s",
-        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.68s",
-        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.34s",
-        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.24s",
-        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.00s",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.72s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.29s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.67s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.39s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.23s",
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.98s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
       ]
     },
@@ -175,7 +175,7 @@
         "errors": 0,
         "checks": 12,
         "upstream_checked": 5,
-        "upstream_drift": 0
+        "upstream_drift": 1
       },
       "diffs": [],
       "upstream": [
@@ -183,10 +183,10 @@
           "pin": "carbon-relay-ng",
           "upstream": "grafana/carbon-relay-ng",
           "pinned": "v1.5.22",
-          "latest": "v1.5.22",
+          "latest": "v1.5.23",
           "pinned_tag_present": true,
-          "status": "pinned",
-          "detail": "latest stable tag is v1.5.22"
+          "status": "newer",
+          "detail": "upstream has newer stable tag v1.5.23 (pinned v1.5.22)"
         },
         {
           "pin": "go-carbon",
@@ -225,7 +225,17 @@
           "detail": "latest stable tag is 1.1.10"
         }
       ],
-      "upstream_drift": []
+      "upstream_drift": [
+        {
+          "pin": "carbon-relay-ng",
+          "upstream": "grafana/carbon-relay-ng",
+          "pinned": "v1.5.22",
+          "latest": "v1.5.23",
+          "pinned_tag_present": true,
+          "status": "newer",
+          "detail": "upstream has newer stable tag v1.5.23 (pinned v1.5.22)"
+        }
+      ]
     },
     {
       "id": "component-pins",
@@ -263,10 +273,10 @@
       "pin": "carbon-relay-ng",
       "upstream": "grafana/carbon-relay-ng",
       "pinned": "v1.5.22",
-      "latest": "v1.5.22",
+      "latest": "v1.5.23",
       "pinned_tag_present": true,
-      "status": "pinned",
-      "detail": "latest stable tag is v1.5.22"
+      "status": "newer",
+      "detail": "upstream has newer stable tag v1.5.23 (pinned v1.5.22)"
     },
     {
       "pin": "go-carbon",
