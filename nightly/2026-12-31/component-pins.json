@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-31T15:26:52Z",
+  "generated_at": "2026-12-31T17:24:52Z",
   "policy": "/home/runner/work/graphite-rs-stack/graphite-rs-stack/component-pins.json",
   "status": "ok",
   "errors": [],
@@ -11,11 +11,11 @@
       "dockerfile": "docker/carbon-relay.Dockerfile",
       "arg": "CARBON_RELAY_REF",
       "reviewed_ref": "main",
-      "pin": "a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd",
-      "reviewed_commit": "a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd",
+      "pin": "f23fd4cad48bcb56b4582b41ac0bf899a5970b33",
+      "reviewed_commit": "f23fd4cad48bcb56b4582b41ac0bf899a5970b33",
       "commits_behind": 0,
       "status": "fresh",
-      "detail": "docker/carbon-relay.Dockerfile: CARBON_RELAY_REF=a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd matches reviewed main (a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd)"
+      "detail": "docker/carbon-relay.Dockerfile: CARBON_RELAY_REF=f23fd4cad48bcb56b4582b41ac0bf899a5970b33 matches reviewed main (f23fd4cad48bcb56b4582b41ac0bf899a5970b33)"
     },
     {
       "component": "go-carbon-rs",

@@ -1,11 +1,11 @@
 # Nightly parity & conformance drift watch — 2026-12-31
 
-- Overall: **drift**
+- Overall: **pass**
 - Regression: **no**
 - Pin mismatch: **no**
-- Upstream drift: **yes**
-- Workflow run: https://github.com/zerosoul13/graphite-rs-stack/actions/runs/52990443247
-- Commit: `1faf801a88b965eaa7dceff8e88fb069e9ad2946`
+- Upstream drift: **no**
+- Workflow run: https://github.com/zerosoul13/graphite-rs-stack/actions/runs/53007920751
+- Commit: `e3a175dfdd523b746c9f61256e146bcd4739fd77`
 
 | Check | Status | Summary |
 | --- | --- | --- |
@@ -15,20 +15,13 @@
 | `graphite-api-rs` | passed | 13/16 passed, 0 failed, 0 errored, 3 skipped; exit 0 |
 | `go-carbon-parity` | passed | 11/11 in-contract, 0 unexpected |
 | `carbon-relay-parity` | passed | exit 0 |
-| `oracle-pins` | passed | errors=0, checks=12, upstream drift=1 |
+| `oracle-pins` | passed | errors=0, checks=12, upstream drift=0 |
 | `component-pins` | passed | errors=0, checks=3 |
 | `adversarial` | passed | checked=234, unexpected=0, tracked=27, deliberate=1 |
 
 ## Details
 
-### Oracle pin consistency and upstream drift — PASSED
-
-
-Upstream drift requiring explicit pin review:
-
-| Oracle | Pinned | Latest | Detail |
-| --- | --- | --- | --- |
-| `carbon-relay-ng` | `v1.5.22` | `v1.5.23` | upstream has newer stable tag v1.5.23 (pinned v1.5.22) |
+All scheduled conformance and oracle parity checks passed.
 
 ## Report history and artifacts
 

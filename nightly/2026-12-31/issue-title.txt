@@ -1,1 +1,1 @@
-[drift-watch] Oracle pin drift on 2026-12-31: carbon-relay-ng
+[drift-watch] Nightly drift watch passed on 2026-12-31

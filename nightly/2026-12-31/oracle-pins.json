@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-31T15:26:50Z",
+  "generated_at": "2026-12-31T17:24:51Z",
   "manifest": "/home/runner/work/graphite-rs-stack/graphite-rs-stack/oracles/pins.json",
   "status": "ok",
   "errors": [],
@@ -58,7 +58,7 @@
     {
       "name": "component carbon-relay-rs",
       "ok": true,
-      "detail": "scripts/build-oracle.sh pins e1c18be (matches carbon-relay-ng)"
+      "detail": "scripts/build-oracle.sh pins 1ac5405 (matches carbon-relay-ng)"
     },
     {
       "name": "component go-carbon-rs",
@@ -70,11 +70,11 @@
     {
       "pin": "carbon-relay-ng",
       "upstream": "grafana/carbon-relay-ng",
-      "pinned": "v1.5.22",
+      "pinned": "v1.5.23",
       "latest": "v1.5.23",
       "pinned_tag_present": true,
-      "status": "newer",
-      "detail": "upstream has newer stable tag v1.5.23 (pinned v1.5.22)"
+      "status": "pinned",
+      "detail": "latest stable tag is v1.5.23"
     },
     {
       "pin": "go-carbon",
@@ -113,15 +113,5 @@
       "detail": "latest stable tag is 1.1.10"
     }
   ],
-  "upstream_drift": [
-    {
-      "pin": "carbon-relay-ng",
-      "upstream": "grafana/carbon-relay-ng",
-      "pinned": "v1.5.22",
-      "latest": "v1.5.23",
-      "pinned_tag_present": true,
-      "status": "newer",
-      "detail": "upstream has newer stable tag v1.5.23 (pinned v1.5.22)"
-    }
-  ]
+  "upstream_drift": []
 }

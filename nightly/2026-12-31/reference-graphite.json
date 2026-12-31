@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "suite_version": "0.1.0",
-  "generated_at": "2026-12-31T15:28:26Z",
+  "generated_at": "2026-12-31T17:26:22Z",
   "target": {
     "name": "reference-graphite",
     "description": "Pinned reference stack: go-carbon v0.19.1, Graphite-web 1.1.10, Whisper 1.1.10.",
@@ -20,8 +20,8 @@
     ]
   },
   "timebase": {
-    "base": 1798723200,
-    "base_iso": "2026-12-31T13:20:00Z",
+    "base": 1798730400,
+    "base_iso": "2026-12-31T15:20:00Z",
     "alignment_seconds": 600,
     "lookback_seconds": 7200
   },
@@ -45,7 +45,7 @@
       "tags-normalization",
       "timestamp-duplicates"
     ],
-    "duration_ms": 92585
+    "duration_ms": 93428
   },
   "summary": {
     "total": 16,
@@ -74,13 +74,13 @@
       "id": "config-invalid",
       "title": "Invalid go-carbon write strategy is rejected",
       "status": "passed",
-      "duration_ms": 266,
+      "duration_ms": 460,
       "observations": [
         {
           "id": "rejects",
           "kind": "config_check",
           "status": "passed",
-          "duration_ms": 266,
+          "duration_ms": 460,
           "diffs": [],
           "expected": {
             "accepted": false,
@@ -93,7 +93,7 @@
             "accepted": false,
             "returncode": 1,
             "stdout": "",
-            "stderr": "2026/12/31 15:27:37 go-carbon support only \"max\", \"sorted\"  or \"noop\" write-strategy\n"
+            "stderr": "2026/12/31 17:25:33 go-carbon support only \"max\", \"sorted\"  or \"noop\" write-strategy\n"
           }
         }
       ],
@@ -107,13 +107,13 @@
       "id": "config-valid",
       "title": "Reference go-carbon configuration is accepted",
       "status": "passed",
-      "duration_ms": 213,
+      "duration_ms": 363,
       "observations": [
         {
           "id": "accepts",
           "kind": "config_check",
           "status": "passed",
-          "duration_ms": 213,
+          "duration_ms": 363,
           "diffs": [],
           "expected": {
             "accepted": true
@@ -135,13 +135,13 @@
       "id": "function-combine",
       "title": "Starter combine functions",
       "status": "passed",
-      "duration_ms": 3041,
+      "duration_ms": 3033,
       "observations": [
         {
           "id": "combine",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 37,
+          "duration_ms": 29,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -350,7 +350,7 @@
       "id": "function-counter",
       "title": "Counter derivative and reset handling",
       "status": "passed",
-      "duration_ms": 3009,
+      "duration_ms": 3008,
       "observations": [
         {
           "id": "derivative",
@@ -434,13 +434,13 @@
       "id": "function-gaps",
       "title": "Starter gap-filling functions",
       "status": "passed",
-      "duration_ms": 3012,
+      "duration_ms": 3010,
       "observations": [
         {
           "id": "gaps",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 8,
+          "duration_ms": 7,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -578,7 +578,7 @@
           "id": "moving",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 6,
           "diffs": [],
           "expected": {
             "series": [
@@ -656,13 +656,13 @@
       "id": "function-summarize",
       "title": "Summarize into aligned two-minute buckets",
       "status": "passed",
-      "duration_ms": 3009,
+      "duration_ms": 3006,
       "observations": [
         {
           "id": "summarize",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 6,
+          "duration_ms": 5,
           "diffs": [],
           "expected": {
             "series": [
@@ -725,13 +725,13 @@
       "id": "function-transforms",
       "title": "Starter value and alias transforms",
       "status": "passed",
-      "duration_ms": 3016,
+      "duration_ms": 3013,
       "observations": [
         {
           "id": "transforms",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 13,
+          "duration_ms": 10,
           "diffs": [],
           "expected": {
             "order": "exact",
@@ -938,13 +938,13 @@
       "id": "future-clipped",
       "title": "Future points are not visible through render queries",
       "status": "passed",
-      "duration_ms": 6015,
+      "duration_ms": 6013,
       "observations": [
         {
           "id": "recent",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 4,
           "diffs": [],
           "expected": {
             "series": [
@@ -989,7 +989,7 @@
           "id": "future-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 2,
           "diffs": [],
           "expected": {
             "series": []
@@ -1011,13 +1011,13 @@
       "id": "malformed-lines",
       "title": "Malformed plaintext lines are dropped individually",
       "status": "passed",
-      "duration_ms": 3016,
+      "duration_ms": 3015,
       "observations": [
         {
           "id": "valid-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 4,
           "diffs": [],
           "expected": {
             "series": [
@@ -1078,7 +1078,7 @@
           "id": "bad-value-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 2,
           "diffs": [],
           "expected": {
             "series": []
@@ -1092,7 +1092,7 @@
           "id": "bad-timestamp-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 2,
           "diffs": [],
           "expected": {
             "series": []
@@ -1106,7 +1106,7 @@
           "id": "fractional-timestamp-series",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 2,
           "diffs": [],
           "expected": {
             "series": [
@@ -1160,7 +1160,7 @@
       "id": "out-of-retention",
       "title": "Out-of-retention writes do not replace stored samples",
       "status": "passed",
-      "duration_ms": 8017,
+      "duration_ms": 8016,
       "observations": [
         {
           "id": "recent",
@@ -1219,7 +1219,7 @@
           "id": "old-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 2,
           "diffs": [],
           "expected": {
             "series": []
@@ -1246,7 +1246,7 @@
           "id": "pickle-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 4,
           "diffs": [],
           "expected": {
             "series": [
@@ -1390,7 +1390,7 @@
           "id": "start-boundary",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 30,
+          "duration_ms": 32,
           "diffs": [],
           "expected": {
             "series": [
@@ -1451,7 +1451,7 @@
           "id": "trailing-gap",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 4,
+          "duration_ms": 3,
           "diffs": [],
           "expected": {
             "series": [
@@ -1536,13 +1536,13 @@
       "id": "tags-normalization",
       "title": "Tagged series canonicalization and seriesByTag",
       "status": "passed",
-      "duration_ms": 3021,
+      "duration_ms": 3018,
       "observations": [
         {
           "id": "by-tag",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 7,
+          "duration_ms": 5,
           "diffs": [],
           "expected": {
             "series": [
@@ -1594,7 +1594,7 @@
           "id": "all-tagged",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 3,
           "diffs": [],
           "expected": {
             "series": [
@@ -1682,7 +1682,7 @@
           "id": "direct",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 3,
+          "duration_ms": 2,
           "diffs": [],
           "expected": {
             "series": [
@@ -1759,13 +1759,13 @@
       "id": "timestamp-duplicates",
       "title": "Out-of-order and duplicate timestamps",
       "status": "passed",
-      "duration_ms": 3008,
+      "duration_ms": 3007,
       "observations": [
         {
           "id": "duplicates-window",
           "kind": "render",
           "status": "passed",
-          "duration_ms": 5,
+          "duration_ms": 4,
           "diffs": [],
           "expected": {
             "series": [

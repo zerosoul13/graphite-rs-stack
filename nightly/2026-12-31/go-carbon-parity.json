@@ -2,7 +2,7 @@
   "schema_version": 1,
   "oracle": "v0.19.1",
   "oracle_commit": "9a857e8fb988b2ca75d15669d789f617ab014328",
-  "reference_now": 1798730884,
+  "reference_now": 1798737973,
   "scenarios": [
     {
       "name": "tcp_plaintext_values",
@@ -120,11 +120,11 @@
           "oracle": [],
           "subject": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 4620974692658839552
             }
           ],
-          "counterexample": "pickle_protocol0_unicode_metric_name: metric pk4.p0.ü differs: left=[] right=[(1798730760,0x4021000000000000)]"
+          "counterexample": "pickle_protocol0_unicode_metric_name: metric pk4.p0.ü differs: left=[] right=[(1798737840,0x4021000000000000)]"
         },
         {
           "metric": "pk4.p0.�",
@@ -132,12 +132,12 @@
           "expected": null,
           "oracle": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 4620974692658839552
             }
           ],
           "subject": [],
-          "counterexample": "pickle_protocol0_unicode_metric_name: metric pk4.p0.� differs: left=[(1798730760,0x4021000000000000)] right=[]"
+          "counterexample": "pickle_protocol0_unicode_metric_name: metric pk4.p0.� differs: left=[(1798737840,0x4021000000000000)] right=[]"
         }
       ]
     },
@@ -156,17 +156,17 @@
           "expected": null,
           "oracle": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 4751297606873776128
             }
           ],
           "subject": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 13830554455654793216
             }
           ],
-          "counterexample": "pickle_negative_integer_value: metric deliberate.negative_value differs: left=[(1798730760,0x41efffffffe00000)] right=[(1798730760,0xbff0000000000000)]"
+          "counterexample": "pickle_negative_integer_value: metric deliberate.negative_value differs: left=[(1798737840,0x41efffffffe00000)] right=[(1798737840,0xbff0000000000000)]"
         }
       ]
     },
@@ -204,17 +204,17 @@
           "expected": null,
           "oracle": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 14114281232179134464
             }
           ],
           "subject": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 4890909195324358656
             }
           ],
-          "counterexample": "pickle_bigint_value_2p63: metric deliberate.pk.val.pos63 differs: left=[(1798730760,0xc3e0000000000000)] right=[(1798730760,0x43e0000000000000)]"
+          "counterexample": "pickle_bigint_value_2p63: metric deliberate.pk.val.pos63 differs: left=[(1798737840,0xc3e0000000000000)] right=[(1798737840,0x43e0000000000000)]"
         }
       ]
     },
@@ -233,17 +233,17 @@
           "expected": null,
           "oracle": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 13830554455654793216
             }
           ],
           "subject": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 4895412794951729152
             }
           ],
-          "counterexample": "pickle_bigint_value_2p64m1: metric deliberate.pk.val.pos64m1 differs: left=[(1798730760,0xbff0000000000000)] right=[(1798730760,0x43f0000000000000)]"
+          "counterexample": "pickle_bigint_value_2p64m1: metric deliberate.pk.val.pos64m1 differs: left=[(1798737840,0xbff0000000000000)] right=[(1798737840,0x43f0000000000000)]"
         }
       ]
     },
@@ -262,17 +262,17 @@
           "expected": null,
           "oracle": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 0
             }
           ],
           "subject": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 4895412794951729152
             }
           ],
-          "counterexample": "pickle_bigint_value_2p64: metric deliberate.pk.val.pos64 differs: left=[(1798730760,0x0000000000000000)] right=[(1798730760,0x43f0000000000000)]"
+          "counterexample": "pickle_bigint_value_2p64: metric deliberate.pk.val.pos64 differs: left=[(1798737840,0x0000000000000000)] right=[(1798737840,0x43f0000000000000)]"
         }
       ]
     },
@@ -291,17 +291,17 @@
           "expected": null,
           "oracle": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 0
             }
           ],
           "subject": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 5057542381537067008
             }
           ],
-          "counterexample": "pickle_bigint_value_2p100: metric deliberate.pk.val.pos100 differs: left=[(1798730760,0x0000000000000000)] right=[(1798730760,0x4630000000000000)]"
+          "counterexample": "pickle_bigint_value_2p100: metric deliberate.pk.val.pos100 differs: left=[(1798737840,0x0000000000000000)] right=[(1798737840,0x4630000000000000)]"
         }
       ]
     },
@@ -320,17 +320,17 @@
           "expected": null,
           "oracle": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 0
             }
           ],
           "subject": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 14280914418391842816
             }
           ],
-          "counterexample": "pickle_bigint_value_neg2p100: metric deliberate.pk.val.neg100 differs: left=[(1798730760,0x0000000000000000)] right=[(1798730760,0xc630000000000000)]"
+          "counterexample": "pickle_bigint_value_neg2p100: metric deliberate.pk.val.neg100 differs: left=[(1798737840,0x0000000000000000)] right=[(1798737840,0xc630000000000000)]"
         }
       ]
     },
@@ -349,12 +349,12 @@
           "expected": null,
           "oracle": [
             {
-              "timestamp": 1798730820,
+              "timestamp": 1798737900,
               "value_bits": 4616752568008179712
             }
           ],
           "subject": [],
-          "counterexample": "pickle_bigint_timestamp_2p64: metric deliberate.pk.ts.huge64 differs: left=[(1798730820,0x4012000000000000)] right=[]"
+          "counterexample": "pickle_bigint_timestamp_2p64: metric deliberate.pk.ts.huge64 differs: left=[(1798737900,0x4012000000000000)] right=[]"
         }
       ]
     },
@@ -373,12 +373,12 @@
           "expected": null,
           "oracle": [
             {
-              "timestamp": 1798730820,
+              "timestamp": 1798737900,
               "value_bits": 4616752568008179712
             }
           ],
           "subject": [],
-          "counterexample": "pickle_bigint_timestamp_2p100: metric deliberate.pk.ts.big100 differs: left=[(1798730820,0x4012000000000000)] right=[]"
+          "counterexample": "pickle_bigint_timestamp_2p100: metric deliberate.pk.ts.big100 differs: left=[(1798737900,0x4012000000000000)] right=[]"
         }
       ]
     },
@@ -398,11 +398,11 @@
           "oracle": [],
           "subject": [
             {
-              "timestamp": 1798730760,
+              "timestamp": 1798737840,
               "value_bits": 4607182418800017408
             }
           ],
-          "counterexample": "retention_boundary_upstream_quirk: metric deliberate.retention_boundary differs: left=[] right=[(1798730760,0x3ff0000000000000)]"
+          "counterexample": "retention_boundary_upstream_quirk: metric deliberate.retention_boundary differs: left=[] right=[(1798737840,0x3ff0000000000000)]"
         }
       ]
     },
@@ -425,11 +425,11 @@
       "oracle": [],
       "subject": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 4620974692658839552
         }
       ],
-      "counterexample": "pickle_protocol0_unicode_metric_name: metric pk4.p0.ü differs: left=[] right=[(1798730760,0x4021000000000000)]"
+      "counterexample": "pickle_protocol0_unicode_metric_name: metric pk4.p0.ü differs: left=[] right=[(1798737840,0x4021000000000000)]"
     },
     {
       "metric": "pk4.p0.�",
@@ -437,12 +437,12 @@
       "expected": null,
       "oracle": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 4620974692658839552
         }
       ],
       "subject": [],
-      "counterexample": "pickle_protocol0_unicode_metric_name: metric pk4.p0.� differs: left=[(1798730760,0x4021000000000000)] right=[]"
+      "counterexample": "pickle_protocol0_unicode_metric_name: metric pk4.p0.� differs: left=[(1798737840,0x4021000000000000)] right=[]"
     },
     {
       "metric": "deliberate.negative_value",
@@ -450,17 +450,17 @@
       "expected": null,
       "oracle": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 4751297606873776128
         }
       ],
       "subject": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 13830554455654793216
         }
       ],
-      "counterexample": "pickle_negative_integer_value: metric deliberate.negative_value differs: left=[(1798730760,0x41efffffffe00000)] right=[(1798730760,0xbff0000000000000)]"
+      "counterexample": "pickle_negative_integer_value: metric deliberate.negative_value differs: left=[(1798737840,0x41efffffffe00000)] right=[(1798737840,0xbff0000000000000)]"
     },
     {
       "metric": "deliberate.negative_timestamp",
@@ -476,17 +476,17 @@
       "expected": null,
       "oracle": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 14114281232179134464
         }
       ],
       "subject": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 4890909195324358656
         }
       ],
-      "counterexample": "pickle_bigint_value_2p63: metric deliberate.pk.val.pos63 differs: left=[(1798730760,0xc3e0000000000000)] right=[(1798730760,0x43e0000000000000)]"
+      "counterexample": "pickle_bigint_value_2p63: metric deliberate.pk.val.pos63 differs: left=[(1798737840,0xc3e0000000000000)] right=[(1798737840,0x43e0000000000000)]"
     },
     {
       "metric": "deliberate.pk.val.pos64m1",
@@ -494,17 +494,17 @@
       "expected": null,
       "oracle": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 13830554455654793216
         }
       ],
       "subject": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 4895412794951729152
         }
       ],
-      "counterexample": "pickle_bigint_value_2p64m1: metric deliberate.pk.val.pos64m1 differs: left=[(1798730760,0xbff0000000000000)] right=[(1798730760,0x43f0000000000000)]"
+      "counterexample": "pickle_bigint_value_2p64m1: metric deliberate.pk.val.pos64m1 differs: left=[(1798737840,0xbff0000000000000)] right=[(1798737840,0x43f0000000000000)]"
     },
     {
       "metric": "deliberate.pk.val.pos64",
@@ -512,17 +512,17 @@
       "expected": null,
       "oracle": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 0
         }
       ],
       "subject": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 4895412794951729152
         }
       ],
-      "counterexample": "pickle_bigint_value_2p64: metric deliberate.pk.val.pos64 differs: left=[(1798730760,0x0000000000000000)] right=[(1798730760,0x43f0000000000000)]"
+      "counterexample": "pickle_bigint_value_2p64: metric deliberate.pk.val.pos64 differs: left=[(1798737840,0x0000000000000000)] right=[(1798737840,0x43f0000000000000)]"
     },
     {
       "metric": "deliberate.pk.val.pos100",
@@ -530,17 +530,17 @@
       "expected": null,
       "oracle": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 0
         }
       ],
       "subject": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 5057542381537067008
         }
       ],
-      "counterexample": "pickle_bigint_value_2p100: metric deliberate.pk.val.pos100 differs: left=[(1798730760,0x0000000000000000)] right=[(1798730760,0x4630000000000000)]"
+      "counterexample": "pickle_bigint_value_2p100: metric deliberate.pk.val.pos100 differs: left=[(1798737840,0x0000000000000000)] right=[(1798737840,0x4630000000000000)]"
     },
     {
       "metric": "deliberate.pk.val.neg100",
@@ -548,17 +548,17 @@
       "expected": null,
       "oracle": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 0
         }
       ],
       "subject": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 14280914418391842816
         }
       ],
-      "counterexample": "pickle_bigint_value_neg2p100: metric deliberate.pk.val.neg100 differs: left=[(1798730760,0x0000000000000000)] right=[(1798730760,0xc630000000000000)]"
+      "counterexample": "pickle_bigint_value_neg2p100: metric deliberate.pk.val.neg100 differs: left=[(1798737840,0x0000000000000000)] right=[(1798737840,0xc630000000000000)]"
     },
     {
       "metric": "deliberate.pk.ts.huge64",
@@ -566,12 +566,12 @@
       "expected": null,
       "oracle": [
         {
-          "timestamp": 1798730820,
+          "timestamp": 1798737900,
           "value_bits": 4616752568008179712
         }
       ],
       "subject": [],
-      "counterexample": "pickle_bigint_timestamp_2p64: metric deliberate.pk.ts.huge64 differs: left=[(1798730820,0x4012000000000000)] right=[]"
+      "counterexample": "pickle_bigint_timestamp_2p64: metric deliberate.pk.ts.huge64 differs: left=[(1798737900,0x4012000000000000)] right=[]"
     },
     {
       "metric": "deliberate.pk.ts.big100",
@@ -579,12 +579,12 @@
       "expected": null,
       "oracle": [
         {
-          "timestamp": 1798730820,
+          "timestamp": 1798737900,
           "value_bits": 4616752568008179712
         }
       ],
       "subject": [],
-      "counterexample": "pickle_bigint_timestamp_2p100: metric deliberate.pk.ts.big100 differs: left=[(1798730820,0x4012000000000000)] right=[]"
+      "counterexample": "pickle_bigint_timestamp_2p100: metric deliberate.pk.ts.big100 differs: left=[(1798737900,0x4012000000000000)] right=[]"
     },
     {
       "metric": "deliberate.retention_boundary",
@@ -593,11 +593,11 @@
       "oracle": [],
       "subject": [
         {
-          "timestamp": 1798730760,
+          "timestamp": 1798737840,
           "value_bits": 4607182418800017408
         }
       ],
-      "counterexample": "retention_boundary_upstream_quirk: metric deliberate.retention_boundary differs: left=[] right=[(1798730760,0x3ff0000000000000)]"
+      "counterexample": "retention_boundary_upstream_quirk: metric deliberate.retention_boundary differs: left=[] right=[(1798737840,0x3ff0000000000000)]"
     }
   ],
   "unexpected_differences": [],
