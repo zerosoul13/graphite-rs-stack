@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "adversarial-parity",
-  "generated_at": "2026-12-31T17:29:35Z",
+  "generated_at": "2026-12-31T18:02:59Z",
   "oracle_pins": {
     "carbon-relay-ng": "v1.5.23 (1ac5405)",
     "go-carbon": "v0.19.1 (9a857e8)",
@@ -6927,9 +6927,9 @@
     },
     "cache": {
       "timebase": {
-        "reference_now": 1798738179,
-        "now_floor": 1798738140,
-        "base": 1798737540
+        "reference_now": 1798740182,
+        "now_floor": 1798740180,
+        "base": 1798739580
       },
       "cases": [
         {
@@ -6937,73 +6937,73 @@
           "input": {
             "prefix": "plain.",
             "lines": [
-              "plain.normal 1.5 1798737540",
-              "plain.negzero -0.0 1798737540",
-              "plain.plus +1.5 1798737540",
-              "plain.exp 1e3 1798737540",
-              "plain.huge 1e308 1798737540",
-              "plain.tiny 5e-324 1798737540",
-              "plain.hex 0x1p4 1798737540",
-              "plain.underscore 1_000 1798737540",
-              "plain.unary 4 1798737540"
+              "plain.normal 1.5 1798739580",
+              "plain.negzero -0.0 1798739580",
+              "plain.plus +1.5 1798739580",
+              "plain.exp 1e3 1798739580",
+              "plain.huge 1e308 1798739580",
+              "plain.tiny 5e-324 1798739580",
+              "plain.hex 0x1p4 1798739580",
+              "plain.underscore 1_000 1798739580",
+              "plain.unary 4 1798739580"
             ]
           },
           "oracle": {
             "plain.exp": {
-              "1798737540": 4652007308841189376
+              "1798739580": 4652007308841189376
             },
             "plain.hex": {
-              "1798737540": 4625196817309499392
+              "1798739580": 4625196817309499392
             },
             "plain.huge": {
-              "1798737540": 9214871658872686752
+              "1798739580": 9214871658872686752
             },
             "plain.negzero": {
-              "1798737540": 9223372036854775808
+              "1798739580": 9223372036854775808
             },
             "plain.normal": {
-              "1798737540": 4609434218613702656
+              "1798739580": 4609434218613702656
             },
             "plain.plus": {
-              "1798737540": 4609434218613702656
+              "1798739580": 4609434218613702656
             },
             "plain.tiny": {
-              "1798737540": 1
+              "1798739580": 1
             },
             "plain.unary": {
-              "1798737540": 4616189618054758400
+              "1798739580": 4616189618054758400
             },
             "plain.underscore": {
-              "1798737540": 4652007308841189376
+              "1798739580": 4652007308841189376
             }
           },
           "rust": {
             "plain.exp": {
-              "1798737540": 4652007308841189376
+              "1798739580": 4652007308841189376
             },
             "plain.hex": {
-              "1798737540": 4625196817309499392
+              "1798739580": 4625196817309499392
             },
             "plain.huge": {
-              "1798737540": 9214871658872686752
+              "1798739580": 9214871658872686752
             },
             "plain.negzero": {
-              "1798737540": 9223372036854775808
+              "1798739580": 9223372036854775808
             },
             "plain.normal": {
-              "1798737540": 4609434218613702656
+              "1798739580": 4609434218613702656
             },
             "plain.plus": {
-              "1798737540": 4609434218613702656
+              "1798739580": 4609434218613702656
             },
             "plain.tiny": {
-              "1798737540": 1
+              "1798739580": 1
             },
             "plain.unary": {
-              "1798737540": 4616189618054758400
+              "1798739580": 4616189618054758400
             },
             "plain.underscore": {
-              "1798737540": 4652007308841189376
+              "1798739580": 4652007308841189376
             }
           },
           "verdict": "pass",
@@ -7018,51 +7018,51 @@
             "lines": [
               "bad.short 1",
               "bad.extra 1 2 3",
-              "bad.space  1  1798737540",
-              "bad.crlf 1 1798737540\r",
-              "bad.tab\tsep 1 1798737540",
-              "bad.nanvalue nan 1798737540",
+              "bad.space  1  1798739580",
+              "bad.crlf 1 1798739580\r",
+              "bad.tab\tsep 1 1798739580",
+              "bad.nanvalue nan 1798739580",
               "bad.nants 1 nan",
-              "bad.badvalue abc 1798737540",
-              "bad.badtime 1 1798737540x",
+              "bad.badvalue abc 1798739580",
+              "bad.badtime 1 1798739580x",
               "bad.negtime 1 -1",
-              "bad.glob*char 1 1798737540",
-              "  bad.leadspaces 6 1798737540",
-              "bad.parens(1) 7 1798737540"
+              "bad.glob*char 1 1798739580",
+              "  bad.leadspaces 6 1798739580",
+              "bad.parens(1) 7 1798739580"
             ]
           },
           "oracle": {
             "bad.crlf": {
-              "1798737540": 4607182418800017408
+              "1798739580": 4607182418800017408
             },
             "bad.glob*char": {
-              "1798737540": 4607182418800017408
+              "1798739580": 4607182418800017408
             },
             "bad.leadspaces": {
-              "1798737540": 4618441417868443648
+              "1798739580": 4618441417868443648
             },
             "bad.parens(1)": {
-              "1798737540": 4619567317775286272
+              "1798739580": 4619567317775286272
             },
             "bad.tab\tsep": {
-              "1798737540": 4607182418800017408
+              "1798739580": 4607182418800017408
             }
           },
           "rust": {
             "bad.crlf": {
-              "1798737540": 4607182418800017408
+              "1798739580": 4607182418800017408
             },
             "bad.glob*char": {
-              "1798737540": 4607182418800017408
+              "1798739580": 4607182418800017408
             },
             "bad.leadspaces": {
-              "1798737540": 4618441417868443648
+              "1798739580": 4618441417868443648
             },
             "bad.parens(1)": {
-              "1798737540": 4619567317775286272
+              "1798739580": 4619567317775286272
             },
             "bad.tab\tsep": {
-              "1798737540": 4607182418800017408
+              "1798739580": 4607182418800017408
             }
           },
           "verdict": "pass",
@@ -7076,98 +7076,98 @@
           "input": {
             "prefix": "val.",
             "lines": [
-              "val.inf +Inf 1798737540",
-              "val.ninf -Inf 1798737540",
-              "val.infinity infinity 1798737540",
-              "val.overflow 1e309 1798737540",
-              "val.dotless .5 1798737540",
-              "val.trailingdot 5. 1798737540",
-              "val.plusint +5 1798737540",
-              "val.hexint 0x10 1798737540",
-              "val.expled 1e+3 1798737540",
-              "val.expled2 1E3 1798737540",
-              "val.subnormal 4.9e-324 1798737540",
-              "val.max 1.7976931348623157e308 1798737540",
-              "val.negzero2 -0 1798737540",
-              "val.zeros 0.0 1798737540",
-              "val.bad 1e 1798737540",
-              "val.underscorebad 1__0 1798737540"
+              "val.inf +Inf 1798739580",
+              "val.ninf -Inf 1798739580",
+              "val.infinity infinity 1798739580",
+              "val.overflow 1e309 1798739580",
+              "val.dotless .5 1798739580",
+              "val.trailingdot 5. 1798739580",
+              "val.plusint +5 1798739580",
+              "val.hexint 0x10 1798739580",
+              "val.expled 1e+3 1798739580",
+              "val.expled2 1E3 1798739580",
+              "val.subnormal 4.9e-324 1798739580",
+              "val.max 1.7976931348623157e308 1798739580",
+              "val.negzero2 -0 1798739580",
+              "val.zeros 0.0 1798739580",
+              "val.bad 1e 1798739580",
+              "val.underscorebad 1__0 1798739580"
             ]
           },
           "oracle": {
             "val.dotless": {
-              "1798737540": 4602678819172646912
+              "1798739580": 4602678819172646912
             },
             "val.expled": {
-              "1798737540": 4652007308841189376
+              "1798739580": 4652007308841189376
             },
             "val.expled2": {
-              "1798737540": 4652007308841189376
+              "1798739580": 4652007308841189376
             },
             "val.inf": {
-              "1798737540": 9218868437227405312
+              "1798739580": 9218868437227405312
             },
             "val.infinity": {
-              "1798737540": 9218868437227405312
+              "1798739580": 9218868437227405312
             },
             "val.max": {
-              "1798737540": 9218868437227405311
+              "1798739580": 9218868437227405311
             },
             "val.negzero2": {
-              "1798737540": 9223372036854775808
+              "1798739580": 9223372036854775808
             },
             "val.ninf": {
-              "1798737540": 18442240474082181120
+              "1798739580": 18442240474082181120
             },
             "val.plusint": {
-              "1798737540": 4617315517961601024
+              "1798739580": 4617315517961601024
             },
             "val.subnormal": {
-              "1798737540": 1
+              "1798739580": 1
             },
             "val.trailingdot": {
-              "1798737540": 4617315517961601024
+              "1798739580": 4617315517961601024
             },
             "val.zeros": {
-              "1798737540": 0
+              "1798739580": 0
             }
           },
           "rust": {
             "val.dotless": {
-              "1798737540": 4602678819172646912
+              "1798739580": 4602678819172646912
             },
             "val.expled": {
-              "1798737540": 4652007308841189376
+              "1798739580": 4652007308841189376
             },
             "val.expled2": {
-              "1798737540": 4652007308841189376
+              "1798739580": 4652007308841189376
             },
             "val.inf": {
-              "1798737540": 9218868437227405312
+              "1798739580": 9218868437227405312
             },
             "val.infinity": {
-              "1798737540": 9218868437227405312
+              "1798739580": 9218868437227405312
             },
             "val.max": {
-              "1798737540": 9218868437227405311
+              "1798739580": 9218868437227405311
             },
             "val.negzero2": {
-              "1798737540": 9223372036854775808
+              "1798739580": 9223372036854775808
             },
             "val.ninf": {
-              "1798737540": 18442240474082181120
+              "1798739580": 18442240474082181120
             },
             "val.plusint": {
-              "1798737540": 4617315517961601024
+              "1798739580": 4617315517961601024
             },
             "val.subnormal": {
-              "1798737540": 1
+              "1798739580": 1
             },
             "val.trailingdot": {
-              "1798737540": 4617315517961601024
+              "1798739580": 4617315517961601024
             },
             "val.zeros": {
-              "1798737540": 0
+              "1798739580": 0
             }
           },
           "verdict": "pass",
@@ -7180,58 +7180,58 @@
           "input": {
             "prefix": "dup.",
             "lines": [
-              "dup.same 1 1798737540",
-              "dup.same 2 1798737540",
-              "dup.same 3 1798737540",
-              "dup.same 4 1798737540",
-              "dup.order 2 1798737720",
-              "dup.order 1 1798737600",
-              "dup.order 3 1798737540",
-              "dup.unaligned30 5 1798737570",
-              "dup.unaligned61 6 1798737601",
-              "dup.across 7 1798737540",
-              "dup.across 8 1798737600",
-              "dup.across 9 1798737540"
+              "dup.same 1 1798739580",
+              "dup.same 2 1798739580",
+              "dup.same 3 1798739580",
+              "dup.same 4 1798739580",
+              "dup.order 2 1798739760",
+              "dup.order 1 1798739640",
+              "dup.order 3 1798739580",
+              "dup.unaligned30 5 1798739610",
+              "dup.unaligned61 6 1798739641",
+              "dup.across 7 1798739580",
+              "dup.across 8 1798739640",
+              "dup.across 9 1798739580"
             ]
           },
           "oracle": {
             "dup.across": {
-              "1798737540": 4621256167635550208,
-              "1798737600": 4620693217682128896
+              "1798739580": 4621256167635550208,
+              "1798739640": 4620693217682128896
             },
             "dup.order": {
-              "1798737540": 4613937818241073152,
-              "1798737600": 4607182418800017408,
-              "1798737720": 4611686018427387904
+              "1798739580": 4613937818241073152,
+              "1798739640": 4607182418800017408,
+              "1798739760": 4611686018427387904
             },
             "dup.same": {
-              "1798737540": 4616189618054758400
+              "1798739580": 4616189618054758400
             },
             "dup.unaligned30": {
-              "1798737540": 4617315517961601024
+              "1798739580": 4617315517961601024
             },
             "dup.unaligned61": {
-              "1798737600": 4618441417868443648
+              "1798739640": 4618441417868443648
             }
           },
           "rust": {
             "dup.across": {
-              "1798737540": 4621256167635550208,
-              "1798737600": 4620693217682128896
+              "1798739580": 4621256167635550208,
+              "1798739640": 4620693217682128896
             },
             "dup.order": {
-              "1798737540": 4613937818241073152,
-              "1798737600": 4607182418800017408,
-              "1798737720": 4611686018427387904
+              "1798739580": 4613937818241073152,
+              "1798739640": 4607182418800017408,
+              "1798739760": 4611686018427387904
             },
             "dup.same": {
-              "1798737540": 4616189618054758400
+              "1798739580": 4616189618054758400
             },
             "dup.unaligned30": {
-              "1798737540": 4617315517961601024
+              "1798739580": 4617315517961601024
             },
             "dup.unaligned61": {
-              "1798737600": 4618441417868443648
+              "1798739640": 4618441417868443648
             }
           },
           "verdict": "pass",
@@ -7244,62 +7244,62 @@
           "input": {
             "prefix": "tag.",
             "lines": [
-              "tag.multi;b=2;a=1 10 1798737540",
-              "tag.multi;a=1;b=2 11 1798737540",
-              "tag.dup;b=2;b=1;a=3 12 1798737540",
-              "tag.duporder;c=1;a=2;b=3 13 1798737540",
-              "tag.invalid;broken 14 1798737540",
-              "tag.invalid;=v 15 1798737540",
-              "tag.invalid;k= 16 1798737540",
-              "tag.name;name=other;host=web1 17 1798737540",
-              "tag.eq;b=c=d 18 1798737540",
-              "tag.empty 19 1798737540"
+              "tag.multi;b=2;a=1 10 1798739580",
+              "tag.multi;a=1;b=2 11 1798739580",
+              "tag.dup;b=2;b=1;a=3 12 1798739580",
+              "tag.duporder;c=1;a=2;b=3 13 1798739580",
+              "tag.invalid;broken 14 1798739580",
+              "tag.invalid;=v 15 1798739580",
+              "tag.invalid;k= 16 1798739580",
+              "tag.name;name=other;host=web1 17 1798739580",
+              "tag.eq;b=c=d 18 1798739580",
+              "tag.empty 19 1798739580"
             ]
           },
           "oracle": {
             "tag.dup;a=3;b=1": {
-              "1798737540": 4622945017495814144
+              "1798739580": 4622945017495814144
             },
             "tag.duporder;a=2;b=3;c=1": {
-              "1798737540": 4623507967449235456
+              "1798739580": 4623507967449235456
             },
             "tag.empty": {
-              "1798737540": 4626041242239631360
+              "1798739580": 4626041242239631360
             },
             "tag.eq;b=c=d": {
-              "1798737540": 4625759767262920704
+              "1798739580": 4625759767262920704
             },
             "tag.invalid;k=": {
-              "1798737540": 4625196817309499392
+              "1798739580": 4625196817309499392
             },
             "tag.multi;a=1;b=2": {
-              "1798737540": 4622382067542392832
+              "1798739580": 4622382067542392832
             },
             "tag.name;host=web1;name=other": {
-              "1798737540": 4625478292286210048
+              "1798739580": 4625478292286210048
             }
           },
           "rust": {
             "tag.dup;a=3;b=1": {
-              "1798737540": 4622945017495814144
+              "1798739580": 4622945017495814144
             },
             "tag.duporder;a=2;b=3;c=1": {
-              "1798737540": 4623507967449235456
+              "1798739580": 4623507967449235456
             },
             "tag.empty": {
-              "1798737540": 4626041242239631360
+              "1798739580": 4626041242239631360
             },
             "tag.eq;b=c=d": {
-              "1798737540": 4625759767262920704
+              "1798739580": 4625759767262920704
             },
             "tag.invalid;k=": {
-              "1798737540": 4625196817309499392
+              "1798739580": 4625196817309499392
             },
             "tag.multi;a=1;b=2": {
-              "1798737540": 4622382067542392832
+              "1798739580": 4622382067542392832
             },
             "tag.name;host=web1;name=other": {
-              "1798737540": 4625478292286210048
+              "1798739580": 4625478292286210048
             }
           },
           "verdict": "pass",
@@ -7312,24 +7312,24 @@
           "input": {
             "prefix": "fut.",
             "lines": [
-              "fut.a 1 1798739340",
-              "fut.b 2 1798740540"
+              "fut.a 1 1798741380",
+              "fut.b 2 1798742580"
             ]
           },
           "oracle": {
             "fut.a": {
-              "1798739340": 4607182418800017408
+              "1798741380": 4607182418800017408
             },
             "fut.b": {
-              "1798740540": 4611686018427387904
+              "1798742580": 4611686018427387904
             }
           },
           "rust": {
             "fut.a": {
-              "1798739340": 4607182418800017408
+              "1798741380": 4607182418800017408
             },
             "fut.b": {
-              "1798740540": 4611686018427387904
+              "1798742580": 4611686018427387904
             }
           },
           "verdict": "pass",
@@ -7342,26 +7342,26 @@
           "input": {
             "prefix": "ret.",
             "lines": [
-              "ret.recent 1 1798737660",
-              "ret.mid 2 1798736340",
-              "ret.old 3 1798730340",
-              "ret.older 4 1798647540"
+              "ret.recent 1 1798739700",
+              "ret.mid 2 1798738380",
+              "ret.old 3 1798732380",
+              "ret.older 4 1798649580"
             ]
           },
           "oracle": {
             "ret.mid": {
-              "1798736340": 4611686018427387904
+              "1798738380": 4611686018427387904
             },
             "ret.recent": {
-              "1798737660": 4607182418800017408
+              "1798739700": 4607182418800017408
             }
           },
           "rust": {
             "ret.mid": {
-              "1798736340": 4611686018427387904
+              "1798738380": 4611686018427387904
             },
             "ret.recent": {
-              "1798737660": 4607182418800017408
+              "1798739700": 4607182418800017408
             }
           },
           "verdict": "pass",
@@ -7374,66 +7374,66 @@
           "input": {
             "prefix": "dotcase.",
             "lines": [
-              "dotcase.bad..dots 5 1798737540",
-              "dotcase.a..b 20 1798737540",
-              "dotcase...c 21 1798737540",
-              "dotcase.d.. 22 1798737540",
-              ".dotcase.lead 23 1798737540",
-              "dotcase.slash/x 24 1798737540",
-              "dotcase.a..b..c 25 1798737540",
-              "dotcase.trail/ 26 1798737540"
+              "dotcase.bad..dots 5 1798739580",
+              "dotcase.a..b 20 1798739580",
+              "dotcase...c 21 1798739580",
+              "dotcase.d.. 22 1798739580",
+              ".dotcase.lead 23 1798739580",
+              "dotcase.slash/x 24 1798739580",
+              "dotcase.a..b..c 25 1798739580",
+              "dotcase.trail/ 26 1798739580"
             ]
           },
           "oracle": {
             "dotcase.a.b": {
-              "1798737540": 4626322717216342016
+              "1798739580": 4626322717216342016
             },
             "dotcase.a.b.c": {
-              "1798737540": 4627730092099895296
+              "1798739580": 4627730092099895296
             },
             "dotcase.bad.dots": {
-              "1798737540": 4617315517961601024
+              "1798739580": 4617315517961601024
             },
             "dotcase.c": {
-              "1798737540": 4626604192193052672
+              "1798739580": 4626604192193052672
             },
             "dotcase.d.": {
-              "1798737540": 4626885667169763328
+              "1798739580": 4626885667169763328
             },
             "dotcase.lead": {
-              "1798737540": 4627167142146473984
+              "1798739580": 4627167142146473984
             },
             "dotcase.slash.x": {
-              "1798737540": 4627448617123184640
+              "1798739580": 4627448617123184640
             },
             "dotcase.trail.": {
-              "1798737540": 4628011567076605952
+              "1798739580": 4628011567076605952
             }
           },
           "rust": {
             "dotcase.a.b": {
-              "1798737540": 4626322717216342016
+              "1798739580": 4626322717216342016
             },
             "dotcase.a.b.c": {
-              "1798737540": 4627730092099895296
+              "1798739580": 4627730092099895296
             },
             "dotcase.bad.dots": {
-              "1798737540": 4617315517961601024
+              "1798739580": 4617315517961601024
             },
             "dotcase.c": {
-              "1798737540": 4626604192193052672
+              "1798739580": 4626604192193052672
             },
             "dotcase.d.": {
-              "1798737540": 4626885667169763328
+              "1798739580": 4626885667169763328
             },
             "dotcase.lead": {
-              "1798737540": 4627167142146473984
+              "1798739580": 4627167142146473984
             },
             "dotcase.slash.x": {
-              "1798737540": 4627448617123184640
+              "1798739580": 4627448617123184640
             },
             "dotcase.trail.": {
-              "1798737540": 4628011567076605952
+              "1798739580": 4628011567076605952
             }
           },
           "verdict": "pass",
@@ -7448,31 +7448,31 @@
           "input": {
             "prefix": "qa.",
             "lines": [
-              "qa..p.seg 40 1798737540",
-              ".qa.p.lead 41 1798737540",
-              "qa.p.slash/x 42 1798737540"
+              "qa..p.seg 40 1798739580",
+              ".qa.p.lead 41 1798739580",
+              "qa.p.slash/x 42 1798739580"
             ]
           },
           "oracle": {
             "qa.p.lead": {
-              "1798737540": 4630967054332067840
+              "1798739580": 4630967054332067840
             },
             "qa.p.seg": {
-              "1798737540": 4630826316843712512
+              "1798739580": 4630826316843712512
             },
             "qa.p.slash.x": {
-              "1798737540": 4631107791820423168
+              "1798739580": 4631107791820423168
             }
           },
           "rust": {
             "qa.p.lead": {
-              "1798737540": 4630967054332067840
+              "1798739580": 4630967054332067840
             },
             "qa.p.seg": {
-              "1798737540": 4630826316843712512
+              "1798739580": 4630826316843712512
             },
             "qa.p.slash.x": {
-              "1798737540": 4631107791820423168
+              "1798739580": 4631107791820423168
             }
           },
           "verdict": "pass",
@@ -7487,19 +7487,19 @@
           "input": {
             "prefix": "longcase.",
             "lines": [
-              "longcase.a\u0000b 30 1798737540",
-              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 31 1798737540",
-              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 32 1798737540"
+              "longcase.a\u0000b 30 1798739580",
+              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 31 1798739580",
+              "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 32 1798739580"
             ]
           },
           "oracle": {
             "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": {
-              "1798737540": 4629418941960159232
+              "1798739580": 4629418941960159232
             }
           },
           "rust": {
             "longcase.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": {
-              "1798737540": 4629418941960159232
+              "1798739580": 4629418941960159232
             }
           },
           "verdict": "pass",
@@ -7522,10 +7522,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:43.660 [INFO] shutting down 127.0.0.1:42491/tcp, closing socket",
-              "2026-12-31 17:29:43.660 [INFO] shutting down 127.0.0.1:42491/udp, closing socket",
-              "2026-12-31 17:29:43.660 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:43.660 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:07.023 [INFO] shutting down 127.0.0.1:60913/tcp, closing socket",
+              "2026-12-31 18:03:07.023 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:07.023 [INFO] shutting down 127.0.0.1:60913/udp, closing socket",
+              "2026-12-31 18:03:07.023 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7549,10 +7549,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:43.781 [INFO] shutting down 127.0.0.1:51373/udp, closing socket",
-              "2026-12-31 17:29:43.781 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:29:43.781 [INFO] shutting down 127.0.0.1:51373/tcp, closing socket",
-              "2026-12-31 17:29:43.781 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:07.145 [INFO] shutting down 127.0.0.1:40637/tcp, closing socket",
+              "2026-12-31 18:03:07.145 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:07.145 [INFO] shutting down 127.0.0.1:40637/udp, closing socket",
+              "2026-12-31 18:03:07.145 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7576,10 +7576,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:43.903 [INFO] shutting down 127.0.0.1:55477/tcp, closing socket",
-              "2026-12-31 17:29:43.903 [INFO] shutting down 127.0.0.1:60171/udp, closing socket",
-              "2026-12-31 17:29:43.903 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:43.903 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:07.265 [INFO] shutting down 127.0.0.1:48667/udp, closing socket",
+              "2026-12-31 18:03:07.265 [INFO] shutting down 127.0.0.1:48667/tcp, closing socket",
+              "2026-12-31 18:03:07.265 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:07.265 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7603,9 +7603,9 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:43.981 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:43.981 [INFO] initializing routing table...",
-              "2026-12-31 17:29:43.985 [ERROR] must get at least 1 destination for route 'all'"
+              "2026-12-31 18:03:07.328 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:07.328 [INFO] initializing routing table...",
+              "2026-12-31 18:03:07.331 [ERROR] must get at least 1 destination for route 'all'"
             ]
           },
           "rust": {
@@ -7629,9 +7629,9 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:44.083 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:44.083 [INFO] initializing routing table...",
-              "2026-12-31 17:29:44.085 [ERROR] must get at least 1 destination for route 'all'"
+              "2026-12-31 18:03:07.430 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:07.430 [INFO] initializing routing table...",
+              "2026-12-31 18:03:07.432 [ERROR] must get at least 1 destination for route 'all'"
             ]
           },
           "rust": {
@@ -7655,9 +7655,9 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:44.186 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:44.186 [INFO] initializing routing table...",
-              "2026-12-31 17:29:44.186 [ERROR] unrecognized route type 'nonsense'"
+              "2026-12-31 18:03:07.532 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:07.532 [INFO] initializing routing table...",
+              "2026-12-31 18:03:07.534 [ERROR] unrecognized route type 'nonsense'"
             ]
           },
           "rust": {
@@ -7681,10 +7681,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:44.332 [INFO] shutting down 127.0.0.1:55239/tcp, closing socket",
-              "2026-12-31 17:29:44.332 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:44.332 [INFO] shutting down 127.0.0.1:55239/udp, closing socket",
-              "2026-12-31 17:29:44.332 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:07.677 [INFO] shutting down 127.0.0.1:36975/tcp, closing socket",
+              "2026-12-31 18:03:07.677 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:07.677 [INFO] shutting down 127.0.0.1:60071/udp, closing socket",
+              "2026-12-31 18:03:07.677 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7709,10 +7709,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:44.453 [INFO] shutting down 127.0.0.1:33773/tcp, closing socket",
-              "2026-12-31 17:29:44.453 [INFO] shutting down 127.0.0.1:33773/udp, closing socket",
-              "2026-12-31 17:29:44.453 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:44.453 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:07.798 [INFO] shutting down 127.0.0.1:49921/udp, closing socket",
+              "2026-12-31 18:03:07.798 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:07.798 [INFO] shutting down 127.0.0.1:52545/tcp, closing socket",
+              "2026-12-31 18:03:07.798 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7736,10 +7736,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:44.530 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:44.531 [INFO] initializing routing table...",
-              "2026-12-31 17:29:44.533 [ERROR] Failed to initialize matcher: error parsing regexp: missing closing ): `(`",
-              "2026-12-31 17:29:44.533 [ERROR] could not parse destinations for route 'all'"
+              "2026-12-31 18:03:07.875 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:07.875 [INFO] initializing routing table...",
+              "2026-12-31 18:03:07.877 [ERROR] Failed to initialize matcher: error parsing regexp: missing closing ): `(`",
+              "2026-12-31 18:03:07.877 [ERROR] could not parse destinations for route 'all'"
             ]
           },
           "rust": {
@@ -7766,10 +7766,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:44.633 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:44.633 [INFO] initializing routing table...",
-              "2026-12-31 17:29:44.635 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-31 17:29:44.635 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-31 18:03:07.976 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:07.976 [INFO] initializing routing table...",
+              "2026-12-31 18:03:07.978 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-31 18:03:07.978 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7794,10 +7794,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:44.735 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:44.735 [INFO] initializing routing table...",
-              "2026-12-31 17:29:44.738 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-31 17:29:44.738 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-31 18:03:08.078 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:08.078 [INFO] initializing routing table...",
+              "2026-12-31 18:03:08.080 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-31 18:03:08.080 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7822,10 +7822,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:44.838 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:44.838 [INFO] initializing routing table...",
-              "2026-12-31 17:29:44.840 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-31 17:29:44.841 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-31 18:03:08.180 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:08.180 [INFO] initializing routing table...",
+              "2026-12-31 18:03:08.182 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-31 18:03:08.182 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7850,10 +7850,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:44.940 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:44.940 [INFO] initializing routing table...",
-              "2026-12-31 17:29:44.942 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-31 17:29:44.942 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-31 18:03:08.281 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:08.281 [INFO] initializing routing table...",
+              "2026-12-31 18:03:08.283 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-31 18:03:08.283 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7878,10 +7878,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:45.042 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:45.043 [INFO] initializing routing table...",
-              "2026-12-31 17:29:45.045 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-31 17:29:45.045 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-31 18:03:08.383 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:08.383 [INFO] initializing routing table...",
+              "2026-12-31 18:03:08.385 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-31 18:03:08.385 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7906,10 +7906,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:45.145 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:45.145 [INFO] initializing routing table...",
-              "2026-12-31 17:29:45.147 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-31 17:29:45.147 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-31 18:03:08.485 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:08.485 [INFO] initializing routing table...",
+              "2026-12-31 18:03:08.488 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-31 18:03:08.488 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -7934,10 +7934,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:45.291 [INFO] shutting down 127.0.0.1:36721/udp, closing socket",
-              "2026-12-31 17:29:45.291 [INFO] shutting down 127.0.0.1:45453/udp, closing socket",
-              "2026-12-31 17:29:45.291 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:45.291 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:08.631 [INFO] shutting down 127.0.0.1:40831/udp, closing socket",
+              "2026-12-31 18:03:08.631 [INFO] shutting down 127.0.0.1:39763/udp, closing socket",
+              "2026-12-31 18:03:08.631 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:08.631 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7962,10 +7962,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:45.412 [INFO] shutting down 127.0.0.1:51625/tcp, closing socket",
-              "2026-12-31 17:29:45.412 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:29:45.412 [INFO] shutting down 127.0.0.1:51395/tcp, closing socket",
-              "2026-12-31 17:29:45.412 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:08.749 [INFO] shutting down 127.0.0.1:38877/tcp, closing socket",
+              "2026-12-31 18:03:08.749 [INFO] shutting down 127.0.0.1:48503/tcp, closing socket",
+              "2026-12-31 18:03:08.749 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:08.749 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -7990,10 +7990,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:45.533 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:45.533 [INFO] shutting down 127.0.0.1:40787/udp, closing socket",
-              "2026-12-31 17:29:45.533 [INFO] shutting down 127.0.0.1:40787/tcp, closing socket",
-              "2026-12-31 17:29:45.533 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:08.870 [INFO] shutting down 127.0.0.1:45277/udp, closing socket",
+              "2026-12-31 18:03:08.870 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:08.870 [INFO] shutting down 127.0.0.1:33199/udp, closing socket",
+              "2026-12-31 18:03:08.870 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8017,10 +8017,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:45.655 [INFO] shutting down 127.0.0.1:40795/udp, closing socket",
-              "2026-12-31 17:29:45.655 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:45.654 [INFO] shutting down 127.0.0.1:40795/tcp, closing socket",
-              "2026-12-31 17:29:45.655 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:08.991 [INFO] shutting down 127.0.0.1:59351/udp, closing socket",
+              "2026-12-31 18:03:08.991 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:08.991 [INFO] shutting down 127.0.0.1:59351/tcp, closing socket",
+              "2026-12-31 18:03:08.991 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8045,10 +8045,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:45.776 [INFO] shutting down 127.0.0.1:46727/tcp, closing socket",
-              "2026-12-31 17:29:45.776 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:45.776 [INFO] shutting down 127.0.0.1:46727/udp, closing socket",
-              "2026-12-31 17:29:45.776 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:09.111 [INFO] shutting down 127.0.0.1:51367/tcp, closing socket",
+              "2026-12-31 18:03:09.111 [INFO] shutting down 127.0.0.1:42795/udp, closing socket",
+              "2026-12-31 18:03:09.111 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:09.111 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8073,10 +8073,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:45.897 [INFO] shutting down 127.0.0.1:47029/udp, closing socket",
-              "2026-12-31 17:29:45.897 [INFO] shutting down 127.0.0.1:45263/tcp, closing socket",
-              "2026-12-31 17:29:45.897 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:45.897 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:09.232 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:09.232 [INFO] shutting down 127.0.0.1:34757/udp, closing socket",
+              "2026-12-31 18:03:09.232 [INFO] shutting down 127.0.0.1:34757/tcp, closing socket",
+              "2026-12-31 18:03:09.232 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8101,10 +8101,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:46.018 [INFO] shutting down 127.0.0.1:38529/udp, closing socket",
-              "2026-12-31 17:29:46.018 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:29:46.018 [INFO] shutting down 127.0.0.1:51995/udp, closing socket",
-              "2026-12-31 17:29:46.018 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:09.350 [INFO] shutting down 127.0.0.1:50537/tcp, closing socket",
+              "2026-12-31 18:03:09.350 [INFO] shutting down 127.0.0.1:59023/udp, closing socket",
+              "2026-12-31 18:03:09.350 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:09.350 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8129,10 +8129,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:46.139 [INFO] shutting down 127.0.0.1:38383/udp, closing socket",
-              "2026-12-31 17:29:46.139 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:29:46.139 [INFO] shutting down 127.0.0.1:38383/tcp, closing socket",
-              "2026-12-31 17:29:46.140 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:09.471 [INFO] shutting down 127.0.0.1:36757/tcp, closing socket",
+              "2026-12-31 18:03:09.471 [INFO] shutting down 127.0.0.1:42421/tcp, closing socket",
+              "2026-12-31 18:03:09.471 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:09.471 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8156,10 +8156,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:46.261 [INFO] shutting down 127.0.0.1:58915/udp, closing socket",
-              "2026-12-31 17:29:46.261 [INFO] shutting down 127.0.0.1:36361/udp, closing socket",
-              "2026-12-31 17:29:46.261 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:46.261 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:09.577 [INFO] shutting down 127.0.0.1:48765/tcp, closing socket",
+              "2026-12-31 18:03:09.577 [INFO] shutting down 127.0.0.1:33875/udp, closing socket",
+              "2026-12-31 18:03:09.577 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:09.577 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8183,10 +8183,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:46.338 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:46.339 [INFO] initializing routing table...",
-              "2026-12-31 17:29:46.341 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
-              "2026-12-31 17:29:46.341 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-31 18:03:09.653 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:09.653 [INFO] initializing routing table...",
+              "2026-12-31 18:03:09.655 [ERROR] addRoute <type> <key> [prefix/sub/regex=,..]  <dest>  [<dest>[...]] where <dest> is <addr> [prefix/sub,regex,flush,reconn,pickle,spool=...]",
+              "2026-12-31 18:03:09.655 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -8210,10 +8210,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:46.441 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:46.441 [INFO] initializing routing table...",
-              "2026-12-31 17:29:46.443 [ERROR] unrecognized option 'Line: 1, Column: 13, bogus=1'",
-              "2026-12-31 17:29:46.443 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-31 18:03:09.754 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:09.755 [INFO] initializing routing table...",
+              "2026-12-31 18:03:09.756 [ERROR] unrecognized option 'Line: 1, Column: 13, bogus=1'",
+              "2026-12-31 18:03:09.756 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -8237,10 +8237,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:46.587 [INFO] shutting down 127.0.0.1:45883/udp, closing socket",
-              "2026-12-31 17:29:46.587 [INFO] shutting down 127.0.0.1:45883/tcp, closing socket",
-              "2026-12-31 17:29:46.587 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:46.587 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:09.900 [INFO] shutting down 127.0.0.1:51265/udp, closing socket",
+              "2026-12-31 18:03:09.900 [INFO] shutting down 127.0.0.1:57195/udp, closing socket",
+              "2026-12-31 18:03:09.900 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:09.900 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8264,10 +8264,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:46.694 [INFO] shutting down 127.0.0.1:56661/tcp, closing socket",
-              "2026-12-31 17:29:46.694 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:29:46.694 [INFO] shutting down 127.0.0.1:58851/udp, closing socket",
-              "2026-12-31 17:29:46.694 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:10.021 [INFO] shutting down 127.0.0.1:58743/tcp, closing socket",
+              "2026-12-31 18:03:10.021 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:10.021 [INFO] shutting down 127.0.0.1:36435/udp, closing socket",
+              "2026-12-31 18:03:10.021 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8291,10 +8291,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:46.771 [INFO] initializing routing table...",
-              "2026-12-31 17:29:46.772 [INFO] applying: addRoute bogus route",
-              "2026-12-31 17:29:46.773 [ERROR] could not apply init cmd #1: unrecognized command \"addRoute\"",
-              "2026-12-31 17:29:46.773 [ERROR] could not apply init cmd #1"
+              "2026-12-31 18:03:10.097 [INFO] initializing routing table...",
+              "2026-12-31 18:03:10.098 [INFO] applying: addRoute bogus route",
+              "2026-12-31 18:03:10.100 [ERROR] could not apply init cmd #1: unrecognized command \"addRoute\"",
+              "2026-12-31 18:03:10.100 [ERROR] could not apply init cmd #1"
             ]
           },
           "rust": {
@@ -8318,10 +8318,10 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:46.875 [INFO] initializing routing table...",
-              "2026-12-31 17:29:46.876 [INFO] applying: frobnicate x",
-              "2026-12-31 17:29:46.879 [ERROR] could not apply init cmd #1: unrecognized command \"frobnicate\"",
-              "2026-12-31 17:29:46.879 [ERROR] could not apply init cmd #1"
+              "2026-12-31 18:03:10.200 [INFO] initializing routing table...",
+              "2026-12-31 18:03:10.200 [INFO] applying: frobnicate x",
+              "2026-12-31 18:03:10.202 [ERROR] could not apply init cmd #1: unrecognized command \"frobnicate\"",
+              "2026-12-31 18:03:10.202 [ERROR] could not apply init cmd #1"
             ]
           },
           "rust": {
@@ -8345,10 +8345,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:47.020 [INFO] shutting down 127.0.0.1:57673/udp, closing socket",
-              "2026-12-31 17:29:47.020 [INFO] shutting down 127.0.0.1:40221/tcp, closing socket",
-              "2026-12-31 17:29:47.020 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:29:47.020 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:10.346 [INFO] shutting down 127.0.0.1:33101/udp, closing socket",
+              "2026-12-31 18:03:10.346 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:10.346 [INFO] shutting down 127.0.0.1:54295/udp, closing socket",
+              "2026-12-31 18:03:10.346 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8370,9 +8370,9 @@
             "accepted": false,
             "exit_code": 1,
             "log_tail": [
-              "2026-12-31 17:29:47.097 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:29:47.097 [INFO] initializing routing table...",
-              "2026-12-31 17:29:47.098 [ERROR] unrecognized route type 'sendallmatch'"
+              "2026-12-31 18:03:10.422 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:10.422 [INFO] initializing routing table...",
+              "2026-12-31 18:03:10.423 [ERROR] unrecognized route type 'sendallmatch'"
             ]
           },
           "rust": {
@@ -8396,10 +8396,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:47.244 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:29:47.244 [INFO] shutting down 127.0.0.1:37407/tcp, closing socket",
-              "2026-12-31 17:29:47.244 [INFO] shutting down 127.0.0.1:37407/udp, closing socket",
-              "2026-12-31 17:29:47.244 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:10.568 [INFO] shutting down 127.0.0.1:60853/udp, closing socket",
+              "2026-12-31 18:03:10.568 [INFO] shutting down 127.0.0.1:49117/tcp, closing socket",
+              "2026-12-31 18:03:10.568 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:10.568 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8423,10 +8423,10 @@
             "accepted": true,
             "exit_code": 0,
             "log_tail": [
-              "2026-12-31 17:29:47.365 [INFO] shutting down 127.0.0.1:55193/tcp, closing socket",
-              "2026-12-31 17:29:47.365 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:29:47.365 [INFO] shutting down 127.0.0.1:55193/udp, closing socket",
-              "2026-12-31 17:29:47.365 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:10.672 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:10.672 [INFO] shutting down 127.0.0.1:49891/tcp, closing socket",
+              "2026-12-31 18:03:10.672 [INFO] shutting down 127.0.0.1:49891/udp, closing socket",
+              "2026-12-31 18:03:10.672 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8481,10 +8481,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-31 17:29:48.440 [INFO] shutting down 127.0.0.1:33465/udp, closing socket",
-              "2026-12-31 17:29:48.440 [INFO] shutting down 127.0.0.1:34179/udp, closing socket",
-              "2026-12-31 17:29:48.440 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:48.440 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:11.730 [INFO] shutting down 127.0.0.1:48687/udp, closing socket",
+              "2026-12-31 18:03:11.730 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:11.730 [INFO] shutting down 127.0.0.1:56115/tcp, closing socket",
+              "2026-12-31 18:03:11.730 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8520,10 +8520,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-31 17:29:50.351 [INFO] shutting down 127.0.0.1:44643/udp, closing socket",
-              "2026-12-31 17:29:50.351 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:29:50.351 [INFO] shutting down 127.0.0.1:53015/udp, closing socket",
-              "2026-12-31 17:29:50.351 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:13.640 [INFO] shutting down 127.0.0.1:41049/udp, closing socket",
+              "2026-12-31 18:03:13.640 [INFO] shutting down 127.0.0.1:39139/tcp, closing socket",
+              "2026-12-31 18:03:13.640 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:13.640 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8572,10 +8572,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-31 17:29:52.363 [INFO] shutting down 127.0.0.1:56343/udp, closing socket",
-              "2026-12-31 17:29:52.363 [INFO] shutting down 127.0.0.1:56487/udp, closing socket",
-              "2026-12-31 17:29:52.363 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:29:52.363 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:15.651 [INFO] shutting down 127.0.0.1:52445/udp, closing socket",
+              "2026-12-31 18:03:15.651 [INFO] shutting down 127.0.0.1:36759/udp, closing socket",
+              "2026-12-31 18:03:15.651 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:15.651 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8617,7 +8617,7 @@
               []
             ],
             "log_tail": [
-              "time=\"2026-12-31T17:29:53Z\" level=fatal msg=\"Invalid config file \\\"/tmp/adversarial-relay-wire-37jtwbkh/relay.ini\\\": Near line 14 (last key parsed 'route.sub'): Expected value but found \\\"a\\\" instead.\""
+              "time=\"2026-12-31T18:03:16Z\" level=fatal msg=\"Invalid config file \\\"/tmp/adversarial-relay-wire-isfuwr1q/relay.ini\\\": Near line 14 (last key parsed 'route.sub'): Expected value but found \\\"a\\\" instead.\""
             ]
           },
           "rust": {
@@ -8655,10 +8655,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-31 17:29:56.179 [INFO] shutting down 127.0.0.1:48757/tcp, closing socket",
-              "2026-12-31 17:29:56.179 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:29:56.179 [INFO] shutting down 127.0.0.1:45737/tcp, closing socket",
-              "2026-12-31 17:29:56.179 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:19.466 [INFO] shutting down 127.0.0.1:38481/tcp, closing socket",
+              "2026-12-31 18:03:19.466 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:19.466 [INFO] shutting down 127.0.0.1:38481/udp, closing socket",
+              "2026-12-31 18:03:19.466 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8693,10 +8693,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-31 17:29:58.190 [INFO] shutting down 127.0.0.1:52427/tcp, closing socket",
-              "2026-12-31 17:29:58.190 [INFO] shutting down 127.0.0.1:52427/udp, closing socket",
-              "2026-12-31 17:29:58.190 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:29:58.190 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:21.476 [INFO] shutting down 127.0.0.1:35565/tcp, closing socket",
+              "2026-12-31 18:03:21.476 [INFO] shutting down 127.0.0.1:53791/udp, closing socket",
+              "2026-12-31 18:03:21.476 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:21.476 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8735,10 +8735,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-31 17:30:00.201 [INFO] shutting down 127.0.0.1:59963/tcp, closing socket",
-              "2026-12-31 17:30:00.201 [INFO] shutting down 127.0.0.1:41363/tcp, closing socket",
-              "2026-12-31 17:30:00.201 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:30:00.201 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:23.486 [INFO] shutting down 127.0.0.1:54509/tcp, closing socket",
+              "2026-12-31 18:03:23.486 [INFO] shutting down 127.0.0.1:57871/udp, closing socket",
+              "2026-12-31 18:03:23.486 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:23.486 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8778,10 +8778,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-31 17:30:02.212 [INFO] shutting down 127.0.0.1:52325/tcp, closing socket",
-              "2026-12-31 17:30:02.212 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:30:02.212 [INFO] shutting down 127.0.0.1:52325/udp, closing socket",
-              "2026-12-31 17:30:02.212 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:25.497 [INFO] shutting down 127.0.0.1:49455/udp, closing socket",
+              "2026-12-31 18:03:25.497 [INFO] shutting down 127.0.0.1:49455/tcp, closing socket",
+              "2026-12-31 18:03:25.497 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:25.497 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8820,10 +8820,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-31 17:30:04.221 [INFO] shutting down 127.0.0.1:34407/tcp, closing socket",
-              "2026-12-31 17:30:04.221 [INFO] shutting down 127.0.0.1:59199/udp, closing socket",
-              "2026-12-31 17:30:04.221 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:30:04.221 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:27.505 [INFO] shutting down 127.0.0.1:46777/tcp, closing socket",
+              "2026-12-31 18:03:27.505 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:27.505 [INFO] shutting down 127.0.0.1:42873/udp, closing socket",
+              "2026-12-31 18:03:27.505 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8863,10 +8863,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-31 17:30:06.230 [INFO] shutting down 127.0.0.1:38339/tcp, closing socket",
-              "2026-12-31 17:30:06.230 [INFO] shutting down 127.0.0.1:35799/udp, closing socket",
-              "2026-12-31 17:30:06.230 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:30:06.230 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:29.513 [INFO] shutting down 127.0.0.1:34849/udp, closing socket",
+              "2026-12-31 18:03:29.513 [INFO] shutting down 127.0.0.1:36111/udp, closing socket",
+              "2026-12-31 18:03:29.513 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:29.513 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8898,9 +8898,9 @@
               []
             ],
             "log_tail": [
-              "2026-12-31 17:30:07.245 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:30:07.245 [INFO] initializing routing table...",
-              "2026-12-31 17:30:07.246 [ERROR] must get at least 2 destination for route 'h'"
+              "2026-12-31 18:03:30.527 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:30.527 [INFO] initializing routing table...",
+              "2026-12-31 18:03:30.528 [ERROR] must get at least 2 destination for route 'h'"
             ]
           },
           "rust": {
@@ -8935,10 +8935,10 @@
               ]
             ],
             "log_tail": [
-              "2026-12-31 17:30:10.044 [INFO] shutting down 127.0.0.1:44309/tcp, closing socket",
-              "2026-12-31 17:30:10.044 [INFO] shutting down 127.0.0.1:44309/udp, closing socket",
-              "2026-12-31 17:30:10.044 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:30:10.044 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:33.326 [INFO] shutting down 127.0.0.1:51067/udp, closing socket",
+              "2026-12-31 18:03:33.326 [INFO] shutting down 127.0.0.1:52833/udp, closing socket",
+              "2026-12-31 18:03:33.326 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:33.326 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -8972,10 +8972,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-31 17:30:11.061 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
-              "2026-12-31 17:30:11.061 [INFO] initializing routing table...",
-              "2026-12-31 17:30:11.063 [ERROR] unrecognized option 'Line: 1, Column: 27, bogus=1'",
-              "2026-12-31 17:30:11.063 [ERROR] could not parse destinations for route 'r'"
+              "2026-12-31 18:03:34.344 [INFO] ===== carbon-relay-ng instance 'adv' starting. (version unknown) =====",
+              "2026-12-31 18:03:34.345 [INFO] initializing routing table...",
+              "2026-12-31 18:03:34.347 [ERROR] unrecognized option 'Line: 1, Column: 27, bogus=1'",
+              "2026-12-31 18:03:34.347 [ERROR] could not parse destinations for route 'r'"
             ]
           },
           "rust": {
@@ -9005,10 +9005,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-31 17:30:12.865 [INFO] initializing routing table...",
-              "2026-12-31 17:30:12.866 [INFO] applying: addRoute sendAllMatch initroute 127.0.0.1:44957 flush=100 prefix=a.",
-              "2026-12-31 17:30:12.868 [ERROR] could not apply init cmd #1: unrecognized option '127.0.0.1:44957'",
-              "2026-12-31 17:30:12.868 [ERROR] could not apply init cmd #1"
+              "2026-12-31 18:03:36.148 [INFO] initializing routing table...",
+              "2026-12-31 18:03:36.149 [INFO] applying: addRoute sendAllMatch initroute 127.0.0.1:35855 flush=100 prefix=a.",
+              "2026-12-31 18:03:36.150 [ERROR] could not apply init cmd #1: unrecognized option '127.0.0.1:35855'",
+              "2026-12-31 18:03:36.150 [ERROR] could not apply init cmd #1"
             ]
           },
           "rust": {
@@ -9016,7 +9016,7 @@
               []
             ],
             "log_tail": [
-              "unsupported init command: addRoute sendAllMatch initroute 127.0.0.1:34745 flush=100 prefix=a."
+              "unsupported init command: addRoute sendAllMatch initroute 127.0.0.1:36505 flush=100 prefix=a."
             ]
           },
           "verdict": "pass",
@@ -9039,10 +9039,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-31 17:30:15.564 [INFO] shutting down 127.0.0.1:37687/udp, closing socket",
-              "2026-12-31 17:30:15.564 [INFO] shutting down 127.0.0.1:43769/udp, closing socket",
-              "2026-12-31 17:30:15.564 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:30:15.564 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:38.847 [INFO] shutting down 127.0.0.1:54631/tcp, closing socket",
+              "2026-12-31 18:03:38.847 [INFO] shutting down 127.0.0.1:54631/udp, closing socket",
+              "2026-12-31 18:03:38.847 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:38.847 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9073,10 +9073,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-31 17:30:17.372 [INFO] shutting down 127.0.0.1:33467/tcp, closing socket",
-              "2026-12-31 17:30:17.372 [INFO] shutting down 127.0.0.1:55141/udp, closing socket",
-              "2026-12-31 17:30:17.373 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:30:17.373 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:40.655 [INFO] shutting down 127.0.0.1:51787/udp, closing socket",
+              "2026-12-31 18:03:40.655 [INFO] shutting down 127.0.0.1:45713/udp, closing socket",
+              "2026-12-31 18:03:40.655 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:40.655 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9107,10 +9107,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-31 17:30:19.181 [INFO] Shutting down pickle input",
-              "2026-12-31 17:30:19.181 [INFO] shutting down 127.0.0.1:35571/tcp, closing socket",
-              "2026-12-31 17:30:19.181 [INFO] shutting down 127.0.0.1:35571/udp, closing socket",
-              "2026-12-31 17:30:19.181 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:42.463 [INFO] shutting down 127.0.0.1:60831/udp, closing socket",
+              "2026-12-31 18:03:42.463 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:42.463 [INFO] shutting down 127.0.0.1:60831/tcp, closing socket",
+              "2026-12-31 18:03:42.463 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9142,10 +9142,10 @@
               []
             ],
             "log_tail": [
-              "2026-12-31 17:30:20.990 [INFO] shutting down 127.0.0.1:45673/tcp, closing socket",
-              "2026-12-31 17:30:20.990 [INFO] shutting down 127.0.0.1:41675/tcp, closing socket",
-              "2026-12-31 17:30:20.990 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:30:20.990 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:44.271 [INFO] shutting down 127.0.0.1:43243/tcp, closing socket",
+              "2026-12-31 18:03:44.271 [INFO] shutting down 127.0.0.1:35461/udp, closing socket",
+              "2026-12-31 18:03:44.271 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:44.271 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9183,10 +9183,10 @@
               "spool.a4 4 1700000000"
             ],
             "log_tail": [
-              "2026-12-31 17:30:23.248 [INFO] shutting down 127.0.0.1:58081/udp, closing socket",
-              "2026-12-31 17:30:23.248 [INFO] plain input finished shutdown successfully",
-              "2026-12-31 17:30:23.248 [INFO] shutting down 127.0.0.1:33503/udp, closing socket",
-              "2026-12-31 17:30:23.248 [INFO] pickle input finished shutdown successfully"
+              "2026-12-31 18:03:46.529 [INFO] shutting down 127.0.0.1:34155/udp, closing socket",
+              "2026-12-31 18:03:46.529 [INFO] pickle input finished shutdown successfully",
+              "2026-12-31 18:03:46.529 [INFO] shutting down 127.0.0.1:32917/udp, closing socket",
+              "2026-12-31 18:03:46.529 [INFO] plain input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9198,10 +9198,10 @@
               "spool.a4 4 1700000000"
             ],
             "log_tail": [
-              "dest 127.0.0.1:40539: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:40539: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:40539: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:40539: connect failed: Connection refused (os error 111)"
+              "dest 127.0.0.1:44477: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:44477: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:44477: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:44477: connect failed: Connection refused (os error 111)"
             ]
           },
           "verdict": "pass",
@@ -9280,36 +9280,36 @@
               "spool.b8 8 1700000000",
               "spool.b9 9 1700000000",
               "spool.b10 10 1700000000",
+              "spool.b11 11 1700000000",
+              "spool.b12 12 1700000000",
+              "spool.b13 13 1700000000",
               "spool.b14 14 1700000000",
+              "spool.b15 15 1700000000",
+              "spool.b16 16 1700000000",
+              "spool.b17 17 1700000000",
+              "spool.b18 18 1700000000",
+              "spool.b19 19 1700000000",
+              "spool.b20 20 1700000000",
+              "spool.b21 21 1700000000",
+              "spool.b22 22 1700000000",
+              "spool.b23 23 1700000000",
+              "spool.b24 24 1700000000",
+              "spool.b25 25 1700000000",
               "spool.b26 26 1700000000",
+              "spool.b27 27 1700000000",
               "spool.b28 28 1700000000",
               "spool.b29 29 1700000000",
               "spool.b30 30 1700000000",
               "spool.b31 31 1700000000",
               "spool.b32 32 1700000000",
-              "spool.b33 33 1700000000",
-              "spool.b34 34 1700000000",
-              "spool.b35 35 1700000000",
-              "spool.b36 36 1700000000",
-              "spool.b37 37 1700000000",
-              "spool.b38 38 1700000000",
-              "spool.b39 39 1700000000",
-              "spool.b40 40 1700000000",
-              "spool.b41 41 1700000000",
-              "spool.b42 42 1700000000",
-              "spool.b43 43 1700000000",
-              "spool.b44 44 1700000000",
-              "spool.b45 45 1700000000",
-              "spool.b46 46 1700000000",
-              "spool.b47 47 1700000000",
               "spool.b48 48 1700000000",
               "spool.b49 49 1700000000"
             ],
             "log_tail": [
-              "2026-12-31 17:30:26.960 [INFO] shutting down 127.0.0.1:52233/udp, closing socket",
-              "2026-12-31 17:30:26.960 [INFO] shutting down 127.0.0.1:52233/tcp, closing socket",
-              "2026-12-31 17:30:26.960 [INFO] pickle input finished shutdown successfully",
-              "2026-12-31 17:30:26.960 [INFO] plain input finished shutdown successfully"
+              "2026-12-31 18:03:50.240 [INFO] shutting down 127.0.0.1:45443/udp, closing socket",
+              "2026-12-31 18:03:50.240 [INFO] shutting down 127.0.0.1:50271/udp, closing socket",
+              "2026-12-31 18:03:50.240 [INFO] plain input finished shutdown successfully",
+              "2026-12-31 18:03:50.240 [INFO] pickle input finished shutdown successfully"
             ]
           },
           "rust": {
@@ -9366,10 +9366,10 @@
               "spool.b49 49 1700000000"
             ],
             "log_tail": [
-              "dest 127.0.0.1:37375: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:37375: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:37375: connect failed: Connection refused (os error 111)",
-              "dest 127.0.0.1:37375: connect failed: Connection refused (os error 111)"
+              "dest 127.0.0.1:37633: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:37633: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:37633: connect failed: Connection refused (os error 111)",
+              "dest 127.0.0.1:37633: connect failed: Connection refused (os error 111)"
             ]
           },
           "verdict": "deliberate_difference",
@@ -9382,9 +9382,9 @@
     },
     "stack": {
       "timebase": {
-        "reference_now": 1798738228,
-        "now_floor": 1798738200,
-        "base": 1798737600
+        "reference_now": 1798740231,
+        "now_floor": 1798740180,
+        "base": 1798739580
       },
       "cases": [
         {
@@ -9397,11 +9397,11 @@
               ],
               [
                 "from",
-                "1798737600"
+                "1798739580"
               ],
               [
                 "until",
-                "1798737900"
+                "1798739880"
               ],
               [
                 "format",
@@ -9409,19 +9409,19 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.full\", \"tags\": {\"name\": \"st.full\"}, \"datapoints\": [[1.0, 1798737660], [2.0, 1798737720], [3.0, 1798737780], [4.0, 1798737840], [null, 1798737900]]}]"
+            "body": "[{\"target\": \"st.full\", \"tags\": {\"name\": \"st.full\"}, \"datapoints\": [[1.0, 1798739640], [2.0, 1798739700], [3.0, 1798739760], [4.0, 1798739820], [null, 1798739880]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.full\",\"datapoints\":[[1.0,1798737660],[2.0,1798737720],[3.0,1798737780],[4.0,1798737840],[null,1798737900]],\"tags\":{\"name\":\"st.full\"}}]"
+            "body": "[{\"target\":\"st.full\",\"datapoints\":[[1.0,1798739640],[2.0,1798739700],[3.0,1798739760],[4.0,1798739820],[null,1798739880]],\"tags\":{\"name\":\"st.full\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9438,11 +9438,11 @@
               ],
               [
                 "from",
-                "1798737600"
+                "1798739580"
               ],
               [
                 "until",
-                "1798737900"
+                "1798739880"
               ],
               [
                 "format",
@@ -9450,19 +9450,19 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.gap\", \"tags\": {\"name\": \"st.gap\"}, \"datapoints\": [[null, 1798737660], [null, 1798737720], [5.0, 1798737780], [7.0, 1798737840], [null, 1798737900]]}]"
+            "body": "[{\"target\": \"st.gap\", \"tags\": {\"name\": \"st.gap\"}, \"datapoints\": [[null, 1798739640], [null, 1798739700], [5.0, 1798739760], [7.0, 1798739820], [null, 1798739880]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.gap\",\"datapoints\":[[null,1798737660],[null,1798737720],[5.0,1798737780],[7.0,1798737840],[null,1798737900]],\"tags\":{\"name\":\"st.gap\"}}]"
+            "body": "[{\"target\":\"st.gap\",\"datapoints\":[[null,1798739640],[null,1798739700],[5.0,1798739760],[7.0,1798739820],[null,1798739880]],\"tags\":{\"name\":\"st.gap\"}}]"
           },
           "verdict": "pass",
           "disposition": "fixed",
@@ -9480,11 +9480,11 @@
               ],
               [
                 "from",
-                "1798737600"
+                "1798739580"
               ],
               [
                 "until",
-                "1798737900"
+                "1798739880"
               ],
               [
                 "format",
@@ -9492,19 +9492,19 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"scale(st.full,1e+06)\", \"tags\": {\"name\": \"st.full\", \"scale\": \"1000000.0\"}, \"datapoints\": [[1000000.0, 1798737660], [2000000.0, 1798737720], [3000000.0, 1798737780], [4000000.0, 1798737840], [null, 1798737900]]}]"
+            "body": "[{\"target\": \"scale(st.full,1e+06)\", \"tags\": {\"name\": \"st.full\", \"scale\": \"1000000.0\"}, \"datapoints\": [[1000000.0, 1798739640], [2000000.0, 1798739700], [3000000.0, 1798739760], [4000000.0, 1798739820], [null, 1798739880]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"scale(st.full,1e+06)\",\"datapoints\":[[1000000.0,1798737660],[2000000.0,1798737720],[3000000.0,1798737780],[4000000.0,1798737840],[null,1798737900]],\"tags\":{\"name\":\"st.full\",\"scale\":\"1000000.0\"}}]"
+            "body": "[{\"target\":\"scale(st.full,1e+06)\",\"datapoints\":[[1000000.0,1798739640],[2000000.0,1798739700],[3000000.0,1798739760],[4000000.0,1798739820],[null,1798739880]],\"tags\":{\"name\":\"st.full\",\"scale\":\"1000000.0\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9521,11 +9521,11 @@
               ],
               [
                 "from",
-                "1798737600"
+                "1798739580"
               ],
               [
                 "until",
-                "1798737900"
+                "1798739880"
               ],
               [
                 "format",
@@ -9533,19 +9533,19 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"sumSeries(st.full,st.gap)\", \"tags\": {\"name\": \"sumSeries(st.full,st.gap)\", \"aggregatedBy\": \"sum\"}, \"datapoints\": [[1.0, 1798737660], [2.0, 1798737720], [8.0, 1798737780], [11.0, 1798737840], [null, 1798737900]]}]"
+            "body": "[{\"target\": \"sumSeries(st.full,st.gap)\", \"tags\": {\"name\": \"sumSeries(st.full,st.gap)\", \"aggregatedBy\": \"sum\"}, \"datapoints\": [[1.0, 1798739640], [2.0, 1798739700], [8.0, 1798739760], [11.0, 1798739820], [null, 1798739880]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"sumSeries(st.full,st.gap)\",\"datapoints\":[[1.0,1798737660],[2.0,1798737720],[8.0,1798737780],[11.0,1798737840],[null,1798737900]],\"tags\":{\"aggregatedBy\":\"sum\",\"name\":\"sumSeries(st.full,st.gap)\"}}]"
+            "body": "[{\"target\":\"sumSeries(st.full,st.gap)\",\"datapoints\":[[1.0,1798739640],[2.0,1798739700],[8.0,1798739760],[11.0,1798739820],[null,1798739880]],\"tags\":{\"aggregatedBy\":\"sum\",\"name\":\"sumSeries(st.full,st.gap)\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9562,11 +9562,11 @@
               ],
               [
                 "from",
-                "1798737600"
+                "1798739580"
               ],
               [
                 "until",
-                "1798737900"
+                "1798739880"
               ],
               [
                 "format",
@@ -9574,19 +9574,19 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"summarize(st.gap, \\\"2min\\\", \\\"sum\\\")\", \"tags\": {\"name\": \"st.gap\", \"summarize\": \"2min\", \"summarizeFunction\": \"sum\"}, \"datapoints\": [[null, 1798737600], [5.0, 1798737720], [7.0, 1798737840], [null, 1798737960]]}]"
+            "body": "[{\"target\": \"summarize(st.gap, \\\"2min\\\", \\\"sum\\\")\", \"tags\": {\"name\": \"st.gap\", \"summarize\": \"2min\", \"summarizeFunction\": \"sum\"}, \"datapoints\": [[null, 1798739640], [12.0, 1798739760], [null, 1798739880]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"summarize(st.gap, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[null,1798737600],[5.0,1798737720],[7.0,1798737840],[null,1798737960]],\"tags\":{\"name\":\"st.gap\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
+            "body": "[{\"target\":\"summarize(st.gap, \\\"2min\\\", \\\"sum\\\")\",\"datapoints\":[[null,1798739640],[12.0,1798739760],[null,1798739880]],\"tags\":{\"name\":\"st.gap\",\"summarize\":\"2min\",\"summarizeFunction\":\"sum\"}}]"
           },
           "verdict": "pass",
           "disposition": "fixed",
@@ -9604,11 +9604,11 @@
               ],
               [
                 "from",
-                "1798737600"
+                "1798739580"
               ],
               [
                 "until",
-                "1798737780"
+                "1798739760"
               ],
               [
                 "format",
@@ -9616,19 +9616,19 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.tagged.cpu;host=web1;region=us\", \"tags\": {\"host\": \"web1\", \"region\": \"us\", \"name\": \"st.tagged.cpu\"}, \"datapoints\": [[10.0, 1798737660], [12.0, 1798737720], [null, 1798737780]]}]"
+            "body": "[{\"target\": \"st.tagged.cpu;host=web1;region=us\", \"tags\": {\"host\": \"web1\", \"region\": \"us\", \"name\": \"st.tagged.cpu\"}, \"datapoints\": [[10.0, 1798739640], [12.0, 1798739700], [null, 1798739760]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.tagged.cpu;host=web1;region=us\",\"datapoints\":[[10.0,1798737660],[12.0,1798737720],[null,1798737780]],\"tags\":{\"host\":\"web1\",\"name\":\"st.tagged.cpu\",\"region\":\"us\"}}]"
+            "body": "[{\"target\":\"st.tagged.cpu;host=web1;region=us\",\"datapoints\":[[10.0,1798739640],[12.0,1798739700],[null,1798739760]],\"tags\":{\"host\":\"web1\",\"name\":\"st.tagged.cpu\",\"region\":\"us\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9645,11 +9645,11 @@
               ],
               [
                 "from",
-                "1798737600"
+                "1798739580"
               ],
               [
                 "until",
-                "1798737780"
+                "1798739760"
               ],
               [
                 "format",
@@ -9657,19 +9657,19 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.tagged.cpu;host=web1;region=us\", \"tags\": {\"host\": \"web1\", \"region\": \"us\", \"name\": \"st.tagged.cpu\"}, \"datapoints\": [[10.0, 1798737660], [12.0, 1798737720], [null, 1798737780]]}]"
+            "body": "[{\"target\": \"st.tagged.cpu;host=web1;region=us\", \"tags\": {\"host\": \"web1\", \"region\": \"us\", \"name\": \"st.tagged.cpu\"}, \"datapoints\": [[10.0, 1798739640], [12.0, 1798739700], [null, 1798739760]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.tagged.cpu;host=web1;region=us\",\"datapoints\":[[10.0,1798737660],[12.0,1798737720],[null,1798737780]],\"tags\":{\"host\":\"web1\",\"name\":\"st.tagged.cpu\",\"region\":\"us\"}}]"
+            "body": "[{\"target\":\"st.tagged.cpu;host=web1;region=us\",\"datapoints\":[[10.0,1798739640],[12.0,1798739700],[null,1798739760]],\"tags\":{\"host\":\"web1\",\"name\":\"st.tagged.cpu\",\"region\":\"us\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9686,11 +9686,11 @@
               ],
               [
                 "from",
-                "1798737600"
+                "1798739580"
               ],
               [
                 "until",
-                "1798737780"
+                "1798739760"
               ],
               [
                 "format",
@@ -9698,19 +9698,19 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.dup\", \"tags\": {\"name\": \"st.dup\"}, \"datapoints\": [[9.0, 1798737660], [null, 1798737720], [null, 1798737780]]}]"
+            "body": "[{\"target\": \"st.dup\", \"tags\": {\"name\": \"st.dup\"}, \"datapoints\": [[9.0, 1798739640], [null, 1798739700], [null, 1798739760]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.dup\",\"datapoints\":[[9.0,1798737660],[null,1798737720],[null,1798737780]],\"tags\":{\"name\":\"st.dup\"}}]"
+            "body": "[{\"target\":\"st.dup\",\"datapoints\":[[9.0,1798739640],[null,1798739700],[null,1798739760]],\"tags\":{\"name\":\"st.dup\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",
@@ -9727,11 +9727,11 @@
               ],
               [
                 "from",
-                "1798736300"
+                "1798738280"
               ],
               [
                 "until",
-                "1798736500"
+                "1798738480"
               ],
               [
                 "format",
@@ -9739,19 +9739,19 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.recent\", \"tags\": {\"name\": \"st.recent\"}, \"datapoints\": [[null, 1798736340], [11.0, 1798736400], [null, 1798736460]]}]"
+            "body": "[{\"target\": \"st.recent\", \"tags\": {\"name\": \"st.recent\"}, \"datapoints\": [[null, 1798738320], [11.0, 1798738380], [null, 1798738440]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.recent\",\"datapoints\":[[null,1798736340],[11.0,1798736400],[null,1798736460]],\"tags\":{\"name\":\"st.recent\"}}]"
+            "body": "[{\"target\":\"st.recent\",\"datapoints\":[[null,1798738320],[11.0,1798738380],[null,1798738440]],\"tags\":{\"name\":\"st.recent\"}}]"
           },
           "verdict": "pass",
           "disposition": "fixed",
@@ -9769,11 +9769,11 @@
               ],
               [
                 "from",
-                "1798730300"
+                "1798732280"
               ],
               [
                 "until",
-                "1798730500"
+                "1798732480"
               ],
               [
                 "format",
@@ -9781,7 +9781,7 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
@@ -9810,11 +9810,11 @@
               ],
               [
                 "from",
-                "1798739900"
+                "1798741880"
               ],
               [
                 "until",
-                "1798740100"
+                "1798742080"
               ],
               [
                 "format",
@@ -9822,7 +9822,7 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
@@ -9851,11 +9851,11 @@
               ],
               [
                 "from",
-                "1798737600"
+                "1798739580"
               ],
               [
                 "until",
-                "1798737780"
+                "1798739760"
               ],
               [
                 "format",
@@ -9863,19 +9863,19 @@
               ],
               [
                 "now",
-                "1798738200"
+                "1798740180"
               ]
             ]
           },
           "oracle": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\": \"st.inf\", \"tags\": {\"name\": \"st.inf\"}, \"datapoints\": [[1.0, 1798737660], [1e9999, 1798737720], [null, 1798737780]]}]"
+            "body": "[{\"target\": \"st.inf\", \"tags\": {\"name\": \"st.inf\"}, \"datapoints\": [[1.0, 1798739640], [1e9999, 1798739700], [null, 1798739760]]}]"
           },
           "rust": {
             "status": 200,
             "content_type": "application/json",
-            "body": "[{\"target\":\"st.inf\",\"datapoints\":[[1.0,1798737660],[null,1798737720],[null,1798737780]],\"tags\":{\"name\":\"st.inf\"}}]"
+            "body": "[{\"target\":\"st.inf\",\"datapoints\":[[1.0,1798739640],[null,1798739700],[null,1798739760]],\"tags\":{\"name\":\"st.inf\"}}]"
           },
           "verdict": "pass",
           "disposition": "pass",

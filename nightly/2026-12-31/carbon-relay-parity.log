@@ -3,61 +3,61 @@
    Compiling shlex v2.0.1
    Compiling find-msvc-tools v0.1.18
    Compiling proc-macro2 v1.0.107
-   Compiling pkg-config v0.3.34
+   Compiling dunce v1.0.5
    Compiling unicode-ident v1.0.27
    Compiling quote v1.0.47
-   Compiling dunce v1.0.5
-   Compiling version_check v0.9.5
+   Compiling pkg-config v0.3.34
    Compiling serde_core v1.0.230
-   Compiling aws-lc-rs v1.20.0
+   Compiling version_check v0.9.5
    Compiling generic-array v0.14.7
-   Compiling zeroize v1.9.2
    Compiling syn v3.0.10
-   Compiling serde v1.0.230
    Compiling parity v0.0.0 (/home/runner/work/graphite-rs-stack/graphite-rs-stack/carbon-relay-rs/crates/parity)
+   Compiling aws-lc-rs v1.20.0
+   Compiling serde v1.0.230
+   Compiling zeroize v1.9.2
    Compiling jobserver v0.1.36
    Compiling cc v1.14.0
    Compiling typenum v1.20.1
    Compiling cmake v0.1.58
    Compiling serde_derive v1.0.230
-   Compiling rustls-pki-types v1.16.0
    Compiling aws-lc-sys v0.48.0
-   Compiling cfg-if v1.0.5
+   Compiling rustls-pki-types v1.16.0
    Compiling crc32fast v1.5.6
    Compiling httparse v1.10.1
+   Compiling cfg-if v1.0.5
    Compiling crossbeam-utils v0.8.23
-   Compiling adler2 v2.0.1
-   Compiling equivalent v1.0.3
-   Compiling rustls v0.23.49
-   Compiling untrusted v0.9.0
    Compiling itoa v1.0.19
-   Compiling simd-adler32 v0.3.10
-   Compiling hashbrown v0.17.2
-   Compiling log v0.4.35
-   Compiling memchr v2.8.4
+   Compiling adler2 v2.0.1
    Compiling bytes v1.12.2
+   Compiling untrusted v0.9.0
+   Compiling log v0.4.35
+   Compiling simd-adler32 v0.3.10
+   Compiling equivalent v1.0.3
+   Compiling memchr v2.8.4
+   Compiling hashbrown v0.17.2
+   Compiling rustls v0.23.49
+   Compiling indexmap v2.15.0
    Compiling aho-corasick v1.1.5
    Compiling http v1.6.0
    Compiling toml_datetime v0.6.11
    Compiling serde_spanned v0.6.9
-   Compiling indexmap v2.15.0
    Compiling miniz_oxide v0.9.1
    Compiling crypto-common v0.1.7
    Compiling block-buffer v0.10.4
    Compiling errno v0.3.15
-   Compiling winnow v0.7.15
-   Compiling base64 v0.23.1
    Compiling toml_write v0.1.2
-   Compiling once_cell v1.21.4
-   Compiling subtle v2.6.1
    Compiling regex-syntax v0.8.12
+   Compiling winnow v0.7.15
+   Compiling subtle v2.6.1
    Compiling signal-hook v0.3.18
+   Compiling once_cell v1.21.4
+   Compiling base64 v0.23.1
    Compiling ureq-proto v0.7.2
-   Compiling signal-hook-registry v1.4.9
+   Compiling regex-automata v0.4.19
    Compiling toml_edit v0.22.27
+   Compiling signal-hook-registry v1.4.9
    Compiling digest v0.10.7
    Compiling flate2 v1.1.11
-   Compiling regex-automata v0.4.19
    Compiling webpki-roots v1.0.12
    Compiling utf8-zero v0.8.1
    Compiling percent-encoding v2.3.2
@@ -68,7 +68,7 @@
    Compiling rustls-webpki v0.103.17
    Compiling ureq v3.6.0
    Compiling carbon-relay v0.1.2 (/home/runner/work/graphite-rs-stack/graphite-rs-stack/carbon-relay-rs/crates/relay)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.96s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.07s
      Running unittests src/main.rs (target/debug/deps/carbon_relay-f55133f4a5624f2e)
 
 running 41 tests
@@ -114,7 +114,7 @@ test validate::tests::metrics20_names_need_unit_and_mtype ... ok
 test validate::tests::numbers_parse_exactly_as_go_does ... ok
 test validate::tests::timestamps_convert_as_go_does ... ok
 
-test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.77s
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s
 
      Running tests/prometheus.rs (target/debug/deps/prometheus-3eb545e82e488d0a)
 
@@ -143,7 +143,7 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 1 test
 test every_point_a_slow_backend_misses_is_counted_as_go_counts_it ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.92s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.23s
 
      Running tests/criteria.rs (target/debug/deps/criteria-1ec550f969981412)
 
@@ -152,7 +152,7 @@ test hashing_places_every_series_as_go_does ... ok
 test input_framing_matches ... ok
 test regexes_match_as_go_does ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 199.48s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 199.61s
 
      Running tests/differential.rs (target/debug/deps/differential-a40f3f067a827d9b)
 
@@ -160,7 +160,7 @@ running 2 tests
 test every_validation_setting_accepts_and_forwards_the_same_lines ... ok
 test udp_input ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.62s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.63s
 
      Running tests/drop_in_contract.rs (target/debug/deps/drop_in_contract-a1df384ba07642ed)
 
@@ -172,7 +172,7 @@ test witness_outage_burst_intake_differs ... ok
 test witness_pid_file_and_admin_http_are_missing_in_rust ... ok
 test witness_undrained_go_spool_is_refused_by_rust ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.72s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.73s
 
      Running tests/grafananet.rs (target/debug/deps/grafananet-0ad961abc0583d57)
 
@@ -180,7 +180,7 @@ running 2 tests
 test init_command_configures_the_same_route ... ok
 test posts_the_same_metrics_and_config ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.27s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.31s
 
      Running tests/instrumentation.rs (target/debug/deps/instrumentation-971a22701b273a0d)
 
@@ -190,7 +190,7 @@ test metric_series_names_match ... ok
 test runtime_series_match ... ok
 test timer_histogram_values_match ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.67s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.69s
 
      Running tests/outage.rs (target/debug/deps/outage-9fe1277a9ae2780f)
 
@@ -199,7 +199,7 @@ test relay_kill_during_an_outage_loses_nothing ... ok
 test sink_outage_loses_nothing ... ok
 test termination_right_after_a_burst_loses_nothing ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.31s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.40s
 
      Running tests/pickle.rs (target/debug/deps/pickle-42f399c1f797ef30)
 
@@ -207,7 +207,7 @@ running 2 tests
 test pickle_destination ... ok
 test pickle_input ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.23s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.24s
 
      Running tests/routing.rs (target/debug/deps/routing-b1825ab0b633bec0)
 
@@ -221,7 +221,7 @@ test keys_match_regardless_of_case ... ok
 test send_all_match ... ok
 test send_first_match ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.98s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.02s
 
    Doc-tests parity
 
