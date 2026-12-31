@@ -12,7 +12,7 @@ scheduled drift watch.
 
 | Oracle | Upstream | Pinned version | Pinned commit | Artifact digest | Profiles | Used by |
 | --- | --- | --- | --- | --- | --- | --- |
-| `carbon-relay-ng` | `grafana/carbon-relay-ng` | `v1.5.22` | `e1c18bebf9f7c59ee2d092e34e6d8d3252fc4478` | source commit | component parity | `carbon-relay-rs` oracle parity harness (`scripts/build-oracle.sh`) |
+| `carbon-relay-ng` | `grafana/carbon-relay-ng` | `v1.5.23` | `1ac54054569d3841f43c2d0ec4db324de522523b` | source commit | component parity | `carbon-relay-rs` oracle parity harness (`scripts/build-oracle.sh`) |
 | `go-carbon` | `go-graphite/go-carbon` | `v0.19.1` | `9a857e8fb988b2ca75d15669d789f617ab014328` | `.deb` SHA-256 `330b934f960cab7e7a64534b9678f92dd49c96e4d8db58d9412e4e96676a65cd` | `graphite-web`, `graphite-api` | `docker/reference/go-carbon/Dockerfile`, `go-carbon-rs` oracle parity harness |
 | `graphite-web` | `graphite-project/graphite-web` | `1.1.10` | `6d5d845303eba9d1a2feeec58176420543374991` | tarball SHA-256 `1ac42a2871ea58b76b42aa3671affb87c7a92616e949bf1312fca831075a501b` | `graphite-web` | `docker/reference/graphite-web/Dockerfile` |
 | `graphite-api` | `brutasse/graphite-api` | `1.1.3` | `00a0e5bae2c03b9b824b6e22341525ef7ee0a91c` | source commit | `graphite-api` | `docker/reference/legacy-graphite-api/Dockerfile` |

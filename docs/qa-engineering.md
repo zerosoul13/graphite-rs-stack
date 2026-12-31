@@ -31,7 +31,7 @@ these rather than copying them.
 
 **Sources of truth, in precedence order when they disagree:**
 
-1. The pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a857e8`), Graphite-web 1.1.10 (`6d5d845`), graphite-api 1.1.3 (`00a0e5b`), Whisper 1.1.10 (`51f798f`).
+1. The pinned oracles: `carbon-relay-ng` v1.5.23 (`1ac5405`), `go-carbon` v0.19.1 (`9a857e8`), Graphite-web 1.1.10 (`6d5d845`), graphite-api 1.1.3 (`00a0e5b`), Whisper 1.1.10 (`51f798f`).
 2. The drop-in contract (`docs/contract/drop-in.md`, current version `0.4.0`) and its executable conformance signals in `signals/`.
 3. Component README compatibility matrices and `docs/proof-status.md` tables, checked by the proof-freshness gate.
 4. The generated VDC scorecard (`carbon-relay-rs/docs/scorecard/scorecard.md`).

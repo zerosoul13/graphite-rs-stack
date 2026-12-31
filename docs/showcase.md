@@ -129,7 +129,7 @@ like-for-like comparison: the same CPU budget, the same load, the same config.
 ### 1. The relay is parity-tested against the Go oracle
 
 [`carbon-relay-rs`](https://github.com/zerosoul13/carbon-relay-rs) replaces
-`carbon-relay-ng` v1.5.22 for the ingestion and delivery path, with proof status
+`carbon-relay-ng` v1.5.23 for the ingestion and delivery path, with proof status
 published in the README. Its
 [compatibility matrix](https://github.com/zerosoul13/carbon-relay-rs#compatibility-matrix)
 shows parity-tested coverage for plaintext and pickle inputs, `sendAllMatch` /

@@ -184,7 +184,7 @@ the detail below or to the relevant component contract.
   compile regexes, or test network reachability. Pair it with
   `go-carbon-rs -check-config` and a startup smoke test.
 - `go_spool.py` implements the `nsqd.DiskQueue` format from
-  `carbon-relay-ng` v1.5.22 (`e1c18be`, `nsqd/diskqueue.go`) and is tested
+  `carbon-relay-ng` v1.5.23 (`1ac5405`, `nsqd/diskqueue.go`) and is tested
   against synthetic spools (multi-file, crash tail, torn records, archive).
   A live Go-relay spool round trip is not yet part of CI; label that path
   **tested against format fixtures, live verification pending**.

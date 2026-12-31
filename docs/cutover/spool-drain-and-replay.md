@@ -173,6 +173,6 @@ crash-tail detection and `--include-tail`, dry-run, batch replay to a TCP sink,
 archive + manifest, queue filtering, and failure-preserves-spool.
 
 The format implementation is derived from `nsqd/diskqueue.go` at
-`carbon-relay-ng` v1.5.22 (`e1c18be`) and the record layout is exercised with
+`carbon-relay-ng` v1.5.23 (`1ac5405`) and the record layout is exercised with
 synthetic fixtures. A round trip against a live Go relay's spool is **not yet
 in CI** — verify on a copy of your own spool directory before cutover.

@@ -152,7 +152,7 @@ jobs:
         run: docker compose -f compose.yaml down -v --remove-orphans
 
   component-carbon-relay-parity:
-    name: carbon-relay-ng v1.5.22 oracle parity (carbon-relay-rs)
+    name: carbon-relay-ng v1.5.23 oracle parity (carbon-relay-rs)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -169,7 +169,7 @@ jobs:
           cache: false
       - name: Install Rust toolchain
         run: rustup toolchain install 1.95.0 --profile minimal
-      - name: Build pinned carbon-relay-ng v1.5.22 oracle
+      - name: Build pinned carbon-relay-ng v1.5.23 oracle
         working-directory: carbon-relay-rs
         run: ./scripts/build-oracle.sh
       - name: Build carbon-relay-rs subject
@@ -199,7 +199,7 @@ jobs:
               "schema": 1,
               "name": "carbon-relay-rs",
               "kind": "cargo-test-log",
-              "oracle": "carbon-relay-ng v1.5.22",
+              "oracle": "carbon-relay-ng v1.5.23",
               "oracle_commit": oracle_commit,
               "exit_code": status,
               "log": "carbon-relay-parity.log",
@@ -554,7 +554,7 @@ jobs:
         with:
           go-version: "1.26"
           cache: false
-      - name: Build pinned carbon-relay-ng v1.5.22 oracle
+      - name: Build pinned carbon-relay-ng v1.5.23 oracle
         working-directory: .adversarial/carbon-relay-rs
         run: ./scripts/build-oracle.sh
       - name: Collect oracle binaries
