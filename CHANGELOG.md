@@ -41,7 +41,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   and `oracles/pins.json`, the oracle matrix, proof wall, workflow labels,
   and the component oracle build script are updated together.
   `CARBON_RELAY_REF` is refreshed to merged `carbon-relay-rs` main
-  `f23fd4c` after PR #85 merged (BRO-441 F2).
+  `f23fd4c` after PR #85 merged (BRO-441 F2), then to `ae3a8e7` after the
+  relay CI proof-stack pin refresh (PR #86; no runtime, parity, oracle, or
+  proof change).
 - Labeled proof scope honestly (BRO-220): stack Lean's 130 theorems/lemmas are
   model-level specification checks except the single `DROP-CFG-02`
   implementation refinement (`refines_DROP_CFG_02`), and the

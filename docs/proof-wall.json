@@ -13,7 +13,8 @@
       "b9de7a5661cd87a8c4f866ab080d9df9c2efc9bf": "2026-12-20T19:59:18Z",
       "da41fec49997b3894a057f2eb556a40f5d6fa846": "2026-12-20T20:36:07Z",
       "a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd": "2026-12-20T20:55:54Z",
-      "f23fd4cad48bcb56b4582b41ac0bf899a5970b33": "2026-12-31T17:01:14Z"
+      "f23fd4cad48bcb56b4582b41ac0bf899a5970b33": "2026-12-31T17:01:14Z",
+      "ae3a8e7e71db8ccc30e11d1c6ace408e72e38dce": "2026-12-31T17:37:53Z"
     },
     "go-carbon-rs": {
       "e2d86c4391203e3794ff306dc266f0bb88dceaf9": "2026-12-18T19:20:25Z",
@@ -191,11 +192,11 @@
       "id": "relay",
       "name": "carbon-relay-rs",
       "repo": "zerosoul13/carbon-relay-rs",
-      "readme_ref": "f23fd4cad48bcb56b4582b41ac0bf899a5970b33",
+      "readme_ref": "ae3a8e7e71db8ccc30e11d1c6ace408e72e38dce",
       "code_pin": {
         "dockerfile": "docker/carbon-relay.Dockerfile",
         "arg": "CARBON_RELAY_REF",
-        "value": "f23fd4cad48bcb56b4582b41ac0bf899a5970b33"
+        "value": "ae3a8e7e71db8ccc30e11d1c6ace408e72e38dce"
       },
       "oracle": "carbon-relay-ng",
       "oracle_display": "carbon-relay-ng",
