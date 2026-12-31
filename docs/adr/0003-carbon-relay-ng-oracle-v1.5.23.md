@@ -38,7 +38,8 @@ Bump the pinned `carbon-relay-ng` oracle from `v1.5.22` (`e1c18be`) to
 
 - `docs/oracle-matrix.md` and `docs/proof-wall.json` (including the
   adversarial oracle metadata and the relay `readme_ref` pointing at the
-  companion `carbon-relay-rs` pin-update commit);
+  merged `carbon-relay-rs` main commit `f23fd4cad48bcb56b4582b41ac0bf899a5970b33`
+  that carries the companion oracle-pin update);
 - stack README/docs/workflow labels and `scripts/drift_watch.py`
   component-parity labels;
 - the companion `carbon-relay-rs` change (`scripts/build-oracle.sh`,
@@ -59,7 +60,8 @@ contract version bump or expected-output change is needed.
   `1ac54054569d3841f43c2d0ec4db324de522523b`.
 - Oracle build: `carbon-relay-ng` v1.5.23 built with Go 1.26.12
   (`go build ./cmd/carbon-relay-ng`, CGO disabled).
-- Parity run against `carbon-relay-rs` main (`a0e32ae`):
+- Parity run against `carbon-relay-rs` main (`f23fd4c`, identical tree to the
+  verified PR #85 head `c3edc1a`):
   `PARITY_SUBJECT=<carbon-relay-rs>/target/release/carbon-relay cargo test --locked`
   with the v1.5.23 oracle — **76 passed, 0 failed, 0 ignored** across 13
   compiled test binaries plus the parity doc-tests group (14 test-result
@@ -69,8 +71,10 @@ contract version bump or expected-output change is needed.
   `routing`, and parity doc-tests).
 - `python3 scripts/check_oracle_pins.py` — manifest/matrix/contract/targets/
   Dockerfiles consistent.
-- `python3 scripts/check_component_pins.py` — component image pins unchanged
-  and still match reviewed component mains.
+- `python3 scripts/check_component_pins.py` — component image pins match
+  reviewed component mains, including `CARBON_RELAY_REF` refreshed to
+  `carbon-relay-rs` main `f23fd4cad48bcb56b4582b41ac0bf899a5970b33` after
+  PR #85 merged.
 
 ## Consequences
 
@@ -81,5 +85,7 @@ contract version bump or expected-output change is needed.
   dependency security refresh. No capability status or proof claim is
   upgraded by this ADR.
 - The `carbon-relay-rs` companion change updates its oracle build script and
-  pin references; the stack's component image pin (`CARBON_RELAY_REF`) is not
-  changed here and continues to follow the component-pin freshness procedure.
+  pin references; the stack's component image pin (`CARBON_RELAY_REF`) is
+  refreshed to the merged `carbon-relay-rs` main commit
+  `f23fd4cad48bcb56b4582b41ac0bf899a5970b33` per the component-pin freshness
+  procedure.

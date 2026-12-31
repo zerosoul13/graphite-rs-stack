@@ -40,6 +40,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses
   `carbon-relay-rs` parity tests pass against v1.5.23 (76 passed, 0 failed),
   and `oracles/pins.json`, the oracle matrix, proof wall, workflow labels,
   and the component oracle build script are updated together.
+  `CARBON_RELAY_REF` is refreshed to merged `carbon-relay-rs` main
+  `f23fd4c` after PR #85 merged (BRO-441 F2).
 - Labeled proof scope honestly (BRO-220): stack Lean's 130 theorems/lemmas are
   model-level specification checks except the single `DROP-CFG-02`
   implementation refinement (`refines_DROP_CFG_02`), and the
