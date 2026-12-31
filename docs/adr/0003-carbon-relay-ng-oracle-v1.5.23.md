@@ -61,11 +61,12 @@ contract version bump or expected-output change is needed.
   (`go build ./cmd/carbon-relay-ng`, CGO disabled).
 - Parity run against `carbon-relay-rs` main (`a0e32ae`):
   `PARITY_SUBJECT=<carbon-relay-rs>/target/release/carbon-relay cargo test --locked`
-  with the v1.5.23 oracle — **76 passed, 0 failed, 0 ignored** across 15 test
-  binaries (`carbon-relay` unit tests, `prometheus`, `readiness`, `parity`
+  with the v1.5.23 oracle — **76 passed, 0 failed, 0 ignored** across 13
+  compiled test binaries plus the parity doc-tests group (14 test-result
+  groups: `carbon-relay` unit tests, `prometheus`, `readiness`, `parity`
   unit tests, `backpressure`, `criteria`, `differential`,
   `drop_in_contract`, `grafananet`, `instrumentation`, `outage`, `pickle`,
-  `routing`, plus parity doc-tests).
+  `routing`, and parity doc-tests).
 - `python3 scripts/check_oracle_pins.py` — manifest/matrix/contract/targets/
   Dockerfiles consistent.
 - `python3 scripts/check_component_pins.py` — component image pins unchanged
