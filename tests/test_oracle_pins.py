@@ -61,7 +61,7 @@ class OraclePinTests(unittest.TestCase):
             (component / "scripts").mkdir()
             script = component / "scripts/build-oracle.sh"
             script.write_text(
-                "#!/usr/bin/env bash\ncommit=e1c18be\n", encoding="utf-8"
+                "#!/usr/bin/env bash\ncommit=1ac5405\n", encoding="utf-8"
             )
             result = module.CheckResult()
             module.check_component_scripts(
@@ -81,7 +81,7 @@ class OraclePinTests(unittest.TestCase):
         module = _load_module()
         manifest, _ = module.load_manifest(ROOT)
         tags = {
-            "grafana/carbon-relay-ng": ["v1.5.22", "v1.5.21"],
+            "grafana/carbon-relay-ng": ["v1.5.23", "v1.5.21"],
             "go-graphite/go-carbon": ["v0.20.0", "v0.19.1"],
             "graphite-project/graphite-web": ["1.2.1-pre2", "1.1.10"],
             "brutasse/graphite-api": ["1.1.3", "1.1.2"],
@@ -107,7 +107,7 @@ class OraclePinTests(unittest.TestCase):
             if repo == "graphite-project/whisper":
                 return ["1.1.11"]
             return {
-                "grafana/carbon-relay-ng": ["v1.5.22"],
+                "grafana/carbon-relay-ng": ["v1.5.23"],
                 "graphite-project/graphite-web": ["1.1.10"],
                 "brutasse/graphite-api": ["1.1.3"],
             }[repo]
@@ -121,7 +121,7 @@ class OraclePinTests(unittest.TestCase):
     def test_upstream_drift_is_recorded_without_failing_pin_check(self) -> None:
         module = _load_module()
         tags = {
-            "grafana/carbon-relay-ng": ["v1.5.22"],
+            "grafana/carbon-relay-ng": ["v1.5.23"],
             "go-graphite/go-carbon": ["v0.20.0", "v0.19.1"],
             "graphite-project/graphite-web": ["1.1.10"],
             "brutasse/graphite-api": ["1.1.3"],

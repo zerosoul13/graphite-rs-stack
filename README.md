@@ -57,7 +57,7 @@ window, and summarize-span divergences under contract v0.3.0, returning
 refinement remains pending for both. A capability counts only when it is
 implemented, parity-tested, Lean-proven and README-visible.
 
-Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1
+Pinned oracles: `carbon-relay-ng` v1.5.23 (`1ac5405`), `go-carbon` v0.19.1
 (`9a857e8fb988b2ca75d15669d789f617ab014328`), `Graphite-web` 1.1.10
 (`6d5d845303eba9d1a2feeec58176420543374991`), `graphite-api` 1.1.3
 (`00a0e5bae2c03b9b824b6e22341525ef7ee0a91c`), and `Whisper` 1.1.10
@@ -102,7 +102,7 @@ refresh the evidence summary and this table with `make proof-refresh`. The workf
 on pull requests, pushes to `main`, and weekly on a schedule.
 
 <!-- proof-freshness:start -->
-**Proof-freshness check: PASS** — verified 2026-12-28. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
+**Proof-freshness check: PASS** — verified 2026-12-31. Local command: `python3 scripts/proof_freshness.py` (`make proof-check`); refresh with `make proof-refresh`.
 
 | Component | Status banner | Matrix link | Latest conformance/parity report | Lean proof status | North-star score |
 | --- | --- | --- | --- | --- | --- |
@@ -110,7 +110,7 @@ on pull requests, pushes to `main`, and weekly on a schedule.
 | go-carbon-rs | Partial slice | [README](https://github.com/zerosoul13/go-carbon-rs/blob/main/README.md#compatibility-matrix-contract-v040) | 16/16 passed (`reports/local/go-carbon-rs.json`); parity 11/11 in-contract pass (component `reports/parity-report.json`) | implementation refinement proved for `DROP-CFG-02` only; other clauses model-level specification checks (stack Lean: 130 theorems/lemmas, 0 `sorry`) | 2.2% (1/46 in-scope) |
 | graphite-api-rs | Partial slice | [README](https://github.com/zerosoul13/graphite-api-rs/blob/main/README.md#compatibility-matrix) | 16/16 passed (`reports/local/go-carbon-rs.json`); 13/16 passed (`reports/local/bro4-local-conformance.json`); 13/13 applicable | model-level specification checks only — 78 theorems/lemmas, 0 `sorry`, 28 `native_decide`; implementation refinement not proved | 2.2% (1/46 in-scope) |
 
-Pinned oracles: `carbon-relay-ng` v1.5.22 (`e1c18be`), `go-carbon` v0.19.1 (`9a857e8`), `Graphite-web` 1.1.10 (`6d5d845`), `graphite-api` 1.1.3 (`00a0e5b`), `Whisper` 1.1.10 (`51f798f`).
+Pinned oracles: `carbon-relay-ng` v1.5.23 (`1ac5405`), `go-carbon` v0.19.1 (`9a857e8`), `Graphite-web` 1.1.10 (`6d5d845`), `graphite-api` 1.1.3 (`00a0e5b`), `Whisper` 1.1.10 (`51f798f`).
 <!-- proof-freshness:end -->
 
 ## Adversarial parity (BRO-48)
@@ -125,7 +125,7 @@ any unexpected divergence; the gated evidence artifact is uploaded as
 `nightly-adversarial`. Checked-in evidence can be gated locally with
 `python3 adversarial/run.py --gate-only reports/adversarial.json`.
 It attacks the "Tested (proof pending)" claims with non-golden inputs against the
-pinned oracles (carbon-relay-ng v1.5.22, go-carbon v0.19.1, Graphite-web 1.1.10,
+pinned oracles (carbon-relay-ng v1.5.23, go-carbon v0.19.1, Graphite-web 1.1.10,
 graphite-api 1.1.3, Whisper 1.1.10) across all three components and the stack path.
 
 Latest committed run (2026-12-18):

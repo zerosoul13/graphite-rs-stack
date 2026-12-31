@@ -4,7 +4,7 @@
 Regression for DEF-003 (BRO-56): the stack's carbon-relay image was pinned to a
 pre-BRO-48 commit, where startup accepted empty destination matcher values
 (``prefix=``, ``notPrefix=``, ``sub=``, ``notSub=``, ``regex=``, ``notRegex=``)
-and rejected zero numeric options that the pinned carbon-relay-ng v1.5.22
+and rejected zero numeric options that the pinned carbon-relay-ng v1.5.23
 oracle accepts. This script inspects the built
 ``localhost/brownfield/carbon-relay:local`` image, checks its
 ``org.opencontainers.image.revision`` label matches the Dockerfile pin, and

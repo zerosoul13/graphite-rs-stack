@@ -26,7 +26,7 @@ What that buys you, measured on the same CPU budget as the Go relay:
 - **Native Prometheus metrics on every Rust service**, and raw ClickHouse rows you can
   query with plain SQL
 
-It's parity-tested, not promised: the relay is parity-tested against `carbon-relay-ng` v1.5.22
+It's parity-tested, not promised: the relay is parity-tested against `carbon-relay-ng` v1.5.23
 byte-for-byte, and the combined ingestion + query path passes 16/16 conformance signals —
 proof status published in the README.
 

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-17",
+  "updated_at": "2026-12-31",
   "adr": "docs/adr/0001-nightly-parity-drift-watch-and-oracle-pins.md",
   "profiles": {
     "graphite-web": ["go-carbon", "graphite-web", "whisper"],
@@ -9,8 +9,8 @@
   "pins": {
     "carbon-relay-ng": {
       "upstream": "grafana/carbon-relay-ng",
-      "version": "v1.5.22",
-      "commit": "e1c18bebf9f7c59ee2d092e34e6d8d3252fc4478",
+      "version": "v1.5.23",
+      "commit": "1ac54054569d3841f43c2d0ec4db324de522523b",
       "profiles": [],
       "companion": "carbon-relay-rs oracle parity harness (scripts/build-oracle.sh)"
     },

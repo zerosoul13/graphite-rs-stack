@@ -58,7 +58,7 @@ EXPECTED_CHECKS: List[Dict[str, str]] = [
         "id": "carbon-relay-parity",
         "kind": "carbon-relay-parity",
         "file": "carbon-relay-parity.json",
-        "label": "carbon-relay-ng v1.5.22 oracle parity (carbon-relay-rs)",
+        "label": "carbon-relay-ng v1.5.23 oracle parity (carbon-relay-rs)",
     },
     {
         "id": "oracle-pins",

@@ -54,7 +54,7 @@ RESULT: PASS — no rejected options
 
 ## What each dialect checks
 
-### `relay` (carbon-relay-ng v1.5.22 / `carbon-relay-rs`)
+### `relay` (carbon-relay-ng v1.5.23 / `carbon-relay-rs`)
 
 Models `crates/relay/src/config.rs`, `main.rs` and `imperatives.rs`:
 

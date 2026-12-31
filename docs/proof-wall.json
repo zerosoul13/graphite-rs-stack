@@ -51,8 +51,8 @@
   },
   "oracles": {
     "carbon-relay-ng": {
-      "version": "v1.5.22",
-      "commit": "e1c18bebf9f7c59ee2d092e34e6d8d3252fc4478"
+      "version": "v1.5.23",
+      "commit": "1ac54054569d3841f43c2d0ec4db324de522523b"
     },
     "go-carbon": {
       "version": "v0.19.1",
@@ -190,7 +190,7 @@
       "id": "relay",
       "name": "carbon-relay-rs",
       "repo": "zerosoul13/carbon-relay-rs",
-      "readme_ref": "a0e32ae9ee1e7a986c17dd061ce4f83c92eeaecd",
+      "readme_ref": "1cc2628304a4ab058a53f2b190d0d0f6f7935ade",
       "code_pin": {
         "dockerfile": "docker/carbon-relay.Dockerfile",
         "arg": "CARBON_RELAY_REF",
@@ -391,7 +391,7 @@
       "BRO-51"
     ],
     "oracles": {
-      "carbon-relay-ng": "v1.5.22",
+      "carbon-relay-ng": "v1.5.23",
       "go-carbon": "v0.19.1",
       "Graphite-web": "1.1.10",
       "graphite-api": "1.1.3",

@@ -14,7 +14,7 @@ attention is required.
 | `reference-graphite-web` | Golden-signal conformance, `graphite-web` profile | go-carbon `v0.19.1`, Graphite-web `1.1.10`, Whisper `1.1.10` | `reference-graphite.json` |
 | `legacy-graphite-api` | Golden-signal conformance, `graphite-api` profile | go-carbon `v0.19.1`, graphite-api `1.1.3`, Whisper `1.1.10` | `legacy-graphite-api.json` |
 | `rust-stack-conformance` | Golden-signal conformance against the Graphite Rust stack Compose target | Component commits pinned in `docker/*.Dockerfile` | `graphite-rs-stack.json` |
-| `component-carbon-relay-parity` | `carbon-relay-rs` black-box parity tests (`cargo test` with `PARITY_SUBJECT`) | carbon-relay-ng `v1.5.22` (`e1c18be`) | `carbon-relay-parity.json` + `.log` |
+| `component-carbon-relay-parity` | `carbon-relay-rs` black-box parity tests (`cargo test` with `PARITY_SUBJECT`) | carbon-relay-ng `v1.5.23` (`1ac5405`) | `carbon-relay-parity.json` + `.log` |
 | `component-go-carbon-parity` | `go-carbon-rs` parity harness against ClickHouse and Whisper dumps | go-carbon `v0.19.1` (`9a857e8`) | `go-carbon-parity.json` + `.log` |
 | `component-graphite-api-conformance` | Golden-signal conformance through current `go-carbon-rs` main (shipped ingest) -> ClickHouse -> current `graphite-api-rs` main, using the shipped ClickHouse schema | Reference Graphite oracle expected outputs | `graphite-api-rs.json` + service logs |
 | `component-pins` | Component image pins in `docker/*.Dockerfile` match reviewed component mains/tags per `component-pins.json` | `component-pins.json` | `component-pins.json` + `.log` |

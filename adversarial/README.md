@@ -12,7 +12,7 @@ Pinned oracles (see [`oracles/pins.json`](../oracles/pins.json)):
 | --- | --- | --- |
 | `api` | Graphite-web 1.1.10 (`6d5d845`) and graphite-api 1.1.3 (`00a0e5b`) | `graphite-api-rs` |
 | `cache` | go-carbon v0.19.1 (`9a857e8`) + Whisper 1.1.10 (`51f798f`) | `go-carbon-rs` |
-| `relay` | carbon-relay-ng v1.5.22 (`e1c18be`) | `carbon-relay-rs` |
+| `relay` | carbon-relay-ng v1.5.23 (`1ac5405`) | `carbon-relay-rs` |
 | `stack` | go-carbon v0.19.1 (`9a857e8`) + Whisper 1.1.10 (`51f798f`) + Graphite-web 1.1.10 (`6d5d845`) | `go-carbon-rs` + ClickHouse + `graphite-api-rs` |
 
 The runner emits the evidence `oracle_pins` metadata from
@@ -124,7 +124,7 @@ Oracle prerequisites for the nightly job (all pinned by `oracles/pins.json`):
     (`go-carbon v0.19.1` + `whisperdump` from the component's
     `scripts/oracle/whisperdump`).
   - Go 1.26: run `scripts/build-oracle.sh` in a `carbon-relay-rs` checkout
-    (`carbon-relay-ng v1.5.22`).
+    (`carbon-relay-ng v1.5.23`).
   - Copy `go-carbon`, `whisperdump`, and `carbon-relay-ng` into one
     `--oracle-bin-dir`.
 - **Rust subjects** (Rust 1.95.0): build current component `main` with
