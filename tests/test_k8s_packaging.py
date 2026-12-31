@@ -196,6 +196,41 @@ class KubernetesManifestTests(unittest.TestCase):
             if service in ("clickhouse", "ingest", "graphite-api", "graphite-web", "grafana"):
                 self.assertIn("graphite-secrets", text, service)
 
+    def test_workloads_are_podsecurity_restricted_compliant(self) -> None:
+        expected_users = {
+            "clickhouse": "101",
+            "ingest": "10001",
+            "carbon-relay": "10001",
+            "graphite-api": "10001",
+            "graphite-web": "10001",
+            "graphite-web-exporter": "65534",
+            "prometheus": "65534",
+            "grafana": "472",
+        }
+        for service, uid in expected_users.items():
+            text = _text(BASE_DIR / WORKLOAD_FILES[service])
+            self.assertIn("runAsNonRoot: true", text, service)
+            self.assertIn(f"runAsUser: {uid}", text, service)
+            self.assertIn(f"runAsGroup: {uid}", text, service)
+            self.assertIn(f"fsGroup: {uid}", text, service)
+            self.assertIn("seccompProfile:", text, service)
+            self.assertIn("type: RuntimeDefault", text, service)
+            self.assertIn("allowPrivilegeEscalation: false", text, service)
+            self.assertIn("capabilities:", text, service)
+            self.assertIn("drop:", text, service)
+            self.assertIn("- ALL", text, service)
+
+    def test_graphite_web_mounts_writable_log_directory(self) -> None:
+        text = _text(BASE_DIR / WORKLOAD_FILES["graphite-web"])
+        data_mount = text.index("mountPath: /var/lib/graphite\n")
+        log_mount = text.index("mountPath: /var/lib/graphite/log/webapp")
+        self.assertLess(data_mount, log_mount, "parent data mount must precede the log mount")
+        self.assertIn("- name: log\n              mountPath: /var/lib/graphite/log/webapp", text)
+        self.assertIn("- name: log\n          emptyDir: {}", text)
+        persist = _text(OVERLAY_DIR / "persist" / "patch-graphite-web.yaml")
+        self.assertIn("claimName: graphite-web-data", persist)
+        self.assertIn("- name: log\n          emptyDir: {}", persist)
+
     def test_secret_is_not_committed_and_local_values_are_ignored(self) -> None:
         self.assertIn("deploy/k8s/.local-secrets.env", _text(ROOT / ".gitignore"))
         for directory in (ROOT / "deploy" / "k8s", OVERLAY_DIR):
@@ -367,11 +402,25 @@ class _FakeKubectl:
             "        entry['env_file'] = Path(arg.split('=', 1)[1]).read_text()\n"
             "with Path(os.environ['FAKE_KUBECTL_LOG']).open('a', encoding='utf-8') as handle:\n"
             "    handle.write(json.dumps(entry) + '\\n')\n"
+            "fail_match = os.environ.get('FAKE_KUBECTL_FAIL_MATCH', '')\n"
+            "if fail_match and fail_match in ' '.join(args):\n"
+            "    sys.stderr.write('simulated kubectl failure for: ' + ' '.join(args) + '\\n')\n"
+            "    sys.exit(1)\n"
+            "output_kind = args[args.index('-o') + 1] if '-o' in args and args.index('-o') + 1 < len(args) else ''\n"
             "if 'kustomize' in args:\n"
             "    sys.stdout.write('apiVersion: v1\\nkind: List\\nitems: []\\n')\n"
             "elif 'create' in args and 'secret' in args:\n"
             "    sys.stdout.write("
-            "'apiVersion: v1\\nkind: Secret\\nmetadata:\\n  name: graphite-secrets\\n')\n",
+            "'apiVersion: v1\\nkind: Secret\\nmetadata:\\n  name: graphite-secrets\\n')\n"
+            "elif 'get' in args and 'nodes' in args and output_kind == 'json':\n"
+            "    sys.stdout.write(os.environ.get('FAKE_KUBECTL_NODES_JSON', "
+            "'{\"items\":[{\"metadata\":{\"name\":\"node-1\"},\"status\":{\"conditions\":[{\"type\":\"Ready\",\"status\":\"True\"}]}}]}'))\n"
+            "elif 'get' in args and 'pods' in args and output_kind == 'json':\n"
+            "    sys.stdout.write(os.environ.get('FAKE_KUBECTL_PODS_JSON', '{\"items\":[]}'))\n"
+            "elif 'get' in args and 'pods' in args and output_kind == 'wide':\n"
+            "    sys.stdout.write('NAME READY STATUS RESTARTS AGE\\nclickhouse-0 0/1 Pending 0 5m\\n')\n"
+            "elif 'get' in args and 'events' in args:\n"
+            "    sys.stdout.write('LAST SEEN TYPE REASON OBJECT MESSAGE\\n5m Warning FailedScheduling pod/clickhouse-0 0/1 nodes are available\\n')\n",
             encoding="utf-8",
         )
         self.tool.chmod(0o755)
@@ -478,6 +527,7 @@ class KubernetesDriverTests(unittest.TestCase):
             (("--persist",), OVERLAY_DIR / "persist"),
             (("--nodeport",), OVERLAY_DIR / "nodeport"),
             (("--persist", "--nodeport"), OVERLAY_DIR / "persist-nodeport"),
+            (("--talos",), ROOT / "deploy" / "k8s" / "overlays" / "local"),
         ):
             if self.fake.log.exists():
                 self.fake.log.unlink()
@@ -498,9 +548,11 @@ class KubernetesDriverTests(unittest.TestCase):
         self.assertNotIn("token_hex", result.stdout)
         entries = self.fake.entries()
         commands = [entry["args"] for entry in entries]
+        self.assertEqual(["get", "nodes", "-o", "json"], commands[0])
+        self.assertEqual(["-n", "graphite", "get", "pods", "-o", "json"], commands[1])
         self.assertEqual(
             ["apply", "-f", str(ROOT / "deploy/k8s/base/namespace.yaml")],
-            commands[0],
+            commands[2],
         )
         self.assertEqual(
             [
@@ -515,15 +567,15 @@ class KubernetesDriverTests(unittest.TestCase):
                 "-o",
                 "yaml",
             ],
-            commands[1],
-        )
-        self.assertEqual(["apply", "-f", "-"], commands[2])
-        self.assertIn("kind: Secret", entries[2]["stdin"])
-        self.assertEqual(
-            ["apply", "-k", str(OVERLAY_DIR / "persist")],
             commands[3],
         )
-        rollouts = commands[4:]
+        self.assertEqual(["apply", "-f", "-"], commands[4])
+        self.assertIn("kind: Secret", entries[4]["stdin"])
+        self.assertEqual(
+            ["apply", "-k", str(OVERLAY_DIR / "persist")],
+            commands[5],
+        )
+        rollouts = commands[6:]
         self.assertEqual(8, len(rollouts))
         self.assertEqual(
             "statefulset/clickhouse",
@@ -541,9 +593,39 @@ class KubernetesDriverTests(unittest.TestCase):
         entries = self.fake.entries()
         self.assertEqual(
             ["apply", "-k", str(OVERLAY_DIR / "nodeport")],
-            entries[3]["args"],
+            entries[5]["args"],
         )
-        self.assertEqual(4, len(entries))
+        self.assertEqual(6, len(entries))
+
+    def test_talos_up_uses_ghcr_gitops_overlay_and_six_workloads(self) -> None:
+        result = self._run("up", "--talos", "--timeout", "9s")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("Talos mode applied deploy/k8s/overlays/local", result.stdout)
+        self.assertIn("GHCR image digests", result.stdout)
+        commands = [entry["args"] for entry in self.fake.entries()]
+        self.assertEqual(
+            ["apply", "-k", str(ROOT / "deploy" / "k8s" / "overlays" / "local")],
+            commands[5],
+        )
+        rollouts = commands[6:]
+        self.assertEqual(6, len(rollouts))
+        rollout_names = [row[row.index("status") + 1] for row in rollouts]
+        self.assertEqual("statefulset/clickhouse", rollout_names[0])
+        self.assertIn("deployment/graphite-web-exporter", rollout_names)
+        self.assertNotIn("deployment/prometheus", rollout_names)
+        self.assertNotIn("deployment/grafana", rollout_names)
+        self.assertTrue(all("--timeout=9s" in row for row in rollouts))
+
+    def test_talos_mode_rejects_persist_and_nodeport_flags(self) -> None:
+        for args in (
+            ("render", "--talos", "--persist"),
+            ("up", "--talos", "--nodeport"),
+            ("down", "--talos", "--persist"),
+        ):
+            result = self._run(*args)
+            self.assertEqual(1, result.returncode, args)
+            self.assertIn("cannot be combined", result.stderr)
+        self.assertEqual([], self.fake.entries())
 
     def test_down_deletes_selected_kustomize_overlay(self) -> None:
         result = self._run("down", "--persist", "--nodeport")
@@ -559,6 +641,82 @@ class KubernetesDriverTests(unittest.TestCase):
             ],
             entries[0]["args"],
         )
+
+        if self.fake.log.exists():
+            self.fake.log.unlink()
+        talos_down = self._run("down", "--talos")
+        self.assertEqual(0, talos_down.returncode, talos_down.stderr)
+        self.assertEqual(
+            [
+                "delete",
+                "-k",
+                str(ROOT / "deploy" / "k8s" / "overlays" / "local"),
+                "--ignore-not-found",
+                "--wait=false",
+            ],
+            self.fake.entries()[0]["args"],
+        )
+
+    def test_preflight_rejects_not_ready_nodes(self) -> None:
+        nodes = json.dumps(
+            {
+                "items": [
+                    {
+                        "metadata": {"name": "talos-local-worker-1"},
+                        "status": {"conditions": [{"type": "Ready", "status": "False"}]},
+                    }
+                ]
+            }
+        )
+        result = self._run("up", FAKE_KUBECTL_NODES_JSON=nodes)
+        self.assertEqual(1, result.returncode)
+        self.assertIn("not Ready", result.stderr)
+        self.assertIn("talos-local-worker-1", result.stderr)
+        self.assertIn("K8S_SKIP_PREFLIGHT=1", result.stderr)
+        entries = self.fake.entries()
+        self.assertEqual(1, len(entries))
+        self.assertEqual(["get", "nodes", "-o", "json"], entries[0]["args"])
+
+    def test_preflight_rejects_unreachable_api(self) -> None:
+        result = self._run("up", FAKE_KUBECTL_FAIL_MATCH="get nodes")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("Kubernetes API is not reachable", result.stderr)
+        self.assertIn("simulated kubectl failure", result.stderr)
+        self.assertIn("make kubeconfig", result.stderr)
+        self.assertIn("K8S_SKIP_PREFLIGHT=1", result.stderr)
+        entries = self.fake.entries()
+        self.assertEqual(1, len(entries))
+        self.assertEqual(["get", "nodes", "-o", "json"], entries[0]["args"])
+
+    def test_preflight_warns_about_terminating_pods(self) -> None:
+        pods = json.dumps(
+            {
+                "items": [
+                    {
+                        "metadata": {
+                            "name": "clickhouse-0",
+                            "deletionTimestamp": "2026-12-22T04:00:00Z",
+                        },
+                        "spec": {"nodeName": "talos-local-worker-1"},
+                    }
+                ]
+            }
+        )
+        result = self._run("up", "--no-wait", FAKE_KUBECTL_PODS_JSON=pods)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("still Terminating", result.stderr)
+        self.assertIn("clickhouse-0 (node talos-local-worker-1)", result.stderr)
+        self.assertIn("Kubernetes stack applied.", result.stdout)
+
+    def test_rollout_failure_collects_diagnostics(self) -> None:
+        result = self._run("up", "--timeout", "5s", FAKE_KUBECTL_FAIL_MATCH="rollout")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("Rollout did not complete; collecting diagnostics", result.stderr)
+        self.assertIn("--- pods:", result.stderr)
+        self.assertIn("clickhouse-0 0/1 Pending", result.stderr)
+        self.assertIn("--- events:", result.stderr)
+        self.assertIn("FailedScheduling", result.stderr)
+        self.assertIn("Hint: inspect", result.stderr)
 
     def test_observability_secret_mirrors_grafana_password_without_printing(self) -> None:
         result = self._run(

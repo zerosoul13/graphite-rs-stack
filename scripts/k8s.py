@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import secrets
@@ -17,6 +18,7 @@ from typing import Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 DEPLOY_DIR = ROOT / "deploy"
+TALOS_OVERLAY = DEPLOY_DIR / "k8s" / "overlays" / "local"
 NAMESPACE = "graphite"
 SECRET_NAME = "graphite-secrets"
 MONITORING_NAMESPACE = "monitoring"
@@ -55,13 +57,15 @@ SQL_IDENTIFIER_KEYS: tuple[str, ...] = (
     "CLICKHOUSE_USER",
     "CLICKHOUSE_GRAFANA_USER",
 )
-WORKLOADS: tuple[tuple[str, str], ...] = (
+STACK_WORKLOADS: tuple[tuple[str, str], ...] = (
     ("statefulset", "clickhouse"),
     ("deployment", "ingest"),
     ("deployment", "carbon-relay"),
     ("deployment", "graphite-api"),
     ("deployment", "graphite-web"),
     ("deployment", "graphite-web-exporter"),
+)
+WORKLOADS: tuple[tuple[str, str], ...] = STACK_WORKLOADS + (
     ("deployment", "prometheus"),
     ("deployment", "grafana"),
 )
@@ -226,8 +230,134 @@ def ensure_local_secrets() -> tuple[Path, dict[str, str]]:
     return path, values
 
 
-def overlay_for(persist: bool, nodeport: bool) -> Path:
+def overlay_for(persist: bool, nodeport: bool, *, talos: bool = False) -> Path:
+    if talos:
+        if persist or nodeport:
+            raise K8sError(
+                "--talos applies deploy/k8s/overlays/local (GHCR images, six stack "
+                "workloads) and cannot be combined with --persist or --nodeport"
+            )
+        return TALOS_OVERLAY
     return OVERLAYS[(persist, nodeport)]
+
+
+def workloads_for(talos: bool) -> tuple[tuple[str, str], ...]:
+    return STACK_WORKLOADS if talos else WORKLOADS
+
+
+def nodes_not_ready() -> list[str]:
+    result = run_command(
+        kubectl_cmd() + ["get", "nodes", "-o", "json"],
+        capture=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail_lines = (result.stderr or result.stdout or "").strip().splitlines()
+        reason = detail_lines[-1] if detail_lines else f"kubectl exited {result.returncode}"
+        raise K8sError(
+            f"Kubernetes API is not reachable: `kubectl get nodes` failed ({reason}). "
+            "Check the active context and API server with `kubectl config current-context` "
+            "and `kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}'`. "
+            "For the local Talos cluster, confirm its containers are running "
+            "(`docker ps -a --filter name=talos-local`) and that `make deploy-infra` "
+            "finished. On WSL2/Docker Desktop the control-plane bridge IP "
+            "(10.5.0.2:6443) may not be routable; the Docker-published localhost port "
+            "(`docker port talos-local-controlplane-1 6443/tcp`) is the working endpoint. "
+            "Run `make kubeconfig` in talos-observability-stack to re-export and validate "
+            "the endpoint (it falls back to the published port), then retry. "
+            "Set K8S_SKIP_PREFLIGHT=1 to bypass."
+        )
+    if not result.stdout.strip():
+        return []
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return []
+    not_ready: list[str] = []
+    for item in payload.get("items", []):
+        metadata = item.get("metadata") or {}
+        name = str(metadata.get("name", "<unknown>"))
+        conditions = (item.get("status") or {}).get("conditions") or []
+        ready = next(
+            (
+                condition.get("status")
+                for condition in conditions
+                if condition.get("type") == "Ready"
+            ),
+            None,
+        )
+        if ready != "True":
+            not_ready.append(name)
+    return not_ready
+
+
+def terminating_pods() -> list[str]:
+    result = run_command(
+        kubectl_cmd() + ["-n", NAMESPACE, "get", "pods", "-o", "json"],
+        capture=True,
+        check=False,
+    )
+    if result.returncode != 0 or not result.stdout.strip():
+        return []
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return []
+    terminating: list[str] = []
+    for item in payload.get("items", []):
+        metadata = item.get("metadata") or {}
+        if metadata.get("deletionTimestamp"):
+            node = (item.get("spec") or {}).get("nodeName", "?")
+            terminating.append(f"{metadata.get('name', '<unknown>')} (node {node})")
+    return terminating
+
+
+def preflight_cluster() -> None:
+    if os.environ.get("K8S_SKIP_PREFLIGHT", "").strip().lower() in ("1", "true", "yes"):
+        return
+    not_ready = nodes_not_ready()
+    if not_ready:
+        raise K8sError(
+            "cluster node(s) are not Ready: "
+            + ", ".join(not_ready)
+            + ". New pods will stay Pending and existing pods can stay Terminating, "
+            "so rollouts will hang. Check `kubectl get nodes -o wide`, "
+            "`kubectl describe node <name>`, and `kubectl get pods -A -o wide`. "
+            "For the local Talos cluster, restart/recreate it with "
+            "talos-observability-stack (`make deploy-infra` or `make bootstrap`) "
+            "and re-export kubeconfig. Set K8S_SKIP_PREFLIGHT=1 to bypass."
+        )
+    stuck = terminating_pods()
+    if stuck:
+        print(
+            "warning: pod(s) still Terminating in namespace "
+            f"{NAMESPACE}: {', '.join(stuck)}. A StatefulSet will not recreate its "
+            "pod while the old one is Terminating; if the node is Ready and the pod "
+            "stays stuck, inspect it with `kubectl -n graphite describe pod <name>`.",
+            file=sys.stderr,
+        )
+
+
+def collect_rollout_diagnostics() -> None:
+    print("Rollout did not complete; collecting diagnostics...", file=sys.stderr)
+    for label, extra in (
+        ("pods", ["-n", NAMESPACE, "get", "pods", "-o", "wide"]),
+        ("events", ["-n", NAMESPACE, "get", "events", "--sort-by=.lastTimestamp"]),
+    ):
+        command = kubectl_cmd() + extra
+        result = run_command(command, capture=True, check=False)
+        output = (result.stdout or result.stderr or "").strip()
+        if not output:
+            continue
+        if label == "events":
+            output = "\n".join(output.splitlines()[-20:])
+        print(f"--- {label}: {shlex.join(command)} ---", file=sys.stderr)
+        print(output, file=sys.stderr)
+    print(
+        "Hint: inspect `kubectl -n graphite describe pod <pending-or-terminating-pod>` "
+        "and `kubectl get nodes -o wide`.",
+        file=sys.stderr,
+    )
 
 
 def ensure_namespace() -> None:
@@ -302,8 +432,7 @@ def apply_observability_secret() -> None:
     )
 
 
-def render_manifests(persist: bool, nodeport: bool, *, capture: bool = False) -> str:
-    overlay = overlay_for(persist, nodeport)
+def render_manifests(overlay: Path, *, capture: bool = False) -> str:
     result = run_command(
         kubectl_cmd() + ["kustomize", str(overlay)],
         capture=True,
@@ -319,11 +448,14 @@ def selected_args(args: argparse.Namespace) -> str:
         flags.append("--persist")
     if args.nodeport:
         flags.append("--nodeport")
+    if getattr(args, "talos", False):
+        flags.append("--talos")
     return " ".join(flags)
 
 
 def command_render(args: argparse.Namespace) -> int:
-    render_manifests(args.persist, args.nodeport)
+    overlay = overlay_for(args.persist, args.nodeport, talos=args.talos)
+    render_manifests(overlay)
     return 0
 
 
@@ -347,29 +479,44 @@ def command_observability_secret(_args: argparse.Namespace) -> int:
 
 
 def command_up(args: argparse.Namespace) -> int:
+    overlay = overlay_for(args.persist, args.nodeport, talos=args.talos)
+    preflight_cluster()
     print(f"Applying namespace {NAMESPACE}...", flush=True)
     ensure_namespace()
     print(f"Applying secret {SECRET_NAME} from local values...", flush=True)
     apply_secret()
-    overlay = overlay_for(args.persist, args.nodeport)
     print(f"Applying manifests from {overlay.relative_to(ROOT)}...", flush=True)
     run_command(kubectl_cmd() + ["apply", "-k", str(overlay)])
     if not args.no_wait:
         print("Waiting for workloads to roll out...", flush=True)
-        for kind, name in WORKLOADS:
-            run_command(
-                kubectl_cmd()
-                + [
-                    "-n",
-                    NAMESPACE,
-                    "rollout",
-                    "status",
-                    f"{kind}/{name}",
-                    f"--timeout={args.timeout}",
-                ]
-            )
+        try:
+            for kind, name in workloads_for(args.talos):
+                run_command(
+                    kubectl_cmd()
+                    + [
+                        "-n",
+                        NAMESPACE,
+                        "rollout",
+                        "status",
+                        f"{kind}/{name}",
+                        f"--timeout={args.timeout}",
+                    ]
+                )
+        except K8sError:
+            collect_rollout_diagnostics()
+            raise
     print("Kubernetes stack applied.")
-    if args.nodeport:
+    if args.talos:
+        print(
+            "Talos mode applied deploy/k8s/overlays/local (GHCR image digests; six "
+            "stack workloads)."
+        )
+        print(
+            "Platform Prometheus/Grafana are owned by talos-observability-stack in "
+            "namespace monitoring; run `make k8s-observability-secret` after "
+            "monitoring exists to enable the ClickHouse Grafana dashboard."
+        )
+    elif args.nodeport:
         print("NodePort access (use any node IP):")
         for label, port, service_port in NODEPORT_ACCESS:
             print(f"  {label}: <node-ip>:{port} -> service port {service_port}")
@@ -382,7 +529,7 @@ def command_up(args: argparse.Namespace) -> int:
 
 
 def command_down(args: argparse.Namespace) -> int:
-    overlay = overlay_for(args.persist, args.nodeport)
+    overlay = overlay_for(args.persist, args.nodeport, talos=args.talos)
     run_command(
         kubectl_cmd() + ["delete", "-k", str(overlay), "--ignore-not-found", "--wait=false"]
     )
@@ -463,6 +610,14 @@ def build_parser() -> argparse.ArgumentParser:
         sub = subparsers.add_parser(name)
         sub.add_argument("--persist", action="store_true")
         sub.add_argument("--nodeport", action="store_true")
+        sub.add_argument(
+            "--talos",
+            action="store_true",
+            help=(
+                "apply deploy/k8s/overlays/local (GHCR image digests, six stack "
+                "workloads) for a Talos cluster; not combinable with --persist/--nodeport"
+            ),
+        )
         if name == "up":
             sub.add_argument("--no-wait", action="store_true")
             sub.add_argument("--timeout", default=ROLLOUT_TIMEOUT)

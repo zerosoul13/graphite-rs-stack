@@ -19,6 +19,17 @@ does **not** change any drop-in or proof-capability status.
 | --- | --- | --- | --- |
 | Podman/Docker Compose | **Yes** | `make demo`; `compose.yaml`, `compose.persist.yaml` | Normal local demo, CI, and every existing workflow |
 | Talos + ArgoCD GitOps | No (opt-in) | `talos-observability-stack`: `make bootstrap`, then `make gitops-bootstrap`; stack Application path `deploy/k8s/overlays/local` into namespace `graphite` | Demonstrating Git push → image publish → digest commit → ArgoCD sync → rolling update |
+| Talos direct deploy | No (opt-in) | `graphite-rs-stack`: `make k8s-up K8S_ARGS="--talos"`; applies the same `deploy/k8s/overlays/local` overlay | Deploying the GHCR-backed stack on Talos without ArgoCD |
+
+Talos nodes cannot use the standalone `localhost/brownfield/*:local` images.
+The supported Talos image path is the pinned GHCR digests in
+`deploy/k8s/overlays/local/images.env` (public `ghcr.io`, with `docker.io` for
+ClickHouse). The Talos path is ephemeral `emptyDir` storage only — no
+StorageClass or PVC is required or created, and `--persist` cannot be combined
+with `--talos`. All workloads carry restricted-PodSecurity-compliant
+securityContexts (non-root, `RuntimeDefault` seccomp, dropped capabilities, no
+privilege escalation). See [`docs/k8s.md`](../k8s.md#talos-deployment-path-supported)
+for the full requirements and troubleshooting.
 
 Switching modes is a choice of workflow, not a repository setting: nothing in
 `compose.yaml`, `scripts/up.sh`, `scripts/verify.sh`, or the `make demo` target
@@ -100,9 +111,15 @@ exists.
 
 On the host that will run the local demo:
 
-- Docker (or a Docker-compatible runtime) with at least 8 GB RAM and 4 CPUs
-  available; `talosctl`, `kubectl`, `helm`, `jq`, `git`, `python3` (3.9+), and
-  `make` (optional).
+- Docker (or a Docker-compatible runtime) with enough RAM/CPU for both Talos
+  nodes and the platform + Graphite stacks. `talos-observability-stack` creates
+  each node with 8 GiB RAM and 4 CPUs by default
+  (`TALOS_MEMORY`/`TALOS_MEMORY_WORKERS`/`TALOS_CPUS`/`TALOS_CPUS_WORKERS` can
+  override this); allow at least 16 GB RAM and 8 CPUs in Docker/WSL2 when
+  running everything together. Nodes sized at 2 GiB cause probe timeouts
+  across all pods and stall ClickHouse startup while Kubernetes advertises the
+  WSL host's ~29 GiB. `talosctl`, `kubectl`, `helm`, `jq`, `git`, `python3`
+  (3.9+), and `make` (optional).
 - `gh` or another way to push a change to a component repository and trigger
   its publish workflow.
 - Network access for the first image pulls/builds and GHCR pushes.
@@ -117,6 +134,18 @@ On the host that will run the local demo:
 > namespace `graphite` (ArgoCD does not create it) and the images are pullable.
 > G3 digest commits update `deploy/k8s/overlays/local/images.env`, which the
 > overlay consumes through ConfigMap `gitops-images` + Kustomize replacements.
+> The Application tracks `main`: a manifest fix that exists only on an unmerged
+> branch is not synced until it is merged (verify `main` renders the expected
+> manifests, or use the direct `make k8s-up K8S_ARGS="--talos"` path from the
+> branch).
+>
+> **Recreating the cluster**: `make destroy-infra` in `talos-observability-stack`
+> deletes the whole Talos cluster — platform observability, ArgoCD, the Graphite
+> stack, and all `emptyDir` data. `make deploy-infra` creates only a bare
+> cluster; re-run `make bootstrap` (or `make deploy-observability`), re-create
+> `graphite-secrets`, and re-run `make gitops-bootstrap` to restore the GitOps
+> deployment. A fresh ClickHouse has no data until metrics are ingested or the
+> golden fixtures are seeded.
 
 ## Bootstrap
 
@@ -390,6 +419,69 @@ host-specific evidence) alongside:
 
 ## Troubleshooting
 
+- **`kubectl` times out (`dial tcp 10.5.0.2:6443: i/o timeout`) after a
+  recreate:** the Kubernetes API is unreachable from the host, so nothing is
+  deployed or answering yet. `talosctl kubeconfig` writes the control-plane
+  bridge IP (`10.5.0.2:6443`), which WSL2/Docker Desktop often cannot route;
+  the Docker-published localhost port (`docker port
+  talos-local-controlplane-1 6443/tcp`) is the reachable endpoint. Run
+  `make kubeconfig` in `talos-observability-stack` on a revision with the
+  endpoint-validation fix: it verifies `/readyz`, falls back to
+  `https://127.0.0.1:<mapped-6443>`, and prints container/resource diagnostics
+  if neither endpoint answers. `make k8s-up K8S_ARGS="--talos"` fails fast
+  with the same hints when `kubectl get nodes` cannot reach the API. Check
+  `docker ps -a --filter name=talos-local`, `docker stats --no-stream`, and
+  `kubectl config view --minify`; see
+  [`docs/k8s.md`](../k8s.md#kubectl-times-out-dial-tcp-105026443-io-timeout-kubernetes-api-unreachable).
+- **Recreated cluster: Graphite/Grafana answers no queries or dashboards are
+  empty:** `make destroy-infra` removed ArgoCD, the platform observability
+  stack, the Graphite stack, and all ClickHouse data; `make deploy-infra` only
+  creates an empty cluster. Re-run `make bootstrap`, pre-create
+  `graphite-secrets`, then `make gitops-bootstrap` (or use
+  `make k8s-up K8S_ARGS="--talos"` from `graphite-rs-stack`). Keep
+  `make k8s-port-forward` running and check `kubectl get pods -A -o wide`; a
+  fresh ClickHouse has no rows, so ingest a point or seed the golden fixtures
+  before expecting data. See
+  [`docs/k8s.md`](../k8s.md#recreated-cluster-queries-return-empty-results-or-nothing-answers).
+- **Rollout times out; replacement pods `Pending` and old pods `Terminating`,
+  or no replacement ClickHouse pod appears:** first check
+  `kubectl get nodes -o wide`. A NotReady node taints itself NoSchedule
+  (`Pending` replacements) and leaves old pods stuck `Terminating`; a
+  StatefulSet will not create a new pod while its old pod object is still
+  Terminating. `make k8s-up K8S_ARGS="--talos"` fails fast on NotReady nodes
+  and prints pods/events on rollout failure. On the local Talos Docker cluster,
+  check `docker ps -a --filter name=talos-local`, inspect the worker with
+  `talosctl -n <worker-ip> health` / `logs kubelet` / `dmesg`,
+  restart/recreate via `talos-observability-stack` (`make deploy-infra` /
+  `make bootstrap`), and re-export kubeconfig (`make kubeconfig`, which
+  validates API reachability and falls back to the Docker-published localhost
+  port). See
+  [`docs/k8s.md`](../k8s.md#troubleshooting).
+- **Probe timeouts across many pods, restarts, and ClickHouse `Running` but
+  never Ready:** the local Talos node containers are undersized (2 GiB default
+  in older `deploy-talos-native.sh`). Kubernetes advertises the WSL host's
+  memory (~29 GiB) while Docker caps the containers, so the scheduler
+  oversubscribes the single untainted worker. Recreate the cluster with the
+  current 8192 MiB / 4 CPU node defaults (`make destroy-infra && make
+  deploy-infra`); check with `docker inspect`/`docker stats`. See
+  [`docs/k8s.md`](../k8s.md#troubleshooting).
+- **`graphite-web` CrashLoopBackOff with `FileNotFoundError` for
+  `/var/lib/graphite/log/webapp/info.log`:** the data `emptyDir` shadowed the
+  image's log directory; the manifest now mounts a separate `emptyDir` at
+  `/var/lib/graphite/log/webapp`. On an older revision, pull the fix or add that
+  mount.
+- **Fresh cluster sync pods in `CreateContainerConfigError`:
+  `secret "graphite-secrets" not found`:** pre-create `graphite-secrets` in
+  `graphite` before the Argo CD sync (see Bootstrap above); `make k8s-up
+  K8S_ARGS="--talos"` creates it directly.
+- **`ingest` CrashLoopBackOff / `carbon-relay` and `graphite-api` probe 503
+  right after apply:** ClickHouse is still initializing. Wait for
+  `clickhouse-0` to become Ready; the dependent workloads retry and recover.
+  If it never becomes Ready, check node sizing above.
+- **`ImagePullBackOff` for `localhost/brownfield/*:local` on Talos:** the base
+  standalone overlay uses local images that Talos nodes cannot pull; use the
+  GHCR-backed `deploy/k8s/overlays/local` via ArgoCD or
+  `make k8s-up K8S_ARGS="--talos"`.
 - **`graphite-stack` is OutOfSync with missing resources:** confirm the
   `graphite-stack` Application points at path `deploy/k8s/overlays/local` on
   `main` (G2 contract) and that the digest commit was pushed. Check
