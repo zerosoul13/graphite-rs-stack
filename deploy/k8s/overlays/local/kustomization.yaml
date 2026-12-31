@@ -120,3 +120,6 @@ images:
   - name: ghcr.io/zerosoul13/grafana
     newName: ghcr.io/zerosoul13/grafana
     digest: sha256:8b3df20b08f6633ccec4eb9217533588bbe8b3180d3d026e2d8606e4dd30d445
+  - name: ghcr.io/zerosoul13/carbon-relay-rs
+    newName: ghcr.io/zerosoul13/carbon-relay-rs
+    digest: sha256:297a3ea2178d451ef22d2cfe6bfe69be643845cd7183d5c45915527c45f03e37
