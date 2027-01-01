@@ -1,0 +1,2 @@
+graphite-api: Prometheus metrics on http://127.0.0.1:9112
+graphite-api: listening on http://127.0.0.1:8080

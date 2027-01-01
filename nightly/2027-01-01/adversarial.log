@@ -1,0 +1,27 @@
+{
+  "api": {
+    "total": 157,
+    "passed": 125,
+    "divergences": 32,
+    "deliberate_differences": 0
+  },
+  "cache": {
+    "total": 10,
+    "passed": 10,
+    "divergences": 0,
+    "deliberate_differences": 0
+  },
+  "relay": {
+    "total": 55,
+    "passed": 54,
+    "divergences": 0,
+    "deliberate_differences": 1
+  },
+  "stack": {
+    "total": 12,
+    "passed": 12,
+    "divergences": 0,
+    "deliberate_differences": 0
+  }
+}
+adversarial gate passed: checked=234 unexpected=0 tracked=27 out_of_scope=5 deliberate=1

@@ -1,0 +1,6 @@
+go-carbon-rs: warning: carbonserver.enabled: accepted for starter-config compatibility but not served; Graphite query/render APIs are delegated to graphite-api (BRO-4) over ClickHouse (docs/adr/0001-inert-go-carbon-config-exclusions.md)
+go-carbon-rs: warning: tags.tagdb: tagdb sync is excluded under the ClickHouse sink: tagdb-url, tagdb-timeout, tagdb-chunk-size, tagdb-update-interval, and local-dir are accepted for compatibility only; tagged-name normalization still applies and tag queries are served by graphite-api (BRO-4) (docs/adr/0001-inert-go-carbon-config-exclusions.md)
+go-carbon-rs: warning: common.graph-prefix: accepted for go-carbon compatibility but internal Graphite metrics are not emitted; metrics use [prometheus] (docs/adr/0001-inert-go-carbon-config-exclusions.md)
+go-carbon-rs: warning: logging: [[logging]] entries are accepted for go-carbon compatibility but not applied; the binary logs to stderr (docs/adr/0001-inert-go-carbon-config-exclusions.md)
+go-carbon-rs: applied ClickHouse migrations: graphite:metrics:0001_create_metrics, graphite:metrics:0002_create_rollups
+go-carbon-rs 0.1.0: ready [receivers: udp=0.0.0.0:2003, tcp=0.0.0.0:2003, pickle=0.0.0.0:2004; metrics: http://0.0.0.0:9100/metrics; clickhouse: graphite.metrics]
