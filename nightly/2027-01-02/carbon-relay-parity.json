@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "name": "carbon-relay-rs",
+  "kind": "cargo-test-log",
+  "oracle": "carbon-relay-ng v1.5.23",
+  "oracle_commit": "1ac54054569d3841f43c2d0ec4db324de522523b",
+  "exit_code": 0,
+  "log": "carbon-relay-parity.log"
+}
